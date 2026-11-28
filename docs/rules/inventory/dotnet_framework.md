@@ -14,13 +14,13 @@
 - **除外する**: `*.designer.cs`・`*.Designer.cs`（デザイナ自動生成）、`Reference.cs`（サービス参照の
   自動生成）、型付きDataSetの生成コード（`*.xsd`に対応する`*.Designer.cs`）、`packages/`（NuGet）、
   `bin/`・`obj/`、`Scripts/`配下のjQuery等の外部JavaScriptライブラリ。
-- 共通ライブラリ（複数のプロジェクトから参照される`Library`プロジェクト）は、行数が多くても移行単位
+- 共通ライブラリ（複数のプロジェクトから参照される`Library`プロジェクト）は、行数が多くても仕様単位
   ではない。どのプロジェクトから参照されているか（`.csproj`の`<ProjectReference>`）を記録する。
 
 ## 2. 画面の見つけ方
 
 - **WebForms**: `.aspx`ファイルが原則1画面。`.ascx`（ユーザーコントロール）・`.master`（マスターページ）は
-  画面の部品であり移行単位ではない。コードビハインド（`.aspx.cs`）の`Page_Load`・ボタンのクリック
+  画面の部品であり仕様単位ではない。コードビハインド（`.aspx.cs`）の`Page_Load`・ボタンのクリック
   イベント・`IsPostBack`による分岐に業務ロジックが書かれていることが多い。1つの`.aspx`が
   `MultiView`/`Panel`の切り替えや`QueryString`で複数の業務画面を兼ねている場合は、ユーザー操作単位で
   分割を検討する。

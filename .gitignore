@@ -1,38 +1,45 @@
-# 現新橋（strangler-kit）はツールキット本体（.claude/, docs/templates/, README, CLAUDE.mdの雛形）のみを
-# 管理対象とする。移行対象プロジェクトの成果物（計画書・設計書・進捗管理表・現行/新システムのソース）は
+# 現新橋 RO（strangler-kit-ro）はツールキット本体（.claude/, docs/templates/, docs/rules/, scripts/, README）のみを
+# 管理対象とする。対象プロジェクトの成果物（計画書・仕様書・テスト・進捗管理表・現行のソース・実行環境）は
 # プロジェクトごとに別リポジトリで管理するため、ここでは対象外にする。
 
-# このツールキットを検証したプロジェクトインスタンスの成果物（設計書・計画書）
+# このツールキットを検証したプロジェクトインスタンスの成果物
 /CLAUDE.md
-/docs/00_migration_plan.md
+/docs/00_project_plan.md
 /docs/01_legacy_architecture_overview.md
-/docs/02_foundation_design.md
-/docs/03_handover.md
-/docs/screens_inventory.md
+/docs/02_common_spec.md
+/docs/screen_list.md
+/docs/report_list.md
+/docs/messages.md
+/docs/codes.md
+/docs/tables/
+/docs/db_objects/
+/docs/interfaces/
+/docs/03_test_foundation.md
+/docs/04_handover.md
+/docs/speckit_constitution.md
+/.specify/
+/specs/
 /docs/units_inventory.md
 /docs/tables_inventory.md
 /docs/findings_register.md
+/docs/verification_log.md
 /docs/screens/
 /docs/batches/
 /docs/reports/
-/docs/interfaces/
 /docs/common/
 /docs/patterns/
-/docs/components_catalog.md
-/docs/schema_baseline.md
-/docs/verification_log.md
 
-# レガシーソース・新システムのソース・インフラ定義
+# 現行のソース・実行環境・テスト
 /legacy/
-/backend/
-/frontend/
-/docker-compose.yml
-/.env.example
-/.env
+/env/
+/tests/
+.env
+
+# 検証用の作業場所
+/work/
 
 # ローカル設定
 /.claude/settings.local.json
 
 # OS/エディタ
 .DS_Store
-/work/

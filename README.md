@@ -1,32 +1,38 @@
-# 現新橋（strangler-kit）
+# 現新橋 RO（strangler-kit-ro）
 
-レガシーWebシステムを **React + Redux（TypeScript）/ Spring Boot / PostgreSQL** 構成へ、
-[Claude Code](https://claude.com/claude-code) のエージェント・SKILLを使ってAI主体で移行するための
-ツールキットです。
+レガシーWebシステムの**現行仕様書**と、**現行システムに対して実行できるテスト**を、
+[Claude Code](https://claude.com/claude-code) のエージェント・SKILLを使ってAI主体で作るためのツールキットです。
 
-名前の由来: プロジェクトを通じて核に据えている「**現新一致**」（現行システムと新システムの業務結果を
-一致させる、というこのツールの検証原則）から。現行（現）と新（新）の間を橋渡しする、という意味を込めています。
+[現新橋（strangler-kit）](https://github.com/mkyz08/strangler-kit)から派生したもので、本家が
+「現状分析→新システムの設計→実装→現新比較」で移行まで行うのに対し、本キットは**移行を行わず**、
+現行を正しく記述した仕様書と、それを現行で確かめたテストだけを作ります（RO = read only。現行を読むだけで、
+作り替えない）。
+
+作ったテストは、将来の移行・改修で「業務結果が変わっていないこと」を確かめる受け入れテストの土台になります。
 
 ## 特徴
 
-- **設計書ファースト**: 現状分析 → 画面設計 → API設計 → （人間レビュー）→ 実装 → 検証 → レビュー →
-  （人間承認）という10ステップサイクルを、画面（Strangler Fig パターンでの移行単位）ごとに回します。
-- **人間承認ゲート**: 設計レビューとリリース判定の2箇所は必ず人間が承認します。AIが自己判断で先に進むことはありません。
-- **現新一致の検証**: 業務結果（表示データ・登録内容・計算結果）が現行システムと一致するかを毎回検証します。
-  ただし認可チェックの欠如や平文パスワードのようなセキュリティ上の欠陥は、忠実に再現すべき仕様ではなく
-  修正対象として明示的に除外します。
+- **詳細な現行仕様書**: 本家の設計書の章立て（画面・API・DB・バッチ・帳票・外部連携・共通基盤）を、現行の記述に向け直して
+  使います。システム全体では、画面一覧・メニュー構成・全体の画面遷移、帳票一覧、共通機能仕様書（認証・セッション・権限・エラー処理・
+  入力チェック・採番・監査列・排他・ログ等）、メッセージ一覧、コード値一覧、テーブル定義書、DBオブジェクト仕様書、外部連携仕様書を
+  作ります。画面ごとには、画面仕様書（レイアウト・項目定義・イベント）とリクエスト仕様書（パラメータ・チェックの順序・処理内容・
+  SQL・応答）を分けて書きます。すべての記述に現行ソースの出典（`ファイル:行`）を付けます。
+- **仕様書をテストで確かめる**: 現行ソースから読み取った仕様書を基にテストを作り、現行システムを実際に動かして
+  全件パスさせます。テストが失敗したら、仕様書の読み違い・テストの誤り・環境の問題のどれかを特定してから直します。
+  現行の出力を理由も確かめずに期待値へ写して合格させることはしません（それでは仕様書の誤りが見つからないため）。
+  テストで見つかった仕様書の誤りは、訂正としてテスト仕様書に記録します。
+- **現行の挙動をそのまま記述する**: 現行のバグも現行の挙動として仕様書・テストに書き、`@legacy-bug`タグと台帳IDで
+  区別します。ただし認可チェックの欠如のようなセキュリティ上の欠陥は、記録はしてもテストで固定しません。
+- **人間承認ゲート**: 単位ごとの仕様レビュー（仕様書の完成時。未確定事項への回答を含む）と完了判定（テスト・レビューの完了時）、
+  共通機能仕様書とテスト基盤のレビューは必ず人間が承認します。AIが自己判断で先に進むことはありません。
 - **不明点は推測しない**: レガシーコードから意図が読み取れない場合、AIは仕様を勝手に決めず「未確定事項」として
-  記録し、人間に確認を求めます。
-- **DB移行ルール集**: 現行DB（Oracle等）とPostgreSQLの挙動の違い（空文字とNULL、`DATE`の時刻部分、
-  並び順、文字列長の単位等）による移行間違いを、ID付きのルール集（`docs/rules/db/`）、共通基盤での
-  一括決定、静的検出スクリプト（`scripts/rule-check/`）、実PostgreSQLでのテストの組み合わせで防ぎます。
-  データ移行はシステム停止中に一括で行う前提で、変換要件を引き継ぎドキュメントに集約します。
-- **移行後の改造のための情報を残す**: 移行中に見つけた現行のバグ・脆弱性、現新一致のために残した不自然な
-  仕様、新システムの改善候補（重複したコード等）を課題・改善候補台帳に記録し、引き継ぎドキュメントに
-  まとめます。移行中は記録に留め、対応範囲を広げません。
-- **実機ブラウザでの検証を標準採用**: 単体テスト・curlでの結合確認だけでは、CORS設定漏れのようなブラウザの
-  同一オリジンポリシーに起因する不具合を検出できません（検証中に実例あり）。Playwright E2Eテストを
-  「任意」ではなく標準の検証手段として組み込んでいます。
+  記録し、人間に確認を求めます。確定していない項目はテストの期待値にしません。
+- **別の環境に流せるテスト**: テスト（Playwright Test + TypeScript）は、画面操作（Page Object）と業務結果の期待値を分けて
+  書き、接続先は環境変数で切り替えます。移行後のシステムに流す場合は、Page Objectと接続先を差し替えれば、期待値は
+  そのまま使えます。業務結果は画面の表示だけでなく、DBの値・出力ファイルの中身で確かめます。
+- **現行DB・ファイル形式の隠れ仕様**: 現行DB製品固有の挙動（Oracleの空文字=NULL、照合順序による並び順等）と、
+  ファイル入出力の形式（文字コード・BOM・改行・固定長の桁）を、ID付きのルール集（`docs/rules/`）で仕様書とテストの
+  観点に落とし込みます。
 
 ## 構成
 
@@ -34,80 +40,91 @@
 .
 ├── README.md
 ├── docs/
-│   ├── templates/          ← 設計書テンプレート一式（本ツールの中核）
+│   ├── templates/          ← テンプレート一式（本ツールの中核）
 │   │   ├── CLAUDE.template.md              新しいプロジェクトの CLAUDE.md の雛形
-│   │   ├── migration_plan_template.md      全体移行計画書（docs/00_migration_plan.md）テンプレート
-│   │   ├── foundation_design_template.md   共通基盤設計書テンプレート
-│   │   ├── legacy_analysis_template.md     現状分析レポートテンプレート（画面）
-│   │   ├── legacy_analysis_batch_template.md  現状分析レポートテンプレート（バッチ）
-│   │   ├── legacy_analysis_report_template.md 現状分析レポートテンプレート（帳票）
-│   │   ├── batch_design_template.md        バッチ設計書テンプレート
-│   │   ├── report_design_template.md       帳票設計書テンプレート
-│   │   ├── interface_design_template.md    外部連携設計書テンプレート
-│   │   ├── units_inventory_template.md     移行単位一覧・進捗管理表テンプレート
-│   │   ├── legacy_common_analysis_template.md 現行の共通部品の分析テンプレート
-│   │   ├── pattern_guide_template.md       パターンガイドテンプレート
-│   │   ├── components_catalog_template.md  共通部品カタログ（新システム）テンプレート
-│   │   ├── schema_baseline_template.md     スキーマ一括変換テンプレート
-│   │   ├── screen_design_template.md       画面設計書テンプレート
-│   │   ├── api_design_template.md          API設計書テンプレート
-│   │   ├── db_design_template.md           DB設計書（差分）テンプレート
-│   │   ├── tables_inventory_template.md    テーブル一覧・移行管理表テンプレート
-│   │   ├── findings_register_template.md   課題・改善候補台帳テンプレート
-│   │   ├── test_spec_template.md           テスト仕様書テンプレート
-│   │   ├── migration_checklist_template.md 移行完了チェックリストテンプレート
-│   │   └── handover_template.md            引き継ぎドキュメントテンプレート
-│   └── rules/              ← 移行ルール集
-│       ├── db/             DB移行ルール（common.md: 共通 / oracle.md: Oracle固有 / sqlserver.md: SQL Server固有）
-│       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF）のルール
+│   │   ├── project_plan_template.md        全体計画書（docs/00_project_plan.md）
+│   │   ├── test_foundation_template.md     テスト基盤設計書（docs/03_test_foundation.md）
+│   │   ├── screen_list_template.md         画面一覧・メニュー構成・全体の画面遷移
+│   │   ├── report_list_template.md         帳票一覧
+│   │   ├── common_spec_template.md         共通機能仕様書（docs/02_common_spec.md）
+│   │   ├── message_list_template.md        メッセージ一覧
+│   │   ├── code_list_template.md           コード値一覧
+│   │   ├── table_definition_template.md    テーブル定義書
+│   │   ├── db_object_template.md           DBオブジェクト仕様書（ビュー・プロシージャ・トリガー等）
+│   │   ├── interface_spec_template.md      外部連携仕様書
+│   │   ├── current_spec_template.md        画面仕様書
+│   │   ├── request_spec_template.md        リクエスト仕様書（画面が送るリクエストのサーバー側の処理）
+│   │   ├── current_spec_batch_template.md  バッチ仕様書
+│   │   ├── current_spec_report_template.md 帳票仕様書
+│   │   ├── current_spec_common_template.md 共通部品の仕様書
+│   │   ├── test_spec_template.md           テスト仕様書・現行での実行結果
+│   │   ├── spec_checklist_template.md      完了チェックリスト
+│   │   ├── units_inventory_template.md     仕様単位一覧・進捗管理表
+│   │   ├── tables_inventory_template.md    テーブル一覧（CRUD）・DBオブジェクト一覧
+│   │   ├── findings_register_template.md   課題台帳
+│   │   ├── pattern_guide_template.md       パターンガイド
+│   │   ├── handover_template.md            引き継ぎドキュメント
+│   │   ├── speckit_constitution_template.md 改修用の Spec Kit constitution の案
+│   │   └── speckit_change_section_template.md 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
+│   └── rules/              ← ルール集
+│       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
+│       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF）
 │       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md）
-│       ├── scale_mode.md   規模モード（標準 / 大規模）の定義
-│       ├── parallel_sessions.md 並行作業（サブシステムごとのworktree）の運用ルール
-│       └── approval_gates.md 承認ゲートのまとめ方（リスクに応じた個別／まとめての承認）
+│       ├── scale_mode.md   規模モード（標準 / 大規模）
+│       ├── approval_gates.md 承認ゲートのまとめ方
+│       ├── modification_with_speckit.md 完成後の改修の進め方（GitHub Spec Kit）
+│       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
-│   ├── rule-check/         ← 移行ルール違反の静的検出（check.sh と *.patterns）
 │   └── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh）
 └── .claude/
-    ├── agents/             ← 移行用サブエージェント（legacy-analyzer, screen-designer, batch-designer,
-    │                           report-designer, api-designer, backend-coder, frontend-coder,
-    │                           test-engineer, migration-reviewer）
-    └── skills/             ← 移行ワークフロー（kickoff-migration, analyze-common, scaffold-foundation, migrate-screen,
-                                migrate-batch, migrate-report, integrate-unit, verify-migration,
-                                handover-migration）
+    ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
+    └── skills/             ← ワークフロー（kickoff-spec, spec-common, spec-db, setup-test-env, spec-screen,
+                                spec-batch, spec-report, verify-spec, handover-spec）
 ```
 
 エージェント・SKILLの役割の詳細は `docs/templates/CLAUDE.template.md` を参照してください。
 
 ## 使い方
 
-1. このリポジトリの内容（`.claude/`, `docs/templates/`, `docs/rules/`, `scripts/`）を移行対象プロジェクトのルートにコピーする。
+1. このリポジトリの内容（`.claude/`, `docs/templates/`, `docs/rules/`, `scripts/`）を対象プロジェクトのルートにコピーする。
 2. `docs/templates/CLAUDE.template.md` をプロジェクトルートに `CLAUDE.md` として、
-   `docs/templates/migration_plan_template.md` を `docs/00_migration_plan.md` としてコピーし、
-   プロジェクト概要・技術スタックを埋める。
-3. 移行対象のレガシーソース一式を `legacy/` に配置する。
-4. Claude Codeで `/kickoff-migration` を実行し、画面棚卸し・現行アーキテクチャ概要を作成する（Phase 1）。
-   大規模モードの場合は、続けて `/analyze-common` で現行の共通部品を分析する（Phase 1.2）。
-5. `/scaffold-foundation` を実行し、認証方式・状態管理方針等の共通基盤を確定・実装する（Phase 1.5）。
-6. 移行単位ごとに `/migrate-screen <SCR-ID>`・`/migrate-batch <BAT-ID>`・`/migrate-report <RPT-ID>` を実行し、
-   標準10ステップサイクルで移行する（Phase 2）。
-   複数の移行単位を並行して進める場合は、`docs/rules/parallel_sessions.md`に従い、サブシステムごとにgit worktreeを分けます。
-   Claude Codeのセッション（オーケストレーター）は1つで、mainの作業ツリーで動かし、各worktreeでサブエージェントに作業させます
-   （方式A。複数のセッションを動かす方式Bは例外）。リリース判定の承認後に`/integrate-unit <ID>`でmainに取り込みます。
-7. 全Wave（全移行単位）のリリース判定が完了したら、`/handover-migration` を実行し、開発・保守担当者向けの
-   引き継ぎドキュメント（`docs/03_handover.md`）を作成する。
+   `docs/templates/project_plan_template.md` を `docs/00_project_plan.md` としてコピーし、
+   プロジェクト概要・利用目的を埋める。
+3. 対象のレガシーソース一式を `legacy/` に配置する。
+4. `/kickoff-spec` を実行し、棚卸し（仕様単位一覧・画面一覧と全体の画面遷移・帳票一覧・テーブル一覧・現行アーキテクチャ概要）を行う（Phase 1）。
+   続けて `/spec-common` で共通機能仕様書・メッセージ一覧・コード値一覧・共通部品の仕様を作り（Phase 1.2）、
+   `/spec-db` でテーブル定義書・DBオブジェクト仕様書を作る（Phase 1.3）。
+5. `/setup-test-env` を実行し、現行の実行環境（`env/legacy/`のDocker Compose、または既存のテスト環境）と
+   テスト基盤（`tests/`）を作り、現行に対して疎通テストを通す（Phase 1.5）。
+6. 単位ごとに `/spec-screen <SCR-ID>`・`/spec-batch <BAT-ID>`・`/spec-report <RPT-ID>` を実行し、
+   「仕様書（画面は画面仕様書＋リクエスト仕様書）→仕様レビュー→テストの作成と現行での実行→レビュー→完了判定」のサイクルを回す（Phase 2）。
+7. 全単位が完了したら、`/handover-spec` を実行し、全件の再実行と引き継ぎドキュメント（`docs/04_handover.md`）の作成を行う（Phase 3）。
+   テストの再実行や、移行後のシステムなど別の環境に流すときは `/verify-spec` を使う。
+8. 完成後の現行システムの改修は GitHub Spec Kit で行い、改修のたびに現行仕様書とテストを更新する
+   （`docs/rules/modification_with_speckit.md`。constitution の案は `handover-spec` が `docs/speckit_constitution.md` に作る）。
 
-途中で作成される計画書・設計書・進捗管理表（`docs/00_migration_plan.md` 等）や、移行対象プロジェクト自体の
-ソースコード（`legacy/` `backend/` `frontend/`）は、このツールキット自体のリポジトリには含めていません。
-プロジェクトごとに別リポジトリで管理してください。
+単位ごとの成果物:
+
+```
+docs/screens/SCR-001_ログイン/
+├── 01_current_spec.md   画面仕様書（レイアウト・項目定義・イベント・メッセージ・権限による表示）
+├── 02_request_spec.md   リクエスト仕様書（パラメータ・サーバー側のチェック・処理内容・DBアクセス・応答）
+├── 03_test_spec.md      テスト仕様書・現行での実行結果（仕様書の項目とテストの対応、仕様書の訂正）
+├── 04_checklist.md      完了チェックリスト
+└── images/              現行の画面のスクリーンショット
+tests/specs/screens/SCR-001_ログイン.spec.ts   テスト本体（業務結果の期待値）
+tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
+```
+
+途中で作成される計画書・仕様書・進捗管理表や、対象プロジェクトのソース・テスト（`legacy/` `env/` `tests/`）は、
+このツールキット自体のリポジトリには含めていません。プロジェクトごとに別リポジトリで管理してください。
 
 ## 想定対象システム
 
 レガシーWebシステム（画面に加えて、バッチ・帳票（PDF・Excel・CSV）・外部連携を含む）。規模に応じて
 「標準モード」（目安: 〜5万行・画面〜30程度）と「大規模モード」を切り替えます（`docs/rules/scale_mode.md`）。
-大規模モードでは、技術別の棚卸しスクリプト（`scripts/inventory/`。現在はC#/ASP.NET（.NET Framework）に対応）で
-移行単位を機械的に洗い出し、サブシステム単位で分担して棚卸しします。さらに、現行の共通部品の先行分析、
-スキーマの一括変換、パターンごとの参照実装とパターンガイド、共通部品カタログ、リスクに応じた承認の
-まとめ方で、数百の移行単位を一貫した作りで進めます。特定の言語・フレームワークには
-依存しません。サーバーサイドレンダリング型のWebシステムであれば、Controller/View/Service（または
-Model）といった層構造を`legacy-analyzer`が読み解いて移行します。これまでJSP/Servlet、
-Spring MVC + Thymeleaf構成（Java）での動作を確認しており、PHP等の他言語での検証も進めています。
+特定の言語・フレームワークには依存しません。サーバーサイドレンダリング型のWebシステムであれば、
+Controller/View/Service（またはModel）といった層構造を`legacy-analyzer`が読み解いて仕様書にします。
+
+テストを現行で流すには、現行を動かせる環境（コンテナで再現するか、既存のテスト環境）が必要です。用意できない場合も
+仕様書とテストは作れますが、テストは「未検証」になり、仕様書の誤りをテストで見つけることはできません。

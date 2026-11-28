@@ -1,5 +1,0 @@
-# ファイル入出力の静的検出パターン（docs/rules/file_output.md）
-# 書式は common.patterns を参照。
-FILE-01	i	"(Shift_JIS|Shift-JIS|SJIS)"	文字コード名"Shift_JIS"（.NETのshift_jis相当はJavaでは"windows-31j"）
-FILE-03	c	\bprintln[[:space:]]*\(|lineSeparator[[:space:]]*\(|\.newLine[[:space:]]*\(	OS既定の改行コードに依存する書き込み（改行コードを明示する）
-FILE-50	c	"\\\\\\\\[A-Za-z0-9][A-Za-z0-9._-]*\\\\|(:[[:space:]]*|=)\\\\[A-Za-z0-9][A-Za-z0-9._-]*\\	UNCパス（Linuxの新システムからは直接アクセスできない。パスは設定ファイルへ）

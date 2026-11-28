@@ -1,7 +1,0 @@
-# 共通の静的検出パターン（docs/rules/db/common.md）
-# 書式: ID<TAB>フラグ<TAB>正規表現（grep -E）<TAB>説明
-#   フラグ: i=大文字小文字を区別しない / c=区別する
-# ヒットは「違反」ではなく「要確認箇所」。migration-reviewerが1件ずつ判断する。
-DB-20	i	nativeQuery[[:space:]]*=[[:space:]]*true|createNativeQuery[[:space:]]*\(	ネイティブSQL（PostgreSQL構文で書かれ、実PostgreSQLでテストされているか）
-DB-22	c	@Lob\b	@Lob（PostgreSQLではoid型になる。text/byteaを使う）
-DB-21	i	com\.h2database|jdbc:h2:|MODE=PostgreSQL	H2の使用（テストDBはTestcontainersの実PostgreSQLに統一する）

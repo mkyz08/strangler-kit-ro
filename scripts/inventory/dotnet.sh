@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# C# / ASP.NET（.NET Framework）の現行システムから、規模と移行単位の候補を機械的に数え上げる。
+# C# / ASP.NET（.NET Framework）の現行システムから、規模と仕様単位の候補を機械的に数え上げる。
 # 観点の詳細は docs/rules/inventory/dotnet_framework.md を参照。
 #
 # 使い方: scripts/inventory/dotnet.sh <legacyのルート> [出力ディレクトリ]
 #   出力ディレクトリを指定すると、候補の一覧（ファイルパス）を種類ごとのファイルに書き出す。
 #   指定しない場合は件数のサマリのみを表示する。
 #
-# 出力は「候補」であり確定した一覧ではない。kickoff-migrationが候補を確認し、移行単位一覧
+# 出力は「候補」であり確定した一覧ではない。kickoff-specが候補を確認し、仕様単位一覧
 # （docs/units_inventory.md）の件数と突き合わせて網羅性を確認する。
 # GNU find/grepを前提とする（Linux/WSL/Git Bash）。
 set -u

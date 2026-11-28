@@ -1,6 +1,6 @@
 # 技術別の棚卸しガイド
 
-大規模モード（`docs/rules/scale_mode.md`）の`kickoff-migration`で、現行システムの移行単位（画面・バッチ・
+大規模モード（`docs/rules/scale_mode.md`）の`kickoff-spec`で、現行システムの仕様単位（画面・バッチ・
 帳票・外部連携）とその規模を**機械的に**洗い出すための手掛かりを、現行システムの技術ごとにまとめる。
 標準モードでも、棚卸しの網羅性を確認する目的で使ってよい。
 
@@ -11,7 +11,7 @@ AIが`legacy/`を読んで「たぶんこれで全部」と判断するのでは
 |---|---|---|
 | `dotnet_framework.md` | C# / ASP.NET（.NET Framework）。WebForms・MVC | `scripts/inventory/dotnet.sh` |
 
-対応するガイドが無い技術の場合、`kickoff-migration`はその旨をユーザーに報告し、ガイドを作成するか
+対応するガイドが無い技術の場合、`kickoff-spec`はその旨をユーザーに報告し、ガイドを作成するか
 （AIが`dotnet_framework.md`と同じ構成で叩き台を作り、ユーザーがレビューする）、ガイド無しで
 進めるかを確認する。作成したガイドはツールキットに還元する。
 

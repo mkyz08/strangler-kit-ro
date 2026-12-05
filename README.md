@@ -90,22 +90,107 @@
 
 ## 使い方
 
-1. このリポジトリの内容（`.claude/`, `docs/templates/`, `docs/rules/`, `scripts/`）を対象プロジェクトのルートにコピーする。
-2. `docs/templates/CLAUDE.template.md` をプロジェクトルートに `CLAUDE.md` として、
-   `docs/templates/project_plan_template.md` を `docs/00_project_plan.md` としてコピーし、
-   プロジェクト概要・利用目的を埋める。
-3. 対象のレガシーソース一式を `legacy/` に配置する。
-4. `/kickoff-spec` を実行し、棚卸し（仕様単位一覧・画面一覧と全体の画面遷移・帳票一覧・テーブル一覧・現行アーキテクチャ概要）を行う（Phase 1）。
-   続けて `/spec-common` で共通機能仕様書・メッセージ一覧・コード値一覧・共通部品の仕様を作り（Phase 1.2）、
-   `/spec-db` でテーブル定義書・DBオブジェクト仕様書を作る（Phase 1.3）。
-5. `/setup-test-env` を実行し、現行の実行環境（`env/legacy/`のDocker Compose、または既存のテスト環境）と
-   テスト基盤（`tests/`）を作り、現行に対して疎通テストを通す（Phase 1.5）。
-6. 単位ごとに `/spec-screen <SCR-ID>`・`/spec-batch <BAT-ID>`・`/spec-report <RPT-ID>` を実行し、
-   「仕様書（画面は画面仕様書＋リクエスト仕様書）→仕様レビュー→テストの作成と現行での実行→レビュー→完了判定」のサイクルを回す（Phase 2）。
-7. 全単位が完了したら、`/handover-spec` を実行し、全件の再実行と引き継ぎドキュメント（`docs/04_handover.md`）の作成を行う（Phase 3）。
-   テストの再実行や、移行後のシステムなど別の環境に流すときは `/verify-spec` を使う。
-8. 完成後の現行システムの改修は GitHub Spec Kit で行い、改修のたびに現行仕様書とテストを更新する
-   （`docs/rules/modification_with_speckit.md`。constitution の案は `handover-spec` が `docs/speckit_constitution.md` に作る）。
+### 必要なもの
+
+- [Claude Code](https://claude.com/claude-code)
+- 対象システムのソース一式
+- 現行を動かす環境。Docker（コンテナで再現する場合）か、既存のテスト環境（本番は不可）
+- Node.js（LTS）。テスト（Playwright）を流すために使う
+- Python 3。一覧類の生成スクリプトを流すために使う
+
+### 全体の流れ
+
+AIが作業し、人間は ◆ の承認ゲートで内容を確かめて承認・回答します。
+
+```mermaid
+flowchart TD
+    A[準備<br/>キットのコピー・CLAUDE.md・legacy/ にソース] --> B["/kickoff-spec<br/>棚卸し・規模モード・単位一覧"]
+    B --> C["/spec-common<br/>共通機能仕様書・メッセージ・コード値・用語集"]
+    C --> G1{{◆ 共通機能の仕様レビュー}}
+    G1 --> D["/spec-db<br/>テーブル定義書・DBオブジェクト"]
+    D --> E["/setup-test-env<br/>現行の実行環境・テスト基盤"]
+    E --> G2{{◆ テスト基盤レビュー}}
+    G2 --> F["単位ごとのサイクル（Phase 2）<br/>/spec-screen・/spec-batch・/spec-report"]
+    F -->|全単位が完了| H["/handover-spec<br/>全件の再実行・引き継ぎ"]
+    H --> I[完成後の改修<br/>GitHub Spec Kit で仕様書とテストを更新]
+```
+
+### 単位ごとのサイクル（Phase 2）
+
+画面・バッチ・帳票の1件ごとに、次のサイクルを回します。
+
+```mermaid
+flowchart LR
+    S1[仕様書を作る<br/>legacy-analyzer] --> S2[画面イメージを採る<br/>test-engineer]
+    S2 --> G1{{◆ 仕様レビュー<br/>未確定事項に回答}}
+    G1 -->|差し戻し| S1
+    G1 -->|承認| S3[テストを作り<br/>現行で全件パス<br/>test-engineer]
+    S3 -->|仕様書の誤り| S1
+    S3 --> S4[レビュー<br/>spec-reviewer]
+    S4 -->|指摘| S3
+    S4 --> G2{{◆ 完了判定}}
+    G2 -->|承認| S5[完了<br/>一覧・台帳の更新]
+```
+
+大規模モードでは、似た単位を「パターン」（検索一覧・登録編集など）にまとめます。パターンごとに参照単位を1つ先に仕上げ、
+そこから作るパターンガイド（`docs/patterns/`）に沿って残りの単位を進めます。
+
+### 手順
+
+**0. 準備**
+
+1. このリポジトリの `.claude/`・`docs/templates/`・`docs/rules/`・`scripts/` を、対象プロジェクトのルートにコピーする。
+   ```bash
+   cp -r strangler-kit-ro/{.claude,scripts} my-project/
+   mkdir -p my-project/docs && cp -r strangler-kit-ro/docs/{templates,rules} my-project/docs/
+   ```
+2. 次の2つのテンプレートをコピーし、プロジェクト概要・利用目的を埋める（AIに頼んでもよい）。
+   - `docs/templates/CLAUDE.template.md` → プロジェクトルートの `CLAUDE.md`
+   - `docs/templates/project_plan_template.md` → `docs/00_project_plan.md`
+3. 対象のレガシーソース一式を `legacy/` に置く（AIは参照だけで、書き換えない）。
+4. プロジェクトのルートで Claude Code を起動する。
+
+**1. 全体の棚卸し（Phase 1）**: `/kickoff-spec`
+
+- AIがソースの規模を測り、標準モードか大規模モードかを提案します。人間はそれを決め、対象範囲を絞るか（大規模の場合）も決めます。
+- できるもの: 仕様単位一覧（画面・バッチ・帳票・外部連携とIDの採番）、画面一覧と全体の画面遷移、帳票一覧、テーブル一覧、
+  課題台帳、現行アーキテクチャ概要。
+
+**2. 共通の仕様（Phase 1.2〜1.3）**: `/spec-common` → `/spec-db`
+
+- `/spec-common` は、全画面に共通する仕組みを1回だけ仕様書にします。認証・権限・エラー処理・採番・メール等で、ほかにメッセージ一覧・
+  コード値一覧・共通部品の仕様・用語集を作ります。◆ 人間がレビューし、未確定事項に答えます。
+- `/spec-db` は、テーブル定義書とDBオブジェクト仕様書を作ります。
+
+**3. テストの土台（Phase 1.5）**: `/setup-test-env`
+
+- 現行を動かす方式を決めます（Docker Compose で再現するか、既存のテスト環境か）。あわせて、テストの決めごと（データの作り方・
+  ログイン・時刻・メール等の外部依存）を一覧で確認します。◆ 人間が既定値でよいか判断して承認します。
+- AIが `env/legacy/`（実行環境）と `tests/`（Playwright の雛形）を作り、現行に対して疎通テストを通します。
+
+**4. 単位ごとの仕様書とテスト（Phase 2）**: `/spec-screen SCR-001`・`/spec-batch BAT-001`・`/spec-report RPT-001`
+
+- 上の「単位ごとのサイクル」を回します。人間がするのは2か所です。
+  - ◆ 仕様レビュー: 仕様書の要点と画面イメージを見て、未確定事項に答え、承認する。
+  - ◆ 完了判定: テストの件数・結果、テストで分かった仕様書の訂正、テストしなかった観点を確かめて、承認する。
+- 進み具合は `docs/units_inventory.md`、見つかったバグ・脆弱性は `docs/findings_register.md`（課題台帳）で追えます。
+
+**5. 仕上げ（Phase 3）**: `/handover-spec`
+
+- 全単位が完了してから実行します。全件のテストを流し直し、引き継ぎドキュメント（`docs/04_handover.md`）を作ります。
+- テストの再実行や、移行後のシステムなど別の環境に流すときは `/verify-spec` を使います。
+
+**6. 完成後の改修**
+
+- 現行システムの改修は GitHub Spec Kit で行い、改修のたびに現行仕様書とテストを更新します
+  （`docs/rules/modification_with_speckit.md`。constitution の案は `handover-spec` が `docs/speckit_constitution.md` に作ります）。
+
+### 進めるときのこつ
+
+- **AIは承認ゲートで止まります。** 内容を確かめ、「承認する」か、直してほしい点・未確定事項への回答を返してください。
+- **成果物は人間が読む正本です。** 物理名・IDには意味を添え、各仕様書の冒頭に要点を置きます（`docs/rules/writing_style.md`）。
+  読みにくい点があれば遠慮なく指摘してください。ルールに足していきます。
+- **長い作業は途中で区切ってよいです。** 状態は一覧類と各単位のチェックリストに残るので、新しいセッションでも続きから再開できます。
 
 単位ごとの成果物:
 

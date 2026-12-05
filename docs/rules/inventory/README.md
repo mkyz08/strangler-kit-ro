@@ -10,6 +10,7 @@ AIが`legacy/`を読んで「たぶんこれで全部」と判断するのでは
 | ファイル | 対象技術 | スクリプト |
 |---|---|---|
 | `dotnet_framework.md` | C# / ASP.NET（.NET Framework）。WebForms・MVC | `scripts/inventory/dotnet.sh` |
+| `php_dolibarr.md` | PHP（手続き型ページ＋モジュール記述子。Dolibarr型）。叩き台 | `scripts/inventory/php_dolibarr.sh` |
 
 対応するガイドが無い技術の場合、`kickoff-spec`はその旨をユーザーに報告し、ガイドを作成するか
 （AIが`dotnet_framework.md`と同じ構成で叩き台を作り、ユーザーがレビューする）、ガイド無しで

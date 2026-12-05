@@ -11,7 +11,7 @@
 | 5 | 現行での実行で全件合格（`03_test_spec.md` §5。`--repeat-each=5`で安定）。未合格が残る場合は理由と台帳ID | | | | |
 | 6 | 仕様書の訂正の反映（`03_test_spec.md` §4の訂正が仕様書に注記付きで反映済み。業務ロジック・権限の訂正はユーザーに報告済み） | | | | |
 | 7 | テストしなかった観点の記録（`03_test_spec.md` §6。手動確認の手順） | | | | |
-| 8 | レビュー完了（`spec-reviewer`。仕様書と現行ソースの抜き取り確認、テストの品質、レビュー担当による再実行） | | | | |
+| 8 | レビュー完了（`spec-reviewer`。仕様書と現行ソースの抜き取り確認、テストの品質、レビュー担当による再実行、読みやすさ（`docs/rules/writing_style.md`。要点・保証している内容の節、名前に意味が添えてあるか）） | | | | |
 | 9 | 台帳への記録（現行のバグ・脆弱性・不自然な仕様・テストの制約が`docs/findings_register.md`にあり、`@legacy-bug`の台帳IDが存在する。一覧類（`docs/tables_inventory.md`・`docs/messages.md`・`docs/codes.md`・`docs/screen_list.md`・`docs/report_list.md`）の更新） | | | | |
 | 10 | **完了判定承認（人間）** | | | | |
 

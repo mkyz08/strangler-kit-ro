@@ -87,6 +87,7 @@ description: legacy/にレガシーソース一式が配置された後、Phase 
    `legacy/`内のDDL・DB定義ファイル（無い場合はORMのエンティティ定義・SQL文から読み取れる範囲）から洗い出す。
    「使用単位」欄には、棚卸しで判明した範囲で単位のIDを記入する（詳細は各単位の`legacy-analyzer`の報告で補う）。
    DDLが無くテーブルを網羅できたか確認できない場合は、その旨を冒頭とステップ6の報告に明記する。
+   作成後、CRUD図の仮の版を生成する（`python3 -I scripts/spec/gen_crud.py docs`。まとまりの分け方は`docs/rules/crud_matrix.md`）。
 
 4.6 `docs/templates/findings_register_template.md`に従い、`docs/findings_register.md`（課題台帳）を作成する。
    棚卸しの過程で、単位に依らないアプリ全体の脆弱性・バグ・不自然な仕様に気づいた場合は、ここで登録する（`FND-ALL-<2桁>`）。

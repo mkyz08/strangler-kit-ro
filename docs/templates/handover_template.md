@@ -26,7 +26,7 @@
 | 共通部品の仕様 | `docs/common/` | 件 | |
 | メッセージ一覧 | `docs/messages.md` | 件 | |
 | コード値一覧 | `docs/codes.md` | コード種別 件 | |
-| テーブル一覧（CRUD） | `docs/tables_inventory.md` | テーブル 件 | |
+| テーブル一覧（CRUD） | `docs/tables_inventory.md`、CRUD図`docs/crud/` | テーブル 件 | |
 | テーブル定義書 | `docs/tables/` | 件（うち推定 件） | |
 | DBオブジェクト仕様書 | `docs/db_objects/` | 件 | |
 | 外部連携仕様書 | `docs/interfaces/` | 件 | |

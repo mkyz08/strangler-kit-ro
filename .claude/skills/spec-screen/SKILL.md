@@ -62,6 +62,11 @@ description: 画面1つについて「画面仕様書・リクエスト仕様書
 4. **レビュー**: ステータスを「レビュー中」に更新し、`spec-reviewer`を呼び出す。指摘事項があれば
    `legacy-analyzer`（仕様書）・`test-engineer`（テスト）に差し戻す。
 
+4.5 **読みやすさの仕上げ**（オーケストレーター）: `python3 -I scripts/spec/annotate_names.py docs <この単位の文書>`を実行し、
+   テーブル・台帳ID・メッセージID・単位IDに意味を添える（`docs/rules/writing_style.md` §1。既に添えてあるものは飛ばす）。
+   完了報告の「用語候補」を`docs/glossary.md`に追記する。仕様書の「要点」とテスト仕様書の「保証している内容」が
+   最新の状態（訂正・台帳IDの確定後）になっていることを確かめる。
+
 5. **完了判定（人間承認ゲート）**: ステータスを「完了判定待ち」に更新し、`04_checklist.md`の内容、テストの結果
    （件数・合格・安定性）、仕様書の訂正の一覧、テストしなかった観点（未確定・セキュリティ上の欠陥・自動化できない観点）を
    ユーザーに提示して承認を求める。**このステップもユーザーの明示的な承認が必須。**
@@ -79,9 +84,12 @@ description: 画面1つについて「画面仕様書・リクエスト仕様書
   その都度`docs/findings_register.md`に追記する（既存の項目と重複していないか確認し、IDは`FND-<単位ID>-<2桁>`で
   採番する）。`@legacy-bug`のテストが参照する台帳IDは、追記した後に`test-engineer`へ伝えてテストのタイトルに反映させる
   （先に仮のID（`FND-<単位ID>-??`）で書かせ、ここで置き換えてもよい）。
+- **人間が読める書き方**: サブエージェントへの指示・ユーザーへの報告とも`docs/rules/writing_style.md`に従う（テーブルに論理名、
+  台帳IDに件名、単位IDに名前）。台帳に追記するときは「件名」列を必ず書く（`annotate_names.py`が使う）。
 - **一覧類の更新**: `legacy-analyzer`・`test-engineer`の完了報告にある使用テーブル（C/R/U/D）・テストで作る/初期化するテーブル、
   新しいメッセージ・コード値・画面遷移を、オーケストレーターが`docs/tables_inventory.md`・`docs/messages.md`・`docs/codes.md`・
   `docs/screen_list.md`・`docs/report_list.md`に反映する。サブエージェントには一覧類を直接編集させない（並列実行時の衝突を防ぐため）。
+  テーブル一覧を更新したら、CRUD図を生成し直す（`python3 -I scripts/spec/gen_crud.py docs`。`docs/rules/crud_matrix.md`）。
   テーブル定義書（`docs/tables/`）・共通機能仕様書の記述の訂正は、`legacy-analyzer`が該当箇所だけを直してよい（原則7）。
 - **承認ゲートのまとめ方**: ステップ2・5で複数の単位をまとめて承認を求める場合は`docs/rules/approval_gates.md`に従う。
 - 各ステップの成果物は必ず対応するテンプレート（`docs/templates/`）の様式で作成されていることを確認する。

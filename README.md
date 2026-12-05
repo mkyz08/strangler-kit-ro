@@ -63,19 +63,23 @@
 │   │   ├── tables_inventory_template.md    テーブル一覧（CRUD）・DBオブジェクト一覧
 │   │   ├── findings_register_template.md   課題台帳
 │   │   ├── pattern_guide_template.md       パターンガイド
+│   │   ├── glossary_template.md            用語集（画面のラベル・内部の名前・業務用語）
 │   │   ├── handover_template.md            引き継ぎドキュメント
 │   │   ├── speckit_constitution_template.md 改修用の Spec Kit constitution の案
 │   │   └── speckit_change_section_template.md 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
 │       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF）
-│       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md）
+│       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md / php_dolibarr.md）
 │       ├── scale_mode.md   規模モード（標準 / 大規模）
 │       ├── approval_gates.md 承認ゲートのまとめ方
+│       ├── crud_matrix.md  CRUD図
+│       ├── writing_style.md 人間が読める書き方（名前に意味を添える・要点・用語集）
 │       ├── modification_with_speckit.md 完成後の改修の進め方（GitHub Spec Kit）
 │       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
-│   └── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh）
+│   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
+│   └── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / check_schema / add_findings / annotate_names）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
     └── skills/             ← ワークフロー（kickoff-spec, spec-common, spec-db, setup-test-env, spec-screen,

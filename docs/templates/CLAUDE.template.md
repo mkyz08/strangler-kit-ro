@@ -70,8 +70,10 @@
 │   ├── screen_list.md           ← 画面一覧・メニュー構成・全体の画面遷移（kickoff-specが作成）
 │   ├── report_list.md           ← 帳票一覧（kickoff-specが作成）
 │   ├── messages.md              ← メッセージ一覧（spec-commonが作成）
+│   ├── glossary.md              ← 用語集（画面のラベル・内部の名前・業務用語の対応。spec-commonが作成）
 │   ├── codes.md                 ← コード値一覧（spec-commonが作成）
 │   ├── tables_inventory.md      ← テーブル一覧（使用単位のCRUD・テストでの扱い・DBオブジェクト一覧）
+│   ├── crud/                    ← CRUD図（テーブル×単位。テーブル一覧から生成。`docs/rules/crud_matrix.md`）
 │   ├── tables/                  ← テーブル定義書（<テーブル物理名>.md。spec-dbが作成）
 │   ├── db_objects/              ← DBオブジェクト仕様書（ビュー・プロシージャ・トリガー等。spec-dbが作成）
 │   ├── findings_register.md     ← 課題台帳（現行のバグ・脆弱性・不自然な仕様・テストできなかった観点）
@@ -84,7 +86,7 @@
 │   ├── templates/               ← テンプレート一式（本ツールの一部）
 │   └── rules/                   ← ルール集（本ツールの一部）。db/: 現行DB固有の挙動、file_output.md: ファイル入出力、
 │                                   inventory/: 技術別の棚卸しガイド、scale_mode.md: 規模モード、
-│                                   approval_gates.md: 承認ゲートのまとめ方、source_graph.md: 現行ソースのグラフ、
+│                                   approval_gates.md: 承認ゲートのまとめ方、crud_matrix.md: CRUD図、writing_style.md: 人間が読める書き方、source_graph.md: 現行ソースのグラフ、
 │                                   modification_with_speckit.md: 完成後の改修の進め方（Spec Kit）
 ├── legacy/                      ← 現行レガシーシステムのソース一式（参照専用）
 ├── env/
@@ -97,7 +99,8 @@
 │   ├── data/<ID>/               ← その単位のテストデータ（SQL・入力ファイル）
 │   └── expected/<ID>/           ← 期待する出力ファイル（現行の出力から採取したもの。採取元を記録する）
 ├── scripts/
-│   └── inventory/               ← 技術別の棚卸しスクリプト（本ツールの一部）
+│   ├── inventory/               ← 技術別の棚卸しスクリプト（本ツールの一部）
+│   └── spec/                    ← 一覧類の生成（CRUD図`gen_crud.py`・メッセージ一覧の機械抽出`gen_messages.py`・テーブル定義書の骨格`gen_tables.py`・名前に意味を添える`annotate_names.py`。本ツールの一部）
 └── .claude/
     ├── agents/                  ← サブエージェント定義（本ツールの一部）
     └── skills/                  ← ワークフロー（SKILL、本ツールの一部）
@@ -133,6 +136,8 @@
    `docs/findings_register.md`に追記する（並列実行時のIDの重複を防ぐため、台帳への書き込みはオーケストレーターに一本化する）。
    一覧類（`docs/units_inventory.md`・`docs/screen_list.md`・`docs/report_list.md`・`docs/messages.md`・`docs/codes.md`・`docs/tables_inventory.md`）も同じく
    オーケストレーターが完了報告から更新する。
+9. **人間が読める書き方**: 成果物は現行システムを知らない人が読む正本。テーブルの物理名には論理名、コード値・設定値・権限には意味、
+   台帳IDには件名、単位IDには名前を添え、仕様書の冒頭に要点を置き、本文は業務の言葉で書く（`docs/rules/writing_style.md`）。
 
 ## 5. サブエージェント一覧（`.claude/agents/`）
 

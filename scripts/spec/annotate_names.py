@@ -8,7 +8,7 @@
   - 台帳ID    FND-SCR-052-02 → FND-SCR-052-02（件名）          … docs/findings_register.md の「件名」列
   - メッセージ MSG-SCR-052-01 → MSG-SCR-052-01「文言」          … docs/messages.md の文言列
   - 単位ID    SCR-057 → SCR-057（受注詳細・登録編集）           … docs/units_inventory.md（その文書自身の単位は添えない）
-添えないところ: 見出し、表の見出し行・区切り行、コードブロック、IDの範囲（`〜`）、ファイルパスの中、他のIDの一部（TC-SCR-052-01等）。
+添えないところ: 見出し、表の見出し行・区切り行、表の先頭のセルがIDだけの行のそのID（IDを定義している行）、コードブロック、IDの範囲（`〜`）、ファイルパスの中、他のIDの一部（TC-SCR-052-01等）。
 """
 import glob
 import os
@@ -57,6 +57,8 @@ def annotate_line(line, maps, own):
         if key in seen:
             return False
         seen.add(key)
+        if line.startswith(f"| {key} |"):  # 表の先頭のセルがそのIDだけ＝そのIDを定義している行（台帳・メッセージ一覧の表）
+            return False
         return after not in "（(「〜~_" and not (meaning and f"| {meaning} |" in line)
 
     def tab(m):

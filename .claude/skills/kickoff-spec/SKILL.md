@@ -10,6 +10,10 @@ description: legacy/にレガシーソース一式が配置された後、Phase 
 
 ## 実行手順
 
+0. **前提ツールの確認**: `scripts/setup/check-prerequisites.sh`を流し、結果をユーザーに伝える。不足があっても**AIが勝手にインストールしない**
+   （棚卸しに必要な`git`・GNUの`grep`・`find`・`python3`が無い場合はここで止め、他の不足（Docker・Chromium・`poppler`）は
+   `setup-test-env`までにそろえればよいと伝える）。
+
 1. `CLAUDE.md` と `docs/00_project_plan.md` を読み込む。
 
 1.5 **規模の計測と規模モードの決定**（`docs/rules/scale_mode.md`）: AIの印象ではなく機械的に規模を測る。

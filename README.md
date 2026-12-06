@@ -63,21 +63,24 @@
 │   │   ├── tables_inventory_template.md    テーブル一覧（CRUD）・DBオブジェクト一覧
 │   │   ├── findings_register_template.md   課題台帳
 │   │   ├── pattern_guide_template.md       パターンガイド
-│   │   ├── glossary_template.md            用語集（画面のラベル・内部の名前・業務用語）
+│   │   ├── glossary_template.md            用語集（業務用語・画面の表示・内部の名前）
 │   │   ├── handover_template.md            引き継ぎドキュメント
 │   │   ├── speckit_constitution_template.md 改修用の Spec Kit constitution の案
 │   │   └── speckit_change_section_template.md 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
-│       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF）
+│       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF・メール。日本語の文字コード・フォント）
+│       ├── japanese_text.md 日本語の文字と日本の業務（テストに入れる日本語のデータ、消費税の端数・インボイス・和暦・締め日）
 │       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md / php_dolibarr.md）
 │       ├── scale_mode.md   規模モード（標準 / 大規模）
 │       ├── approval_gates.md 承認ゲートのまとめ方
 │       ├── crud_matrix.md  CRUD図
 │       ├── writing_style.md 人間が読める書き方（名前に意味を添える・要点・用語集）
 │       ├── modification_with_speckit.md 完成後の改修の進め方（GitHub Spec Kit）
+│       ├── test_execution.md テストの実行範囲（全件は節目の1回）と安定確認（連続実行は不安定になりやすいテストだけ）
 │       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
+│   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
 │   └── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / check_schema / add_findings / annotate_names）
 └── .claude/
@@ -92,11 +95,21 @@
 
 ### 必要なもの
 
-- [Claude Code](https://claude.com/claude-code)
-- 対象システムのソース一式
-- 現行を動かす環境。Docker（コンテナで再現する場合）か、既存のテスト環境（本番は不可）
-- Node.js（LTS）。テスト（Playwright）を流すために使う
-- Python 3。一覧類の生成スクリプトを流すために使う
+外部のSKILL・プラグインで必須のものはありません。次のツールが必要です。そろっているかは
+`scripts/setup/check-prerequisites.sh`で確認できます（確認だけで、インストールはしません。`kickoff-spec`の最初にも流します）。
+
+| 区分 | ツール | 用途 |
+|---|---|---|
+| 必須 | [Claude Code](https://claude.com/claude-code) | SKILLとサブエージェントの実行 |
+| 必須 | Git、bashとGNUの`grep`・`find`（Linux・WSL・Git Bash） | 案件の管理、棚卸しスクリプト |
+| 必須 | Python 3 | 一覧類の生成スクリプト（`scripts/spec/`） |
+| 必須 | Node.js（LTS）とnpm | テスト（Playwright）。新しい版は環境により`libatomic`が要る |
+| 必須（方式A） | DockerとDocker Compose | 現行の実行環境をコンテナで作る場合。既存のテスト環境（本番は不可）を使う場合は不要 |
+| 必須 | PlaywrightのChromium | 画面のテスト（`npx playwright install chromium`） |
+| 帳票がある場合 | `poppler-utils`（`pdftotext`・`pdfinfo`・`pdftoppm`）と`poppler-data` | PDF帳票の比較。`poppler-data`は日本語のPDFの文字の抽出に必要 |
+| 推奨 | 日本語フォント（`fonts-noto-cjk`等） | 画面イメージ・帳票イメージの採取で日本語が豆腐（□）にならないように |
+| 任意（試行中） | [graphify](docs/rules/source_graph.md)（CLIと`graphify-mcp`） | 現行ソースを探す入口（大規模モード） |
+| 必須 | 対象システムのソース一式 | `legacy/`に置く |
 
 ### 全体の流れ
 

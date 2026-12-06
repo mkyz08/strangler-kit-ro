@@ -46,6 +46,8 @@ tools: Read, Write, Glob, Grep, Edit, Bash, mcp__graphify__query_graph, mcp__gra
 9. **読みやすさ**（`docs/rules/writing_style.md`）: 冒頭の要点（テスト仕様書は「保証している内容」）があるか、テーブル・列・コード値・設定値・
   権限・台帳ID・メッセージID・単位IDに意味が添えてあるか、本文が行番号で読みにくくなっていないか。物理名だけの箇所が多い場合は
   `scripts/spec/annotate_names.py`の実行をオーケストレーターに依頼する（指摘に書く）。
+10. **日本語と日本の業務**（`docs/rules/japanese_text.md`）: 仕様書に入力値の加工・桁数の数え方・検索の正規化・税の端数処理等（該当するもの）が
+  書いてあるか、テストに日本語のデータ（§1の必須の観点）が入っているか、省いた観点に理由があるか。
 
 ## 手順
 

@@ -82,7 +82,8 @@
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   └── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / check_schema / add_findings / annotate_names）
+│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / check_schema / add_findings / annotate_names）
+│   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
     └── skills/             ← ワークフロー（kickoff-spec, spec-common, spec-db, setup-test-env, spec-screen,

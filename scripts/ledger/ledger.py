@@ -16,6 +16,10 @@
                 仕様単位一覧（`units_inventory.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
   table-use     --table llx_product --unit "SCR-045(UD)" [--column 参照|更新|テスト|備考]
                 テーブル一覧（`tables_inventory.md`）の行の列の末尾に「・」区切りで追記する（既定は使用単位（参照））
+  checklist-set --file docs/screens/SCR-045_商品一覧/04_checklist.md (--item 10 | --finding 3) --status "済（…）"
+                [--by 人間（ユーザー）] [--date YYYY-MM-DD] [--note "..."]
+                完了チェックリストの行を更新する。--itemは項目の表（#）の「状態」「実施者」「完了日」「備考」、
+                --findingは指摘の表（No）の「対応状況」。完了判定承認（人間）の行は、ユーザーの承認を受けたときだけ更新する
   check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
@@ -160,6 +164,37 @@ def table_use(a):
     raise SystemExit(f"{name} が見つかりません（行の追加は手で行い、論理名を必ず書く）")
 
 
+# ---- checklist-set ----
+def checklist_set(a):
+    d = Doc(a.file)
+    if a.item is not None:
+        h = d.find_header("| # |", "項目", "状態")
+        key, num = "状態", a.item
+    else:
+        h = d.find_header("| No |", "指摘内容", "対応状況")
+        key, num = "対応状況", a.finding
+    head = d.cells(d.lines[h])
+    col = {x: j for j, x in enumerate(head)}
+    def idx(prefix):
+        return next(j for x, j in col.items() if x.startswith(prefix))
+    for i in d.table_rows(h):
+        c = d.cells(d.lines[i])
+        if c[0] != str(num):
+            continue
+        c[idx(key)] = clean(a.status)
+        if a.item is not None:
+            if a.by is not None:
+                c[idx("実施者")] = clean(a.by)
+            c[idx("完了日")] = a.date or today()
+            if a.note is not None:
+                c[idx("備考")] = clean(a.note)
+        d.lines[i] = d.build(c)
+        d.save()
+        print(d.lines[i])
+        return
+    raise SystemExit(f"{num} の行が見つかりません")
+
+
 # ---- check ----
 def check(a):
     d = Doc(docs_path(a, "findings_register.md"))
@@ -210,6 +245,13 @@ def main():
     s.add_argument("--table", required=True); s.add_argument("--unit", required=True)
     s.add_argument("--column", default="参照", choices=list(COLUMNS))
     s.set_defaults(f=table_use)
+
+    s = sub.add_parser("checklist-set")
+    s.add_argument("--file", required=True)
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--item", type=int); g.add_argument("--finding", type=int)
+    s.add_argument("--status", required=True); s.add_argument("--by"); s.add_argument("--date"); s.add_argument("--note")
+    s.set_defaults(f=checklist_set)
 
     s = sub.add_parser("check")
     s.set_defaults(f=check)

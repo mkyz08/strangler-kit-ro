@@ -37,7 +37,9 @@ description: 画面1つについて「画面仕様書・リクエスト仕様書
 1. **現行仕様書**（未作成の場合のみ）: ステータスを「分析中」に更新し、`legacy-analyzer` を呼び出して
    画面仕様書`01_current_spec.md`（`docs/templates/current_spec_template.md`）とリクエスト仕様書`02_request_spec.md`
    （`docs/templates/request_spec_template.md`）を作成させる。`docs/02_common_spec.md`・`docs/messages.md`・`docs/codes.md`・
-   `docs/tables/`・`docs/db_objects/`を前提として渡す。リクエストが多い画面（目安: 10件超）は、画面仕様書とリクエスト仕様書を
+   `docs/tables/`・`docs/db_objects/`を前提として渡す。
+   **この環境の値（設定値の登録の有無と値、初期データの雛形・マスタ、ジョブ定義の行等）はオーケストレーターが先にDBで調べて依頼文に書く**
+   （`legacy-analyzer`はDBを見られないため、調べていない値は仕様書の未確定事項に回り、仕様レビューの前に解決できない。Dolibarrの検証 BAT-005）。リクエストが多い画面（目安: 10件超）は、画面仕様書とリクエスト仕様書を
    別々の呼び出しに分けてよい（リクエスト仕様書を先に作り、画面仕様書がREQ-IDを参照する）。
    完了報告にある新しいメッセージ・コード値・画面遷移は、オーケストレーターが`docs/messages.md`・`docs/codes.md`・
    `docs/screen_list.md`（呼び出す帳票があれば`docs/report_list.md`の呼び出し元も）に反映する。
@@ -78,6 +80,7 @@ description: 画面1つについて「画面仕様書・リクエスト仕様書
 
 6. 承認後、`docs/units_inventory.md` のステータスを「完了」に、テスト件数を「合格/全体」に更新して終了報告する
    （`python3 -I scripts/ledger/ledger.py unit-set --id <単位ID> --status 完了 --tests <合格>/<全体>`。手で表を書き換えない）。
+   完了チェックリストの完了判定承認の行・指摘の対応状況も`ledger.py checklist-set`で更新する（表の末尾の`|`を壊さないため）。
 
 6.5 **パターンガイドの作成・追記**（参照単位の場合に作成。2件目以降の単位で新しい知見が出たら追記し、変更履歴に書く）:
    `docs/templates/pattern_guide_template.md`に従い、`docs/patterns/<パターン名>.md`を作成する。参照単位の仕様書・
@@ -90,7 +93,10 @@ description: 画面1つについて「画面仕様書・リクエスト仕様書
   その都度`docs/findings_register.md`に追記する（既存の項目と重複していないか確認し、IDは`FND-<単位ID>-<2桁>`で
   採番する。`python3 -I scripts/ledger/ledger.py finding-add`で追記すると、採番・列の位置・`|`の混入を誤らない。
   追記の後に`ledger.py check`で重複IDを点検する）。`@legacy-bug`のテストが参照する台帳IDは、追記した後に`test-engineer`へ伝えてテストのタイトルに反映させる
-  （先に仮のID（`FND-<単位ID>-??`）で書かせ、ここで置き換えてもよい）。
+  （先に仮のIDで書かせ、ここで置き換えてもよい。仮のIDは**台帳候補ごとに番号を変えさせる**（`FND-<単位ID>-?1`・`?2`…、完了報告の台帳候補の表に同じ番号を書かせる）。
+  全部を同じ`??`にすると、どのテストがどの台帳かを手で対応付けることになる）。
+  **台帳に追記したら、すぐに仕様書の要点（§0）・特記事項・セキュリティ上の懸念点の「台帳候補」「未記入」を台帳ID＋件名に置き換える**
+  （`legacy-analyzer`に頼むか、オーケストレーターが直す。後回しにすると「未記入」のままレビューで指摘される。Dolibarrの検証で2単位続けて指摘された）。
 - **人間が読める書き方**: サブエージェントへの指示・ユーザーへの報告とも`docs/rules/writing_style.md`に従う（テーブルに論理名、
   台帳IDに件名、単位IDに名前）。台帳に追記するときは「件名」列を必ず書く（`annotate_names.py`が使う）。
 - **一覧類の更新**: `legacy-analyzer`・`test-engineer`の完了報告にある使用テーブル（C/R/U/D）・テストで作る/初期化するテーブル、

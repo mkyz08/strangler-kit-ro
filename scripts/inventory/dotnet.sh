@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C# / ASP.NET（.NET Framework）の現行システムから、規模と仕様単位の候補を機械的に数え上げる。
+# C# / VB.NET / ASP.NET（.NET Framework）の現行システムから、規模と仕様単位の候補を機械的に数え上げる。
 # 観点の詳細は docs/rules/inventory/dotnet_framework.md を参照。
 #
 # 使い方: scripts/inventory/dotnet.sh <legacyのルート> [出力ディレクトリ]
@@ -23,7 +23,8 @@ out="${2:-}"
 src_files() { # $@: -iname パターン（find の式）
   find "$root" \( -type d \( -iname bin -o -iname obj -o -iname packages -o -iname node_modules \
        -o -name .git -o -name .vs -o -iname 'Service References' -o -iname 'Connected Services' \) -prune \) \
-       -o -type f \( "$@" \) ! -iname '*.designer.cs' ! -iname 'Reference.cs' ! -iname '*.min.js' -print
+       -o -type f \( "$@" \) ! -iname '*.designer.cs' ! -iname '*.designer.vb' ! -iname 'Reference.cs' ! -iname 'Reference.vb' \
+       ! -iname 'AssemblyInfo.vb' ! -iname '*.min.js' ! -path '*/My Project/*' -print
 }
 
 save() { # $1: ファイル名, stdin: 一覧
@@ -47,58 +48,79 @@ item() { printf -- "- %s: %s\n" "$1" "$2"; }
 echo "# 棚卸しサマリ（.NET Framework）: $root"
 
 section "1. 規模"
-for ext in cs vb aspx ascx master cshtml; do
+for ext in cs vb aspx ascx master cshtml vbhtml; do
   list="$(src_files -iname "*.$ext")"
   if [ -n "$list" ]; then
     item ".$ext" "$(echo "$list" | wc -l)ファイル / $(echo "$list" | count_lines)行"
     echo "$list" | save "files_$ext.txt"
   fi
 done
-item "除外した自動生成" "*.designer.cs, Reference.cs, bin/obj/packages 等"
+item "除外した自動生成" "*.designer.cs/.vb, Reference.cs/.vb, My Project/, AssemblyInfo.vb, bin/obj/packages 等"
 
-section "プロジェクト（.csproj）"
-src_files -iname '*.csproj' | sort | while IFS= read -r p; do
+section "プロジェクト（.csproj / .vbproj）"
+src_files -iname '*.csproj' -o -iname '*.vbproj' | sort | while IFS= read -r p; do
   type="$(grep -oE '<OutputType>[^<]+' "$p" | head -1 | sed 's/<OutputType>//')"
   dir="$(dirname "$p")"
   web=""; [ -f "$dir/Web.config" ] || [ -f "$dir/web.config" ] && web=" (Web)"
   refs="$(grep -c '<ProjectReference' "$p")"
-  echo "- ${p#$root/}: ${type:-不明}${web}, ProjectReference ${refs}件"
+  opts=""
+  case "$p" in *.vbproj|*.VBPROJ)
+    for o in OptionStrict OptionExplicit OptionCompare OptionInfer; do
+      v="$(grep -oE "<$o>[^<]+" "$p" | head -1 | sed "s/<$o>//")"; opts="$opts $o=${v:-既定}"
+    done; opts=",$opts";;
+  esac
+  echo "- ${p#$root/}: ${type:-不明}${web}, ProjectReference ${refs}件${opts}"
 done
+# Webサイトプロジェクト（プロジェクトファイルが無い）: App_Code を持つフォルダ
+ws="$(find "$root" -type d -iname App_Code -not -path '*/bin/*' 2>/dev/null)"
+item "Webサイトプロジェクトの候補（App_Codeを持つフォルダ）" "$( [ -n "$ws" ] && echo "$ws" | wc -l || echo 0)"
+echo "$ws" | grep -v '^$' | save "web_site_projects.txt"
+vbopt="$(src_files -iname '*.vb' | xargs grep -liE '^[[:space:]]*Option[[:space:]]+(Strict|Compare|Explicit|Infer)[[:space:]]' 2>/dev/null)"
+item "先頭にOption文があるVB.NETファイル（プロジェクトの既定を上書き）" "$( [ -n "$vbopt" ] && echo "$vbopt" | wc -l || echo 0)"
+echo "$vbopt" | grep -v '^$' | save "vb_option_files.txt"
+item "Option Compare Text のVB.NETファイル" "$(src_files -iname '*.vb' | xargs grep -liE '^[[:space:]]*Option[[:space:]]+Compare[[:space:]]+Text' 2>/dev/null | wc -l)"
+item "On Error を使うVB.NETファイル" "$(src_files -iname '*.vb' | xargs grep -liE '^[[:space:]]*On[[:space:]]+Error[[:space:]]+(Resume|GoTo)' 2>/dev/null | wc -l)"
 
 section "2. 画面の候補"
 aspx="$(src_files -iname '*.aspx')"
 item "WebForms .aspx" "$( [ -n "$aspx" ] && echo "$aspx" | wc -l || echo 0)"
 echo "$aspx" | grep -v '^$' | save "screens_aspx.txt"
 # クラス名が Controller で終わり基底クラスを持つもの（基底が AdminControllerBase 等でも拾う）。抽象クラスは除く
-ctrl="$(src_files -iname '*.cs' | while IFS= read -r f; do
+ctrl="$( { src_files -iname '*.cs' | while IFS= read -r f; do
   grep -E 'class[[:space:]]+[A-Za-z_][A-Za-z0-9_]*Controller[[:space:]]*(<[^>]*>)?[[:space:]]*:' "$f" 2>/dev/null | grep -vq 'abstract' && echo "$f"
-done)"
+done; src_files -iname '*.vb' | while IFS= read -r f; do
+  grep -iE '^[[:space:]]*(Public[[:space:]]+)?(Partial[[:space:]]+)?Class[[:space:]]+[A-Za-z_][A-Za-z0-9_]*Controller\b' "$f" 2>/dev/null | grep -viq 'MustInherit' \
+    && grep -iqE '^[[:space:]]*Inherits[[:space:]]+[A-Za-z0-9_.]*Controller' "$f" && echo "$f"
+done; } )"
 item "MVC / Web API Controller" "$( [ -n "$ctrl" ] && echo "$ctrl" | wc -l || echo 0)ファイル"
 actions=0
 if [ -n "$ctrl" ]; then
-  actions=$(echo "$ctrl" | while IFS= read -r f; do grep -cE 'public[[:space:]]+(async[[:space:]]+)?(virtual[[:space:]]+)?(Task<)?(ActionResult|ViewResult|JsonResult|FileResult|FileContentResult|PartialViewResult|RedirectToRouteResult|ContentResult)' "$f"; done | awk '{s+=$1} END {print s+0}')
+  actions=$(echo "$ctrl" | while IFS= read -r f; do grep -ciE 'public[[:space:]]+(async[[:space:]]+)?(virtual[[:space:]]+|Overridable[[:space:]]+)?((Task<)?(ActionResult|ViewResult|JsonResult|FileResult|FileContentResult|PartialViewResult|RedirectToRouteResult|ContentResult)|Function[[:space:]].*As[[:space:]]+(Task\(Of[[:space:]]+)?(ActionResult|ViewResult|JsonResult|FileResult|FileContentResult|PartialViewResult|RedirectToRouteResult|ContentResult))' "$f"; done | awk '{s+=$1} END {print s+0}')
 fi
 item "MVC アクションメソッド" "$actions"
 echo "$ctrl" | grep -v '^$' | save "screens_mvc_controllers.txt"
 item "部品（.ascx / .master）" "$(src_files -iname '*.ascx' -o -iname '*.master' | wc -l)"
 
 section "3. バッチの候補"
-src_files -iname '*.csproj' | while IFS= read -r p; do
+src_files -iname '*.csproj' -o -iname '*.vbproj' | while IFS= read -r p; do
   grep -qE '<OutputType>(Exe|WinExe)<' "$p" && echo "$p"
 done | tee >(save "batch_exe_projects.txt") | wc -l | xargs -I{} printf -- "- Exe/WinExe プロジェクト: %s\n" {}
-svc="$(grep_files ':[[:space:]]*(System\.ServiceProcess\.)?ServiceBase\b' -iname '*.cs')"
+svc="$(grep_files '(:|Inherits)[[:space:]]*(System\.ServiceProcess\.)?ServiceBase\b' -iname '*.cs' -o -iname '*.vb')"
+vbmain="$(grep_files '^[[:space:]]*(Public[[:space:]]+)?(Shared[[:space:]]+)?Sub[[:space:]]+Main[[:space:]]*\(' -iname '*.vb')"
+item "VB.NETの Sub Main（コンソールアプリ・バッチの入口）" "$( [ -n "$vbmain" ] && echo "$vbmain" | wc -l || echo 0)"
+echo "$vbmain" | grep -v '^$' | save "batch_vb_sub_main.txt"
 item "Windowsサービス（ServiceBase）" "$( [ -n "$svc" ] && echo "$svc" | wc -l || echo 0)"
 echo "$svc" | grep -v '^$' | save "batch_windows_services.txt"
-sched="$(grep_files 'class[[:space:]]+[A-Za-z0-9_]+[[:space:]]*:[[:space:]]*(I?Async)?(ITask|Task|IScheduledTask|ScheduledTask|TaskBase|IJob)\b|\bIJob\b|Hangfire|RecurringJob|System\.Timers\.Timer|System\.Threading\.Timer|new[[:space:]]+Timer[[:space:]]*\(' -iname '*.cs')"
+sched="$(grep_files 'class[[:space:]]+[A-Za-z0-9_]+[[:space:]]*:[[:space:]]*(I?Async)?(ITask|Task|IScheduledTask|ScheduledTask|TaskBase|IJob)\b|\bIJob\b|Hangfire|RecurringJob|System\.Timers\.Timer|System\.Threading\.Timer|new[[:space:]]+Timer[[:space:]]*\(|New[[:space:]]+(System\.Timers\.)?Timer[[:space:]]*\(' -iname '*.cs' -o -iname '*.vb')"
 item "ジョブ・定期タスク（Quartz.NET/Hangfire/独自のITask等/Timer）" "$( [ -n "$sched" ] && echo "$sched" | wc -l || echo 0)ファイル"
 echo "$sched" | grep -v '^$' | save "batch_jobs_timers.txt"
 
 section "4. 帳票の候補"
 item "帳票定義（.rpt / .rdlc）" "$(src_files -iname '*.rpt' -o -iname '*.rdlc' | tee >(save "report_definitions.txt") | wc -l)"
 item "Excelテンプレート（.xlsx / .xls / .xlsm）" "$(src_files -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.xlsm' | tee >(save "report_excel_templates.txt") | wc -l)"
-libs="$(src_files -iname 'packages.config' -o -iname '*.csproj' | xargs grep -ohiE 'iTextSharp|itext7|PdfSharp|MigraDoc|CrystalDecisions|Microsoft\.ReportViewer|ActiveReports|NPOI|ClosedXML|EPPlus|Microsoft\.Office\.Interop\.Excel|CsvHelper' 2>/dev/null | sort -fu | paste -sd, -)"
+libs="$(src_files -iname 'packages.config' -o -iname '*.csproj' -o -iname '*.vbproj' | xargs grep -ohiE 'iTextSharp|itext7|PdfSharp|MigraDoc|CrystalDecisions|Microsoft\.ReportViewer|ActiveReports|NPOI|ClosedXML|EPPlus|Microsoft\.Office\.Interop\.Excel|CsvHelper' 2>/dev/null | sort -fu | paste -sd, -)"
 item "帳票系ライブラリ" "${libs:-なし}"
-dl="$(grep_files 'Content-Disposition|text/csv|application/pdf|application/vnd\.(ms-excel|openxmlformats)|\bFileResult\b|FileStreamResult|FileContentResult|return[[:space:]]+File[[:space:]]*\(|MimeTypes\.|TransmitFile|BinaryWrite' -iname '*.cs')"
+dl="$(grep_files 'Content-Disposition|text/csv|application/pdf|application/vnd\.(ms-excel|openxmlformats)|\bFileResult\b|FileStreamResult|FileContentResult|return[[:space:]]+File[[:space:]]*\(|MimeTypes\.|TransmitFile|BinaryWrite' -iname '*.cs' -o -iname '*.vb')"
 item "ダウンロード出力をしているファイル" "$( [ -n "$dl" ] && echo "$dl" | wc -l || echo 0)"
 echo "$dl" | grep -v '^$' | save "report_download_points.txt"
 
@@ -107,11 +129,13 @@ item "公開サービス（.svc / .asmx）" "$(src_files -iname '*.svc' -o -inam
 item "ジェネリックハンドラー（.ashx）" "$(src_files -iname '*.ashx' | tee >(save "if_handlers.txt") | wc -l)"
 refs="$(find "$root" -type d \( -iname 'Service References' -o -iname 'Connected Services' \) 2>/dev/null)"
 item "サービス参照（Service References）" "$( [ -n "$refs" ] && echo "$refs" | wc -l || echo 0)"
-net="$(grep_files '\b(HttpClient|WebClient|HttpWebRequest|FtpWebRequest|SmtpClient|SftpClient)\b' -iname '*.cs')"
+net="$(grep_files '\b(HttpClient|WebClient|HttpWebRequest|FtpWebRequest|SmtpClient|SftpClient)\b' -iname '*.cs' -o -iname '*.vb')"
 item "HTTP/FTP/メール送信をしているファイル" "$( [ -n "$net" ] && echo "$net" | wc -l || echo 0)"
 echo "$net" | grep -v '^$' | save "if_network_clients.txt"
 # 文字列リテラル・属性値の先頭がUNCパス: @"\\server\ / "\\\\server\\ / ="\\server\
 unc="$(grep_files '(@"|=")\\\\[A-Za-z0-9][A-Za-z0-9._-]*\\|"\\\\\\\\[A-Za-z0-9][A-Za-z0-9._-]*\\\\' -iname '*.cs' -o -iname '*.config')"
+# VB.NETの文字列は \ をエスケープしないので "\\server\ がそのまま書かれる
+unc="$(printf '%s\n%s' "$unc" "$(grep_files '"\\\\[A-Za-z0-9][A-Za-z0-9._-]*\\' -iname '*.vb')" | grep -v '^$')"
 item "UNCパス（共有フォルダ）を含むファイル" "$( [ -n "$unc" ] && echo "$unc" | wc -l || echo 0)"
 echo "$unc" | grep -v '^$' | save "if_unc_paths.txt"
 
@@ -122,10 +146,13 @@ item "接続文字列の数（.config）" "$(src_files -iname '*.config' | xargs
 other="$(grep_files '(Data Source|Initial Catalog|User ID|Uid)[[:space:]]*=' -iname '*.txt' -o -iname '*.json' -o -iname '*.ini' -o -iname '*.xml')"
 item "接続文字列らしき記述がある.config以外のファイル（独自の設定ファイル）" "$( [ -n "$other" ] && echo "$other" | wc -l || echo 0)"
 echo "$other" | grep -v '^$' | save "db_other_connection_files.txt"
-item "ストアドプロシージャ呼び出し（CommandType.StoredProcedure）" "$(src_files -iname '*.cs' | xargs grep -oh 'CommandType\.StoredProcedure' 2>/dev/null | wc -l)箇所"
+item "ストアドプロシージャ呼び出し（CommandType.StoredProcedure）" "$(src_files -iname '*.cs' -o -iname '*.vb' | xargs grep -oh 'CommandType\.StoredProcedure' 2>/dev/null | wc -l)箇所"
 item "型付きDataSet（.xsd）" "$(src_files -iname '*.xsd' | wc -l)"
-item "Entity Framework（.edmx / DbContext）" "$(src_files -iname '*.edmx' | wc -l) / $(grep_files ':[[:space:]]*DbContext\b' -iname '*.cs' | wc -l)"
-sqlf="$(grep_files '"[[:space:]]*(SELECT|INSERT[[:space:]]+INTO|UPDATE[[:space:]]+[A-Za-z_]+[[:space:]]+SET|DELETE[[:space:]]+FROM|MERGE[[:space:]]+INTO)\b' -iname '*.cs')"
+item "Entity Framework（.edmx / DbContext）" "$(src_files -iname '*.edmx' | wc -l) / $(grep_files '(:|Inherits)[[:space:]]*DbContext\b' -iname '*.cs' -o -iname '*.vb' | wc -l)"
+sqlf="$(grep_files '"[[:space:]]*(SELECT|INSERT[[:space:]]+INTO|UPDATE[[:space:]]+[A-Za-z_]+[[:space:]]+SET|DELETE[[:space:]]+FROM|MERGE[[:space:]]+INTO)\b' -iname '*.cs' -o -iname '*.vb')"
+sqlds="$(grep_files 'SelectCommand=|InsertCommand=|UpdateCommand=|DeleteCommand=' -iname '*.aspx' -o -iname '*.ascx')"
+item ".aspx/.ascxにSQLを持つ SqlDataSource" "$( [ -n "$sqlds" ] && echo "$sqlds" | wc -l || echo 0)ファイル"
+echo "$sqlds" | grep -v '^$' | save "db_sqldatasource_pages.txt"
 item "SQL文字列を含むファイル" "$( [ -n "$sqlf" ] && echo "$sqlf" | wc -l || echo 0)"
 echo "$sqlf" | grep -v '^$' | save "db_sql_files.txt"
 item "DDLらしきファイル（CREATE TABLEを含む .sql）" "$(src_files -iname '*.sql' | while IFS= read -r f; do grep -qi 'create[[:space:]]\+table' "$f" && echo "$f"; done | tee >(save "db_ddl_files.txt") | wc -l)"

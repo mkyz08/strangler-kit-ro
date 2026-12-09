@@ -22,6 +22,12 @@ description: Phase 1.5として、現行システムの実行環境（テスト�
      メールの受け口（Mailpit等）、外部APIのスタブ）を定義する。DBはDDLとマスタデータから作る。`legacy/`は書き換えず、
      設定の差し替えはマウント・環境変数で行う。商用DB・Windows専用のランタイム（.NET Framework等）はコンテナにできない・
      ライセンスが要る場合があるので、その場合はBかCを提案する。
+     **.NET Framework（ASP.NET WebForms・MVC、C#・VB.NET）はWindowsでしか動かない**（`docs/rules/lang/aspnet_webforms.md` WF-40）。
+     その場合は、アプリをWindows（既存のテスト用サーバー、WindowsのVM、Windowsのホストでの`mcr.microsoft.com/dotnet/framework/aspnet`の
+     コンテナ）で動かし、DB（SQL Server・Oracle）・メールの受け口・スタブだけをLinuxのコンテナにする構成（AとBの組み合わせ）を提案する。
+     Monoで動かす案は、挙動が.NET Frameworkと違うため採らない。Playwright・テストはWSL・Linuxからネットワーク越しに接続してよい。
+     バッチ（`.exe`）の起動はWindows側で行うため、`TARGET_BATCH_CMD`はリモートでの実行（`ssh`・WinRM・PowerShellの`Invoke-Command`等）の
+     雛形にする。
    - **B. 既存のテスト環境を使う**: ユーザーが用意した環境のURL・DB接続情報を使う。**本番環境・本番データは使わない**
      （テストはデータを作成・更新・削除する）。データの初期化をしてよい範囲をユーザーに確認する。
    - **C. 現行を動かせない**: テストは作るが現行で実行できない。成果物は「未検証」になることをユーザーに明示し、

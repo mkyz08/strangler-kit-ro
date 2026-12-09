@@ -24,7 +24,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
      （未確定・セキュリティ上の欠陥・自動化できない・他の単位で確認）を書く。
    - メッセージは`docs/messages.md`の文言、選択肢・表示名は`docs/codes.md`を期待値の根拠にする。共通の挙動（監査列・採番・
      排他・セッション切れ）は`docs/02_common_spec.md`を根拠にし、この単位で関わるものを確かめる。
-   - リクエスト仕様書§8（バッチ・帳票は該当する章）のルールIDについて、`docs/rules/db/`・`docs/rules/file_output.md`の「テスト観点」を
+   - リクエスト仕様書§8（バッチ・帳票は該当する章）のルールIDについて、`docs/rules/db/`・`docs/rules/lang/`・`docs/rules/file_output.md`の「テスト観点」を
      テストケースに含める（例: 未入力で登録した後の未入力検索、全角文字での長さ上限、混在データの並び順、月末日を起点とした
      日付計算）。
    - 期待値は仕様書から作る（実行して得られた値から作らない）。仕様書から期待値が決まらない項目は、仕様書の不足として

@@ -30,8 +30,8 @@
 - **別の環境に流せるテスト**: テスト（Playwright Test + TypeScript）は、画面操作（Page Object）と業務結果の期待値を分けて
   書き、接続先は環境変数で切り替えます。移行後のシステムに流す場合は、Page Objectと接続先を差し替えれば、期待値は
   そのまま使えます。業務結果は画面の表示だけでなく、DBの値・出力ファイルの中身で確かめます。
-- **現行DB・ファイル形式の隠れ仕様**: 現行DB製品固有の挙動（Oracleの空文字=NULL、照合順序による並び順等）と、
-  ファイル入出力の形式（文字コード・BOM・改行・固定長の桁）を、ID付きのルール集（`docs/rules/`）で仕様書とテストの
+- **現行DB・言語・ファイル形式の隠れ仕様**: 現行DB製品固有の挙動（Oracleの空文字=NULL、照合順序による並び順等）、
+  言語・フレームワークの既定の挙動（VB.NETの`CInt`の偶数丸め、WebFormsのイベントの発生順等）と、ファイル入出力の形式（文字コード・BOM・改行・固定長の桁）を、ID付きのルール集（`docs/rules/`）で仕様書とテストの
   観点に落とし込みます。
 
 ## 構成
@@ -69,6 +69,7 @@
 │   │   └── speckit_change_section_template.md 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
+│       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md）
 │       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF・メール。日本語の文字コード・フォント）
 │       ├── japanese_text.md 日本語の文字と日本の業務（テストに入れる日本語のデータ、消費税の端数・インボイス・和暦・締め日）
 │       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md / php_dolibarr.md）
@@ -228,6 +229,9 @@ tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
 「標準モード」（目安: 〜5万行・画面〜30程度）と「大規模モード」を切り替えます（`docs/rules/scale_mode.md`）。
 特定の言語・フレームワークには依存しません。サーバーサイドレンダリング型のWebシステムであれば、
 Controller/View/Service（またはModel）といった層構造を`legacy-analyzer`が読み解いて仕様書にします。
+技術別の棚卸しガイドとスクリプトは、C#・VB.NETのASP.NET（WebForms・MVC、.NET Framework）と、PHP（Dolibarr型）に用意しています。
+言語・フレームワーク固有の隠れ仕様のルール集は、VB.NETとASP.NET WebFormsに用意しています（`docs/rules/lang/`。叩き台）。
+.NET FrameworkのシステムはWindowsでしか動かないため、テストを流す環境はWindows（既存のテスト用サーバー・VM）に用意します。
 
 テストを現行で流すには、現行を動かせる環境（コンテナで再現するか、既存のテスト環境）が必要です。用意できない場合も
 仕様書とテストは作れますが、テストは「未検証」になり、仕様書の誤りをテストで見つけることはできません。

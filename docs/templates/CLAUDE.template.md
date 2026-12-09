@@ -85,7 +85,7 @@
 │   ├── reports/                 ← 帳票ごと（<RPT-ID>_<帳票名>/ 配下）
 │   ├── interfaces/              ← 外部連携仕様書（<IF-ID>_<連携名>/ 配下）
 │   ├── templates/               ← テンプレート一式（本ツールの一部）
-│   └── rules/                   ← ルール集（本ツールの一部）。db/: 現行DB固有の挙動、file_output.md: ファイル入出力、
+│   └── rules/                   ← ルール集（本ツールの一部）。db/: 現行DB固有の挙動、lang/: 現行の言語・フレームワーク固有の挙動、file_output.md: ファイル入出力、
 │                                   inventory/: 技術別の棚卸しガイド、scale_mode.md: 規模モード、
 │                                   approval_gates.md: 承認ゲートのまとめ方、crud_matrix.md: CRUD図、writing_style.md: 人間が読める書き方、test_execution.md: テストの実行範囲と安定確認、japanese_text.md: 日本語の文字と日本の業務、source_graph.md: 現行ソースのグラフ、
 │                                   modification_with_speckit.md: 完成後の改修の進め方（Spec Kit）

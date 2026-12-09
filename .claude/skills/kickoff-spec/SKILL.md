@@ -86,6 +86,10 @@ description: legacy/にレガシーソース一式が配置された後、Phase 
    共通部品、現行を動かすために必要なもの、仕様単位一覧へのポインタを記載）。現行DBについては「現行DBの詳細」と、
    適用するルール集（`docs/rules/db/<製品>.md`）を記載する。現行DB製品に対応するルール集が無い場合は、
    `docs/rules/db/README.md`「ルール集が無いDB製品の場合」に従い、ステップ6でユーザーに確認する。
+   言語・フレームワークについても、適用するルール集（`docs/rules/lang/`。例: VB.NETなら`vbnet.md`、WebFormsなら
+   `aspnet_webforms.md`）と、挙動を変える設定（VB.NETの`Option Strict`・`Option Compare`のプロジェクトの既定とファイルごとの上書き、
+   `Web.config`の`<globalization>`・`<pages>`・`<sessionState>`・`<httpRuntime>`）を記載する。ルール集が無い場合は
+   `docs/rules/lang/README.md`に従いユーザーに確認する。
 
 4.5 `docs/templates/tables_inventory_template.md`に従い、`docs/tables_inventory.md`を作成する。現行DBの**全テーブル**を、
    `legacy/`内のDDL・DB定義ファイル（無い場合はORMのエンティティ定義・SQL文から読み取れる範囲）から洗い出す。

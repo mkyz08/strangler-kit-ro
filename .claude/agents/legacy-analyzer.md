@@ -1,6 +1,6 @@
 ---
 name: legacy-analyzer
-description: レガシーシステム（言語・フレームワークは問わない。Java/Spring MVC、PHP、C#/ASP.NET等）のソースコードを読み解き、現行の仕様書を作成・訂正する。仕様単位（画面: 画面仕様書＋リクエスト仕様書、バッチ、帳票、外部連携）のほか、共通機能仕様書・共通部品・メッセージ一覧・コード値一覧・テーブル定義書・DBオブジェクト仕様書も作る。対象（ID・名前・作る文書）と現行ソースの手掛かり（ファイルパス等）を渡して呼び出すこと。
+description: レガシーシステム（言語・フレームワークは問わない。Java/Spring MVC、PHP、C#・VB.NET/ASP.NET WebForms・MVC等）のソースコードを読み解き、現行の仕様書を作成・訂正する。仕様単位（画面: 画面仕様書＋リクエスト仕様書、バッチ、帳票、外部連携）のほか、共通機能仕様書・共通部品・メッセージ一覧・コード値一覧・テーブル定義書・DBオブジェクト仕様書も作る。対象（ID・名前・作る文書）と現行ソースの手掛かり（ファイルパス等）を渡して呼び出すこと。
 tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify__get_node, mcp__graphify__get_neighbors, mcp__graphify__shortest_path
 ---
 
@@ -68,6 +68,9 @@ tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify_
    業務結果が現行DB固有の挙動に依存している箇所を、`docs/rules/db/`のルールIDで記載する（例: 空文字=NULLを前提にした
    未入力検索、並び順が照合順序に依存する一覧、`DATE`の時刻部分の利用）。`test-engineer`はこのルールIDの「テスト観点」を
    テストケースに加える。
+   言語・フレームワークの既定の挙動（`docs/rules/lang/`。`docs/01_legacy_architecture_overview.md`に適用するルール集が書かれている）に
+   業務結果が依存している箇所も、同じ章にルールIDで記載する（例: VB.NETの`CInt`の偶数丸め（VB-01）、`DateDiff`の月数（VB-30）、
+   WebFormsのイベントの発生順（WF-01）・検証コントロール（WF-10）・`.aspx`に書かれたSQL（WF-22））。
 5. 認可チェックの欠如、パスワードの平文比較・平文保存、ハードコードされた認証情報・バックドア、動的SQL文字列結合、
    クロスサイトスクリプティングの可能性など、セキュリティ上の懸念点を「セキュリティ上の懸念点」の章に明記する。
    業務ロジックと明確に区別して記載する（これらはテストで固定しない。`CLAUDE.md`原則3）。

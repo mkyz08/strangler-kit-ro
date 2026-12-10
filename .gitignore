@@ -60,3 +60,6 @@
 
 # OS/エディタ
 .DS_Store
+
+# Pythonのキャッシュ
+__pycache__/

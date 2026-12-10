@@ -7,7 +7,7 @@
 #   指定しない場合は件数のサマリのみを表示する。
 #
 # 出力は「候補」であり確定した一覧ではない。kickoff-specが候補を確認し、仕様単位一覧
-# （docs/units_inventory.md）の件数と突き合わせて網羅性を確認する。
+# （docs/仕様単位一覧.md）の件数と突き合わせて網羅性を確認する。
 # GNU find/grepを前提とする（Linux/WSL/Git Bash）。
 set -u
 
@@ -82,9 +82,14 @@ item "Option Compare Text のVB.NETファイル" "$(src_files -iname '*.vb' | xa
 item "On Error を使うVB.NETファイル" "$(src_files -iname '*.vb' | xargs grep -liE '^[[:space:]]*On[[:space:]]+Error[[:space:]]+(Resume|GoTo)' 2>/dev/null | wc -l)"
 
 section "2. 画面の候補"
-aspx="$(src_files -iname '*.aspx')"
-item "WebForms .aspx" "$( [ -n "$aspx" ] && echo "$aspx" | wc -l || echo 0)"
+# 画面は <%@ Page ディレクティブを持つ .aspx に限る（拡張子だけ .aspx の静的ファイル（XML等）を除く）
+aspx_all="$(src_files -iname '*.aspx')"
+aspx="$(echo "$aspx_all" | grep -v '^$' | while IFS= read -r f; do grep -qiE '<%@[[:space:]]*Page\b' "$f" 2>/dev/null && echo "$f"; done)"
+aspx_other="$(echo "$aspx_all" | grep -v '^$' | while IFS= read -r f; do grep -qiE '<%@[[:space:]]*Page\b' "$f" 2>/dev/null || echo "$f"; done)"
+item "WebForms .aspx（@ Pageあり）" "$( [ -n "$aspx" ] && echo "$aspx" | wc -l || echo 0)"
+item ".aspxだが@ Pageが無いファイル（画面ではない。中身を確認する）" "$( [ -n "$aspx_other" ] && echo "$aspx_other" | wc -l || echo 0)"
 echo "$aspx" | grep -v '^$' | save "screens_aspx.txt"
+echo "$aspx_other" | grep -v '^$' | save "screens_aspx_not_page.txt"
 # クラス名が Controller で終わり基底クラスを持つもの（基底が AdminControllerBase 等でも拾う）。抽象クラスは除く
 ctrl="$( { src_files -iname '*.cs' | while IFS= read -r f; do
   grep -E 'class[[:space:]]+[A-Za-z_][A-Za-z0-9_]*Controller[[:space:]]*(<[^>]*>)?[[:space:]]*:' "$f" 2>/dev/null | grep -vq 'abstract' && echo "$f"
@@ -114,6 +119,10 @@ echo "$svc" | grep -v '^$' | save "batch_windows_services.txt"
 sched="$(grep_files 'class[[:space:]]+[A-Za-z0-9_]+[[:space:]]*:[[:space:]]*(I?Async)?(ITask|Task|IScheduledTask|ScheduledTask|TaskBase|IJob)\b|\bIJob\b|Hangfire|RecurringJob|System\.Timers\.Timer|System\.Threading\.Timer|new[[:space:]]+Timer[[:space:]]*\(|New[[:space:]]+(System\.Timers\.)?Timer[[:space:]]*\(' -iname '*.cs' -o -iname '*.vb')"
 item "ジョブ・定期タスク（Quartz.NET/Hangfire/独自のITask等/Timer）" "$( [ -n "$sched" ] && echo "$sched" | wc -l || echo 0)ファイル"
 echo "$sched" | grep -v '^$' | save "batch_jobs_timers.txt"
+# ソリューションの外のスクリプトがDBに接続・更新していることがある（タスクスケジューラ等で起動される）
+scripts_db="$(grep_files 'ADODB\.|Provider=|Data Source=|Initial Catalog=|sqlcmd|osql|Invoke-Sqlcmd|SqlConnection|UPDATE[[:space:]]+[A-Za-z_\[]|INSERT[[:space:]]+INTO' -iname '*.vbs' -o -iname '*.ps1' -o -iname '*.bat' -o -iname '*.cmd' -o -iname '*.js' -path '*[Ss]cript*')"
+item "DBに接続するスクリプト（.vbs/.ps1/.bat/.cmd。外部から起動されるバッチの候補）" "$( [ -n "$scripts_db" ] && echo "$scripts_db" | wc -l || echo 0)"
+echo "$scripts_db" | grep -v '^$' | save "batch_scripts_db.txt"
 
 section "4. 帳票の候補"
 item "帳票定義（.rpt / .rdlc）" "$(src_files -iname '*.rpt' -o -iname '*.rdlc' | tee >(save "report_definitions.txt") | wc -l)"
@@ -156,6 +165,12 @@ echo "$sqlds" | grep -v '^$' | save "db_sqldatasource_pages.txt"
 item "SQL文字列を含むファイル" "$( [ -n "$sqlf" ] && echo "$sqlf" | wc -l || echo 0)"
 echo "$sqlf" | grep -v '^$' | save "db_sql_files.txt"
 item "DDLらしきファイル（CREATE TABLEを含む .sql）" "$(src_files -iname '*.sql' | while IFS= read -r f; do grep -qi 'create[[:space:]]\+table' "$f" && echo "$f"; done | tee >(save "db_ddl_files.txt") | wc -l)"
+
+section "7. 文字コード"
+# UTF-8でないソース（Shift_JIS・Windows-1252等）は、Grep・Readで行の内容や行番号を確かめにくく、仕様書に引用すると文字化けする
+nonutf8="$(src_files -iname '*.cs' -o -iname '*.vb' -o -iname '*.aspx' -o -iname '*.ascx' -o -iname '*.master' -o -iname '*.asax' -o -iname '*.config' -o -iname '*.sql' -o -iname '*.js' -o -iname '*.resx' | while IFS= read -r f; do iconv -f UTF-8 -t UTF-8 "$f" > /dev/null 2>&1 || { printf '%s\t%s\n' "$f" "$(file -b --mime-encoding "$f" 2>/dev/null)"; }; done)"
+item "UTF-8でないソース（ファイルと推定の文字コード）" "$( [ -n "$nonutf8" ] && echo "$nonutf8" | wc -l || echo 0)"
+echo "$nonutf8" | grep -v '^$' | save "source_non_utf8.txt"
 
 echo
 echo "※ 件数は候補。ジョブスケジューラの定義・外部連携の取り決め等ソースから分からない事項は"

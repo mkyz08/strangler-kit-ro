@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""CRUD図（テーブル×単位）を docs/tables_inventory.md と docs/units_inventory.md から生成する。
+"""CRUD図（テーブル×単位）を docs/テーブル一覧.md と docs/仕様単位一覧.md から生成する。
 使い方: python3 -I scripts/spec/gen_crud.py [docsのディレクトリ（既定: docs）]
-出力:   <docs>/crud/00_summary.md（テーブル×まとまり）、<docs>/crud/<まとまりID>.md（テーブル×単位）
+出力:   <docs>/crud/00_全体.md（テーブル×まとまり）、<docs>/crud/<まとまりID>.md（テーブル×単位）
 まとまり: <docs>/crud/groups.tsv（任意。「まとまりID<TAB>名前<TAB>単位ID（空白区切り）」）。無ければサブシステムごと。
-正本は tables_inventory.md の「使用単位（参照）」「使用単位（更新）」の2列。CRUD図は手で編集しない（docs/rules/crud_matrix.md）。"""
+正本は テーブル一覧.md の「使用単位（参照）」「使用単位（更新）」の2列。CRUD図は手で編集しない（docs/rules/crud_matrix.md）。"""
 import re, sys, os, datetime
 D = sys.argv[1] if len(sys.argv) > 1 else "docs"
 OUT = os.path.join(D, "crud")
@@ -37,7 +37,7 @@ def parse_ids(text, default_ops):
 
 # 単位
 units, order = {}, []
-for line in open(os.path.join(D, "units_inventory.md"), encoding="utf-8"):
+for line in open(os.path.join(D, "仕様単位一覧.md"), encoding="utf-8"):
     c = cells(line)
     if len(c) > 9 and ID.fullmatch(c[0]) and c[1] in ("画面", "バッチ", "帳票", "外部連携"):
         units[c[0]] = {"name": c[2], "sub": c[3], "status": c[9]}; order.append(c[0])
@@ -47,14 +47,14 @@ for line in open(os.path.join(D, "units_inventory.md"), encoding="utf-8"):
 # テーブル
 tables, notes = {}, {}
 hdr = None
-for line in open(os.path.join(D, "tables_inventory.md"), encoding="utf-8"):
+for line in open(os.path.join(D, "テーブル一覧.md"), encoding="utf-8"):
     c = cells(line)
     if c and c[0] == "テーブル" and "使用単位（参照）" in c:
         hdr = {k: i for i, k in enumerate(c)}; continue
     if line.startswith("## ") and hdr: 
         if "テーブル一覧" not in line: hdr = None
         continue
-    if not hdr or not line.startswith("| `"): continue
+    if not hdr or not line.startswith("|") or not c or not c[0].strip("`") or set(c[0]) <= set("-: "): continue
     t = c[0].strip("`"); m = {}
     r, rr = parse_ids(c[hdr["使用単位（参照）"]], "R")
     u, ru = parse_ids(c[hdr["使用単位（更新）"]], "U")
@@ -80,7 +80,7 @@ missing = [k for k in order if k not in grouped and units[k]["sub"]]
 os.makedirs(OUT, exist_ok=True)
 today = datetime.date.today().isoformat()
 done = lambda k: units.get(k, {}).get("status") == "完了"
-HEAD = (f"<!-- 生成: scripts/spec/gen_crud.py（{today}）。手で編集しない。正本は docs/tables_inventory.md の使用単位の2列 -->\n")
+HEAD = (f"<!-- 生成: scripts/spec/gen_crud.py（{today}）。手で編集しない。正本は docs/テーブル一覧.md の使用単位の2列 -->\n")
 LEGEND = ("C=登録、R=参照、U=更新、D=削除。単位のIDの後の`*`は、その単位がまだ「完了」でない（棚卸し・共通部品の調査からの"
           "**仮の値**で、単位の仕様化で変わりうる）ことを示す。\n")
 
@@ -104,7 +104,7 @@ for gid, name, ids in groups:
         f.write("\n単位の名前: " + "、".join(f"{k} {units.get(k, {}).get('name', '（一覧に無い）')}" for k in cols) + "\n")
     summary.append((gid, name, ids))
 
-with open(os.path.join(OUT, "00_summary.md"), "w", encoding="utf-8") as f:
+with open(os.path.join(OUT, "00_全体.md"), "w", encoding="utf-8") as f:
     f.write(HEAD + "# CRUD図: 全体のまとめ（テーブル×まとまり）\n\n" + LEGEND.replace("単位のIDの後の`*`は、その単位", "まとまりの値の後の`*`は、まとまりの中に「完了」でない単位があり、その単位") )
     f.write("\n各まとまりの値は、まとまりの中の単位のC/R/U/Dを合わせたもの。単位ごとの内訳は各まとまりのファイル。\n\n")
     f.write("| テーブル | 論理名 | " + " | ".join(f"[{g}]({g}.md)" for g, _, _ in summary) + " | 備考（単位のID以外の記述） |\n")

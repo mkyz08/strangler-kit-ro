@@ -3,7 +3,7 @@
 接頭辞: `WF-`。現行に`.aspx`の画面がある場合に適用する（コードビハインドがC#でもVB.NETでも同じ）。書式は`README.md`参照。
 
 > 叩き台（2026-12、実案件で未確認）。`Web.config`の`<pages>`・`<globalization>`・`<sessionState>`・`<httpRuntime>`の値で
-> 挙動が変わるものは、値を`docs/01_legacy_architecture_overview.md`と共通機能仕様書に記録し、その値どおりに読む。
+> 挙動が変わるものは、値を`docs/01_現行アーキテクチャ概要.md`と共通機能仕様書に記録し、その値どおりに読む。
 
 ## 1. ページの処理の流れ
 
@@ -13,6 +13,11 @@
 | WF-02 | **画面の状態をViewStateに持つ**（一覧の内容、ページ番号、並び順、前回の検索条件、コントロールの値）。サーバーで再検索せずにViewStateの値で処理していることがある | 画面の状態（何をViewState・Session・隠し項目に持つか）を画面仕様書の「画面の状態の持ち方」に書く。登録の直前にDBが変わっても古い値で処理される等の挙動に注意 | 一覧を表示した後に別の利用者がデータを変えてから操作したときの結果（手動確認の候補） |
 | WF-03 | `Response.Redirect`（URLが変わる。2回目のリクエスト）と`Server.Transfer`（URLが変わらない。同じリクエストの中で別ページの処理）。`Response.Redirect(url)`は以降の処理を中断する（`endResponse`の既定は`True`） | 遷移の方法と、遷移後のURLを書く | 遷移後のURL・ブラウザの戻る・再読み込み |
 | WF-04 | 部分的なポストバック（`UpdatePanel`）。画面の一部だけが更新され、エラーは画面の中ではなくブラウザのダイアログ（`alert`）やスクリプトのエラーとして出ることがある | 部分更新の範囲と、エラー時の表示を書く | 部分更新の後の表示、エラーのダイアログの文言 |
+| WF-05 | **基底ページの`InitializeCulture`は`PreInit`より前に呼ばれる**。その時点ではポストバックの判定（`IsPostBack`）やコントロールの値が確定しておらず、正しく判定できない可能性がある | 言語・通貨の決定など`InitializeCulture`の処理は、初回表示とポストバックを分けずに書き、`IsPostBack`を見ている場合は未確定事項にする | 言語を切り替えた後のポストバックで言語が保たれるか |
+| WF-06 | **`Response.Status = "301 …"`・`AddHeader("Location", …)`・`Response.Redirect(url, False)`の後に`Response.End`（`CompleteRequest`）が無いと、ページの処理は最後まで続く**（WF-03の`Redirect(url)`とは違う）。転送の応答を返しつつ、後続の更新処理やログ出力が実行される | 転送の箇所に、処理が終わるか続くかを書く。続く場合は、その後に実行される処理（DB更新等）も書く | 転送された要求で、後続の処理の副作用（DB更新・ログ）が起きるか |
+| WF-07 | **`HttpModule`（`web.config`の`<modules>`。`runAllManagedModulesForAllRequests="true"`のとき）は画像・CSS・JavaScriptを含むすべての要求で動く**。URLの部分一致による書き換え・転送は、静的ファイルにも当たることがある | モジュールの判定条件（部分一致か、拡張子で除外しているか）を書く | 判定に使う文字列を含む静的ファイルのURL |
+| WF-08 | **キャッシュ**: 出力キャッシュ（`<%@ OutputCache Duration=… %>`）、アプリのキャッシュ（`HttpRuntime.Cache`・`Application`・`Shared`変数）は、DBを直接変えても期限が切れるか破棄されるまで画面に反映されない | 共通部品の仕様書にキャッシュの一覧（対象・期間・更新のきっかけ）を書く | テストでDBを直接変えたときの反映方法（再起動・更新の操作）を`setup-test-env`で決める |
+| WF-09 | **`Response.End`・`Server.Transfer`・`Response.Redirect(url)`（`endResponse`が`True`）は`ThreadAbortException`で処理を打ち切る**。これを`Try … Catch ex As Exception`で受けると、ログに例外が書かれたり、`Catch`の後の処理が動いたりする | 転送を`Try`の中で行っている箇所は、`Catch`の処理（ログ・エラー画面）が転送のたびに動くかを書く | 転送の後にエラーログが増えないか |
 
 ## 2. 入力の検証
 
@@ -33,6 +38,9 @@
 | WF-21 | `GridView`のページング・並べ替えはViewState・`ObjectDataSource`・`SqlDataSource`の設定で動き、並び順・1ページの件数が`.aspx`のマークアップに書かれている（コードビハインドに無い） | `.aspx`の`DataSource`・`SelectCommand`・`SortExpression`・`PageSize`も出典にする | ページの境界の件数、並べ替えの順 |
 | WF-22 | **`SqlDataSource`・`ObjectDataSource`はSQL・呼び出すメソッドを`.aspx`に書く**（コードビハインドを読んでもDBアクセスが見えない） | リクエスト仕様書のDBアクセスに、`.aspx`のSQLを出典付きで書く | — |
 | WF-23 | `<globalization culture uiCulture requestEncoding responseEncoding>`（`Shift_JIS`の画面もある）。カルチャで日付・数値の表示と解釈が変わる | 共通機能仕様書§0に設定を書く | 日付・金額の表示 |
+| WF-24 | **リソースプロバイダー（`<globalization resourceProviderFactoryType>`）があると、`GetGlobalResourceObject`・`GetLocalResourceObject`・`<%$ Resources: %>`はDB等から文言を読む**。見つからないキーの戻り値（`Nothing`で空表示か、例外か、目印の文字列か）、言語の代わりに使う言語、キャッシュの有無と更新のきっかけは実装ごとに違う | 共通部品の仕様書に、文言の探し方（言語→代わりの言語→見つからないとき）とキャッシュを書く。単位の仕様書は文言のキーと既定言語の値を書く | 文言を変えた後の表示（キャッシュ）、存在しないキーの表示 |
+| WF-25 | **出力キャッシュの`VaryByCustom`は、`Global.asax`の`GetVaryByCustomString`が処理した引数だけが効く**。処理しない引数（例: `culture`だけ）を渡すと基底の処理になり、キャッシュが言語・利用者で分かれない。`VaryByParam`の指定漏れも同じ | 出力キャッシュを持つ部品ごとに、何で分かれ、何で分かれないかを書く | 言語・利用者・クエリを変えたときに古い表示が返らないか |
+| WF-26 | `CultureInfo`の生成・`Thread.CurrentCulture`の設定で、カルチャ名が不正・未対応だと例外（`CultureNotFoundException`）になる。`<globalization culture="auto">`ではブラウザの`Accept-Language`の先頭で決まる | クエリ・Cookie・DBのカルチャ名をそのまま使っている箇所と、例外時の扱いを書く | 不正なカルチャ名・未登録の言語を指定したときの表示 |
 
 ## 4. セッション・認証
 
@@ -40,6 +48,7 @@
 |---|---|---|---|
 | WF-30 | セッション（`<sessionState mode timeout cookieless>`）。Session切れの検知は各画面・基底ページクラスで独自に行っていることが多い | 共通機能仕様書§2に、有効期限と切れたときの挙動を書く | セッション切れの後の操作（Cookieを消して再現する） |
 | WF-31 | フォーム認証（`<authentication mode="Forms">`・`<authorization>`・`<location>`ごとの許可）、`Global.asax`の`Application_AuthenticateRequest`、基底ページクラスでの権限の確認 | 共通機能仕様書§1・§3に、どこで何を確かめているかを書く | 権限の無い利用者でのアクセス |
+| WF-32 | `web.config`の`<location path="…">`で、特定のページ・フォルダだけ`validateRequest`・`authorization`・`requestFiltering`等を変えていることがある | 共通機能仕様書に、設定を変えているページと内容を一覧で書く（各単位の仕様書はそれを参照する） | 該当ページでの検証・認可の違い |
 
 ## 5. 実行環境とテスト
 
@@ -49,3 +58,5 @@
 | WF-41 | コントロールの`id`・`name`は`ctl00$MainContent$txtName`のように親の名前が付く（`ClientIDMode`で変わる）。画面のラベルが入力欄に結び付いていない（`asp:Label`の`AssociatedControlID`が無い）ことが多い | Page Objectでは`getByLabel`が使えない入力欄に、`[id$="txtName"]`（末尾一致）を使ってよい（Page Objectの中に限る。`CLAUDE.md` §8） |
 | WF-42 | ボタン・リンクの多くは`__doPostBack`によるポストバック。部分更新（`UpdatePanel`）は、応答を待たずに次の操作をすると不安定になる | テストはクリックの後に、結果の表示（`expect(...).toBeVisible()`）か、`page.waitForResponse`で応答を待つ。`alert`によるエラーは`page.on('dialog')`で受けて文言を確かめる |
 | WF-43 | リクエスト仕様書の単位: WebFormsはURLが同じまま、ポストバックで処理が変わる | REQ-IDはサーバー側のイベント（`btnSave_Click`・`gvList_RowCommand`の`CommandName`ごと等）ごとに振り、Method（POST）・URL（同じページ）・イベントの発生元のコントロール（`__EVENTTARGET`）・送られる入力欄を書く。初回表示（GET）と、`Page_Load`のポストバック時の共通の処理も1件ずつ書く |
+| WF-44 | ジェネリックハンドラー（`.ashx`・`IHttpHandler`）の中で例外を握りつぶすと、HTTP 200の空の応答になる（エラー画面にもログにもならない） | ハンドラーごとに、失敗時の応答（ステータス・本文・ヘッダー）を書く | 存在しない・不正なパラメーターでの応答 |
+| WF-45 | **`Assembly.LoadFrom`で読み込むプラグイン方式**: 読み込んだDLLはプロセスが掴み続け、差し替えにはアプリの再起動が要ることがある。プラグインごとの設定ファイル（`.dll.config`）はWebフォルダにあり、管理画面から書き換えられる | プラグインの見つけ方・有効化・設定の保存先を共通部品の仕様書に書く | テストでプラグインの設定を変えた後の戻し方（DBのスナップショットでは戻らない） |

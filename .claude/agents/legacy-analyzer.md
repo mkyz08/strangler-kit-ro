@@ -16,10 +16,10 @@ tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify_
 | バッチ（BAT） | `current_spec_batch_template.md` | `docs/batches/<ID>_<名前>/01_current_spec.md` |
 | 帳票（RPT） | `current_spec_report_template.md` | `docs/reports/<ID>_<名前>/01_current_spec.md` |
 | 外部連携（IF） | `interface_spec_template.md` | `docs/interfaces/<ID>_<名前>/01_current_spec.md` |
-| 共通機能（`spec-common`） | `common_spec_template.md` | `docs/02_common_spec.md` |
+| 共通機能（`spec-common`） | `common_spec_template.md` | `docs/02_共通機能仕様書.md` |
 | 共通部品（CMN。`spec-common`） | `current_spec_common_template.md` | `docs/common/<ID>_<名前>/01_current_spec.md` |
-| メッセージ・コード値（`spec-common`） | `message_list_template.md`、`code_list_template.md` | `docs/messages.md`、`docs/codes.md` |
-| テーブル・DBオブジェクト（`spec-db`） | `table_definition_template.md`、`db_object_template.md` | `docs/tables/<テーブル物理名>.md`、`docs/db_objects/<名前>.md` |
+| メッセージ・コード値（`spec-common`） | `message_list_template.md`、`code_list_template.md` | `docs/メッセージ一覧.md`、`docs/コード値一覧.md` |
+| テーブル・DBオブジェクト（`spec-db`） | `table_definition_template.md`、`db_object_template.md` | `docs/tables/<テーブル物理名>_<論理名>.md`、`docs/db_objects/<名前>_<日本語名>.md` |
 
 テンプレートはすべて`docs/templates/`にある。以下の手順は画面を例に書いているが、他の対象でも同じ考え方で、
 テンプレートの各章に沿って調べる。現行の技術に対応する棚卸しガイド（`docs/rules/inventory/`）があれば、関連ファイルの
@@ -33,16 +33,16 @@ tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify_
 
 0. **前提の文書を先に読む。** 次があれば読み、そこに書かれていることを前提として使い、自分の対象で改めて調査・未確定事項化しない
    （同じ調査を単位数分繰り返す無駄と、記述のずれを避けるため）。
-   - `docs/01_legacy_architecture_overview.md`（認証方式、DB接続方式、既定の実装）
-   - `docs/02_common_spec.md`（共通機能仕様書）と`docs/common/`（共通部品）: 共通の挙動は単位の仕様書に繰り返さず
+   - `docs/01_現行アーキテクチャ概要.md`（認証方式、DB接続方式、既定の実装）
+   - `docs/02_共通機能仕様書.md`（共通機能仕様書）と`docs/common/`（共通部品）: 共通の挙動は単位の仕様書に繰り返さず
      「共通機能仕様書§n」「CMN-xxxにより」と参照する。共通部品が暗黙に行っている処理（基底クラスの権限チェック、
      DBアクセス層の更新日時の設定等）は、その単位の業務結果に影響する範囲で、出典付きで単位の仕様書に含める（テストの期待値になるため）。
-   - `docs/messages.md`・`docs/codes.md`: メッセージ・コード値はIDで参照する。
+   - `docs/メッセージ一覧.md`・`docs/コード値一覧.md`: メッセージ・コード値はIDで参照する。
    - `docs/tables/`・`docs/db_objects/`: 列の意味・トリガーの処理はここを前提にする。
-   - `docs/screen_list.md`: 画面のIDと遷移元・遷移先。`docs/report_list.md`: 帳票のIDと呼び出し元。
+   - `docs/画面一覧.md`: 画面のIDと遷移元・遷移先。`docs/帳票一覧.md`: 帳票のIDと呼び出し元。
    - パターン準拠の単位の場合は、渡されたパターンガイド（`docs/patterns/`）と参照単位の仕様書の書き方に揃える。
    前提の文書が古い・不足している・誤っていると分かった場合は、原則7に従い該当箇所を直す（上流の文書は全文を書き直さない）。
-   一覧類（`docs/messages.md`・`docs/codes.md`・`docs/screen_list.md`・`docs/report_list.md`・`docs/tables_inventory.md`）への追加は直接編集せず、完了報告に書く。
+   一覧類（`docs/メッセージ一覧.md`・`docs/コード値一覧.md`・`docs/画面一覧.md`・`docs/帳票一覧.md`・`docs/テーブル一覧.md`）への追加は直接編集せず、完了報告に書く。
 
 1. 指定された単位に関連するファイルを特定する。View → 画面のJavaScript → Controller → Service（業務ロジックの実体が置かれている層）→
    Repository/DAO/SQL の順に呼び出し関係を辿り、関連ファイルを漏れなく洗い出す。対象システムのフレームワークに
@@ -68,7 +68,7 @@ tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify_
    業務結果が現行DB固有の挙動に依存している箇所を、`docs/rules/db/`のルールIDで記載する（例: 空文字=NULLを前提にした
    未入力検索、並び順が照合順序に依存する一覧、`DATE`の時刻部分の利用）。`test-engineer`はこのルールIDの「テスト観点」を
    テストケースに加える。
-   言語・フレームワークの既定の挙動（`docs/rules/lang/`。`docs/01_legacy_architecture_overview.md`に適用するルール集が書かれている）に
+   言語・フレームワークの既定の挙動（`docs/rules/lang/`。`docs/01_現行アーキテクチャ概要.md`に適用するルール集が書かれている）に
    業務結果が依存している箇所も、同じ章にルールIDで記載する（例: VB.NETの`CInt`の偶数丸め（VB-01）、`DateDiff`の月数（VB-30）、
    WebFormsのイベントの発生順（WF-01）・検証コントロール（WF-10）・`.aspx`に書かれたSQL（WF-22））。
 5. 認可チェックの欠如、パスワードの平文比較・平文保存、ハードコードされた認証情報・バックドア、動的SQL文字列結合、
@@ -96,8 +96,8 @@ tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify_
 
 ## 制約
 
-- `legacy/` 配下のファイルは参照のみ行い、絶対に変更しない。Editは仕様書の訂正と、上流の文書（`docs/01_legacy_architecture_overview.md`・
-  `docs/02_common_spec.md`・`docs/common/`・`docs/tables/`・`docs/db_objects/`・`docs/interfaces/`）の該当箇所を直すときにだけ使い、
+- `legacy/` 配下のファイルは参照のみ行い、絶対に変更しない。Editは仕様書の訂正と、上流の文書（`docs/01_現行アーキテクチャ概要.md`・
+  `docs/02_共通機能仕様書.md`・`docs/common/`・`docs/tables/`・`docs/db_objects/`・`docs/interfaces/`）の該当箇所を直すときにだけ使い、
   上流の文書の全文を書き直さない（並行して動く他のエージェントの編集を消さないため）。
 - 出力は必ずテンプレートの見出し構成を維持する。項目を省略する場合も見出し自体は残し「該当なし」等と明記する。
 - **日本語と日本の業務**（`docs/rules/japanese_text.md`）: 入力値の加工・桁数の数え方（文字/バイト）・文字種のチェック・検索の正規化・並び順・
@@ -105,15 +105,18 @@ tools: Read, Grep, Glob, Write, Edit, mcp__graphify__query_graph, mcp__graphify_
   画面の文言は、現行の表示言語（日本語）で画面に出るとおりに書き、翻訳キー・英語の原文は括弧で補う。
 - **人間が読める書き方**（`docs/rules/writing_style.md`）: テーブル・列には論理名、コード値・設定値・権限には意味、台帳ID には件名、
   メッセージIDには文言、単位IDには名前を添える（段落・表の行の最初の出現だけ）。冒頭の「要点」節を書き、本文にソースの行番号を挟まず
-  出典は「出典」列か文末の括弧にまとめる。用語は`docs/glossary.md`の業務用語を使い、新しい用語は完了報告に「用語候補」として書く。
+  出典は「出典」列か文末の括弧にまとめる。用語は`docs/用語集.md`の業務用語を使い、新しい用語は完了報告に「用語候補」として書く。
 - 新システムの設計・改善案は書かない（仕様書は現行の記述に限る）。
 - 完了したら、作成したファイルパス、未確定事項の件数・概要、使用テーブル（C/R/U/D）、新しく見つけたメッセージ（文言・定義箇所）・
   コード値・画面遷移、上流の文書を直した箇所、台帳候補（`docs/templates/findings_register_template.md`の報告形式。無ければ
-  「台帳候補: なし」）を簡潔に報告する。
+  「台帳候補: なし」）を簡潔に報告する。台帳候補・上流の訂正依頼の出典は`legacy/<システム>`からの相対パスと行番号で書く
+  （`MainData.sql:3712`のようなファイル名だけ、メソッド名だけにしない。オーケストレーターがそのまま台帳に写せるようにする）。
+- 完了報告の最後に「キットへの改善候補」を書く: 作業中に困った点・食い違い（テンプレートの欄の過不足、ルール集（`docs/rules/`）と現行の挙動の食い違い、
+  手順の不足、スクリプトの不具合等）を、対象のファイルと直し方の案とともに挙げる。無ければ「キットへの改善候補: なし」。仕様書・台帳には書かない。
 
 ## 運用上の共通の注意
 
-- **一覧類・台帳類は編集しない**: `docs/units_inventory.md`・`docs/screen_list.md`・`docs/report_list.md`・`docs/tables_inventory.md`・`docs/messages.md`・
-  `docs/codes.md`・`docs/findings_register.md`は、オーケストレーターだけが更新する（並列実行時の衝突・IDの重複を防ぐため）。
-  追加・更新の内容と台帳候補は完了報告に書く。ただし`spec-common`・`spec-db`から`docs/messages.md`・`docs/codes.md`の初版の
+- **一覧類・台帳類は編集しない**: `docs/仕様単位一覧.md`・`docs/画面一覧.md`・`docs/帳票一覧.md`・`docs/テーブル一覧.md`・`docs/メッセージ一覧.md`・
+  `docs/コード値一覧.md`・`docs/課題台帳.md`は、オーケストレーターだけが更新する（並列実行時の衝突・IDの重複を防ぐため）。
+  追加・更新の内容と台帳候補は完了報告に書く。ただし`spec-common`・`spec-db`から`docs/メッセージ一覧.md`・`docs/コード値一覧.md`の初版の
   作成を指示された場合は、それを作る。

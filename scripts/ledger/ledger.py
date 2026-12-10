@@ -10,21 +10,26 @@
   finding-add   --unit SCR-045 --title "件名" --kind 不自然な仕様 --reporter spec-reviewer
                 --summary "内容" --handling "仕様書・テストでの扱い" [--info "移行・改修する人への情報"] [--ref パス]
                 [--unit-label "SCR-045（商品一覧）"] [--id FND-ALL-80] [--date YYYY-MM-DD]
-                課題台帳（`findings_register.md`）に1行追加する。IDは`FND-<unit>-<2桁連番>`を自動採番
+                課題台帳（`課題台帳.md`）に1行追加する。IDは`FND-<unit>-<2桁連番>`を自動採番
                 （`--unit ALL`で`FND-ALL-NN`）。「単位」欄は既定で仕様単位一覧の名前から`<ID>（<名前>）`を作る（ALLは「全体」）
   unit-set      --id SCR-045 [--status 完了] [--tests 60/60] [--note "..."]
-                仕様単位一覧（`units_inventory.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
+                仕様単位一覧（`仕様単位一覧.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
   table-use     --table llx_product --unit "SCR-045(UD)" [--column 参照|更新|テスト|備考]
-                テーブル一覧（`tables_inventory.md`）の行の列の末尾に「・」区切りで追記する（既定は使用単位（参照））
+                テーブル一覧（`テーブル一覧.md`）の行の列の末尾に「・」区切りで追記する（既定は使用単位（参照））
   checklist-set --file docs/screens/SCR-045_商品一覧/04_checklist.md (--item 10 | --finding 3) --status "済（…）"
                 [--by 人間（ユーザー）] [--date YYYY-MM-DD] [--note "..."]
                 完了チェックリストの行を更新する。--itemは項目の表（#）の「状態」「実施者」「完了日」「備考」、
                 --findingは指摘の表（No）の「対応状況」。完了判定承認（人間）の行は、ユーザーの承認を受けたときだけ更新する
-  check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行を表示する
+  check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行、
+                一覧類の表で列数が見出しと違う行（表の崩れ）、
+                仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
+                IDの直後の件名が台帳と食い違うもの・「（新規候補）」等の仮の印の残りを表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
 """
 import argparse
+import difflib
+import os
 import datetime
 import re
 from pathlib import Path
@@ -86,7 +91,7 @@ UNIT_HEADER = ("| ID |", "ステータス", "テスト件数")
 
 
 def unit_name(a, unit_id):
-    d = Doc(docs_path(a, "units_inventory.md"))
+    d = Doc(docs_path(a, "仕様単位一覧.md"))
     for h in d.headers("| ID |", "名前"):
         head = d.cells(d.lines[h])
         for i in d.table_rows(h):
@@ -98,7 +103,7 @@ def unit_name(a, unit_id):
 
 # ---- finding-add ----
 def finding_add(a):
-    d = Doc(docs_path(a, "findings_register.md"))
+    d = Doc(docs_path(a, "課題台帳.md"))
     h = d.find_header("| ID |", "件名", "分類", "発見者")
     rows = d.table_rows(h)
     ids = [d.cells(d.lines[i])[0] for i in rows]
@@ -115,7 +120,7 @@ def finding_add(a):
                     clean(a.summary), clean(a.handling), clean(a.info) or "—", clean(a.ref)])
     # 同じ単位の最後の行の後ろ。なければ表の末尾
     same = [i for i in rows if d.cells(d.lines[i])[0].startswith(pre)]
-    at = (same[-1] if same else rows[-1]) + 1
+    at = (same[-1] if same else rows[-1]) + 1 if (same or rows) else h + 2  # 行が無ければ区切り行の直後
     d.lines.insert(at, line)
     d.save()
     print(line)
@@ -125,7 +130,7 @@ def finding_add(a):
 def unit_set(a):
     if a.tests is not None and not re.fullmatch(r"\d+/\d+", a.tests.strip()):
         raise SystemExit("--tests は「合格/全体」の形（例: 60/60）で指定してください")
-    d = Doc(docs_path(a, "units_inventory.md"))
+    d = Doc(docs_path(a, "仕様単位一覧.md"))
     for h in d.headers(*UNIT_HEADER):
         head = d.cells(d.lines[h])
         col = {k: next(j for j, x in enumerate(head) if x.startswith(k)) for k in ("ステータス", "テスト件数", "備考")}
@@ -148,7 +153,7 @@ COLUMNS = {"参照": "使用単位（参照）", "更新": "使用単位（更�
 
 
 def table_use(a):
-    d = Doc(docs_path(a, "tables_inventory.md"))
+    d = Doc(docs_path(a, "テーブル一覧.md"))
     name = a.table.strip("`")
     for h in d.headers("| テーブル |", "使用単位（参照）"):
         head = d.cells(d.lines[h])
@@ -156,6 +161,9 @@ def table_use(a):
         for i in d.table_rows(h):
             c = d.cells(d.lines[i])
             if c[0].strip("`") == name:
+                if clean(a.unit) in [x.strip() for x in c[col].split("・")]:
+                    print(f"{name}: {clean(a.unit)} は既にあります（変更なし）")
+                    return
                 c[col] = (c[col] + "・" if c[col] and c[col] not in ("—", "-") else "") + clean(a.unit)
                 d.lines[i] = d.build(c)
                 d.save()
@@ -197,7 +205,7 @@ def checklist_set(a):
 
 # ---- check ----
 def check(a):
-    d = Doc(docs_path(a, "findings_register.md"))
+    d = Doc(docs_path(a, "課題台帳.md"))
     h = d.find_header("| ID |", "件名", "分類", "発見者")
     rows = [d.cells(d.lines[i]) for i in d.table_rows(h)]
     ids = [c[0] for c in rows]
@@ -206,7 +214,7 @@ def check(a):
     print("  重複ID:", ", ".join(dup) if dup else "なし")
     no_title = [c[0] for c in rows if len(c) < 2 or not c[1]]
     print("  件名の空欄:", ", ".join(no_title) if no_title else "なし")
-    u = Doc(docs_path(a, "units_inventory.md"))
+    u = Doc(docs_path(a, "仕様単位一覧.md"))
     bad = []
     for h in u.headers(*UNIT_HEADER):
         head = u.cells(u.lines[h])
@@ -221,6 +229,104 @@ def check(a):
     print("仕様単位一覧のテスト件数の欄:", "問題なし" if not bad else "")
     for b in bad:
         print("  ", b)
+    # 一覧類の表で、行の列数が見出しの列数と違うもの（セルの余分・不足による表の崩れ）
+    broken = []
+    for name in LIST_DOCS:
+        path = os.path.join(a.docs, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        n = None
+        for no, line in enumerate(lines, 1):
+            s = line.strip()
+            if not s.startswith("|"):
+                n = None
+                continue
+            if n is None:
+                if no < len(lines) and re.fullmatch(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?", lines[no].strip()):
+                    n = len(split_cells(s))
+                continue
+            if re.fullmatch(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?", s):
+                continue
+            k = len(split_cells(s))
+            if k != n:
+                broken.append(f"{name}:{no}（見出し{n}列・この行{k}列）")
+    print("一覧類の表の列数:", "問題なし" if not broken else "")
+    for b in broken:
+        print("  ", b)
+    # 仕様書（docs/以下の.md）に書かれた台帳IDの照合: 台帳に無いID、IDの直後の件名の食い違い、仮の印の残り
+    titles = {c[0]: (c[1] if len(c) > 1 else "") for c in rows}
+    missing, mismatch, provisional = [], [], []
+    skip = {"課題台帳.md", "検証記録.md"}
+    for root, dirs, files in os.walk(a.docs):
+        dirs[:] = [x for x in dirs if x not in ("templates", "rules", "_work")]
+        for fn in files:
+            if not fn.endswith(".md") or fn in skip:
+                continue
+            path = os.path.join(root, fn)
+            rel = os.path.relpath(path, a.docs)
+            with open(path, encoding="utf-8") as f:
+                for no, line in enumerate(f, 1):
+                    if re.match(r"\|\s*\d{4}-\d{2}-\d{2}\s*\|", line):
+                        continue  # 改訂履歴の行（訂正前のIDを記録していることがある）
+                    for m in FND_RE.finditer(line):
+                        fid = m.group(0)
+                        if fid not in titles:
+                            missing.append(f"{rel}:{no} {fid}")
+                            continue
+                        after = line[m.end():m.end() + 80].lstrip(" 　（(【:：")
+                        head = re.split(r"[）)】。、|]", after, 1)[0].strip()
+                        # IDの直後に件名らしい文字列（6文字以上。助詞で始まるものは件名でない）があり、
+                        # 記号を除いて比べて台帳の件名とほとんど似ていないもの。表記の揺れは許す（目視で確認する）
+                        hn, tn = norm_title(head), norm_title(titles[fid])
+                        if len(hn) >= 6 and not FND_RE.match(head) and hn[0] not in "のをはがにでともへやか" \
+                                and difflib.SequenceMatcher(None, hn, tn[:len(hn) + 4]).ratio() < 0.4:
+                            mismatch.append(f"{rel}:{no} {fid}「{head[:30]}」≠「{titles[fid][:30]}」")
+                    if PROVISIONAL_RE.search(line):
+                        provisional.append(f"{rel}:{no} {PROVISIONAL_RE.search(line).group(0)}")
+    print("仕様書の台帳ID: 台帳に無いID", "なし" if not missing else f"{len(missing)}件")
+    for b in missing:
+        print("  ", b)
+    print("仕様書の台帳ID: 件名の食い違い（目視で確認）", "なし" if not mismatch else f"{len(mismatch)}件")
+    for b in mismatch:
+        print("  ", b)
+    print("仕様書の仮の印（新規候補・仮ID）", "なし" if not provisional else f"{len(provisional)}件")
+    for b in provisional:
+        print("  ", b)
+
+
+def norm_title(s):
+    return re.sub(r"[`「」『』〈〉<>\s:：（）()、。・?]", "", s)
+
+
+FND_RE = re.compile(r"FND-[A-Z]+(?:-\d{3})?-\d{2}(?![\d-])")
+PROVISIONAL_RE = re.compile(r"（新規候補）|台帳候補（仮|仮ID ?FND-|FND-[A-Z]+-[A-Z]-\d{2}")
+LIST_DOCS = ["課題台帳.md", "仕様単位一覧.md", "画面一覧.md", "帳票一覧.md",
+             "テーブル一覧.md", "メッセージ一覧.md", "コード値一覧.md", "用語集.md"]
+
+
+def split_cells(line):
+    """表の1行をセルに分ける。バッククォートの中と`\\|`の縦棒は区切りにしない。"""
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    cells, cur, code, i = [], "", False, 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "\\" and i + 1 < len(s) and s[i + 1] == "|":
+            cur += "\\|"; i += 2; continue
+        if ch == "`":
+            code = not code
+        if ch == "|" and not code:
+            cells.append(cur.strip()); cur = ""
+        else:
+            cur += ch
+        i += 1
+    cells.append(cur.strip())
+    return cells
 
 
 def main():

@@ -2,7 +2,7 @@
 
 - 作成エージェント: `test-engineer`
 - 作成日:
-- 参照: `01_current_spec.md`（画面は`02_request_spec.md`も）、`docs/02_common_spec.md`、`docs/messages.md`、`docs/03_test_foundation.md`
+- 参照: `01_current_spec.md`（画面は`02_request_spec.md`も）、`docs/02_共通機能仕様書.md`、`docs/メッセージ一覧.md`、`docs/03_テスト基盤設計書.md`
 - テストファイル:
   - テスト本体: `tests/specs/<screens|batches|reports>/<ID>_<名前>.spec.ts`
   - 画面操作（Page Object）: `tests/pages/<ID>_<名前>.ts`
@@ -24,7 +24,7 @@
 - 対象（画面・バッチ・帳票の範囲）:
 - テスト観点: 正常系 / 異常系（バリデーションエラー・業務エラー） / 境界値 / 権限 / DB固有の挙動（仕様書に書かれたルールID） /
   ファイル形式（`docs/rules/file_output.md`）
-- 時刻の扱い（`docs/03_test_foundation.md` §5のどちらにしたか）:
+- 時刻の扱い（`docs/03_テスト基盤設計書.md` §5のどちらにしたか）:
 - データの作り方（目印付きのデータ / 全体の初期化（`@exclusive`））:
 
 ## 2. 仕様書の項目とテストの対応
@@ -59,7 +59,7 @@
 
 | 実行日 | 接続先（環境） | 件数 | 合格 | 失敗 | スキップ | 連続実行（`--repeat-each=5`。対象のテストと結果。`docs/rules/test_execution.md` §2） | 備考 |
 |---|---|---|---|---|---|---|---|
-| | 現行（`docs/03_test_foundation.md` §1） | | | | | | |
+| | 現行（`docs/03_テスト基盤設計書.md` §1） | | | | | | |
 
 失敗・スキップが残っている場合は、テストケースごとに原因（仕様書の誤り/テストの誤り/環境の問題/現行の挙動がコードから
 説明できない）と対応を書く。`test.skip`・`test.fail`にしたものは理由と台帳IDを書く。

@@ -88,7 +88,7 @@
   `UPDATE`・`DELETE`・`MERGE`をキーワードに検索する。VB.NETでは、SQLを`& _`の行継続で組み立てる書き方、
   `StringBuilder.Append`、XMLリテラル（`<sql><![CDATA[ SELECT … ]]></sql>.Value`）で書くことがある。WebFormsでは`.aspx`の
   `SqlDataSource`の`SelectCommand`等にもSQLがある。
-- DDLがソースに含まれていないことが多い。その場合はユーザーに提供を依頼する（`docs/tables_inventory.md`の
+- DDLがソースに含まれていないことが多い。その場合はユーザーに提供を依頼する（`docs/テーブル一覧.md`の
   網羅性に直結する）。
 - **Entity Framework 6のコードファーストの場合**: テーブル名は`EntityTypeConfiguration`の`ToTable("...")`だけでなく、
   エンティティクラスの`[Table("...")]`属性、多対多の`Map(m => m.ToTable(...))`でも定義される（SmartStoreNET検証で
@@ -96,6 +96,28 @@
   モデルのスナップショット（`Target`。gzip＋base64のEDMX）**で、EFが規約・属性・マッピングを適用した確定結果
   （テーブル・列・型・NULL可否・IDENTITY・外部キー・索引の注釈）を持つ。ただし生SQL（`Sql("ALTER COLUMN ...")`）で
   後から変えた列はスナップショットに反映されないので、マイグレーションの生SQLも確認する。
+
+## 6.5 文字コードと、参照されるのに無いファイル
+
+- **UTF-8でないソース**: 棚卸しスクリプトの`source_non_utf8.txt`（推定の文字コード付き）。古いVB.NET・WebFormsでは、Shift_JIS（日本のシステム）や
+  Windows-1252のファイルが混ざる。`legacy-analyzer`への指示に一覧を渡し、文字列を仕様書に引用するときは文字コードを変換して確かめさせる
+  （Grep・Readでは文字化けした行を読み違えやすい）。
+- **Grepで調べるときの注意**: Windowsのソースは改行がCRLFのため、正規表現の`$`が行末に一致しない（`\s*$`か`\r?$`で書く）。
+  件数を数えるときは出力の形を件数にし（`Grep`の`output_mode: count`・`grep -c`）、`-o`で大量の一致を出さない。
+  `legacy-analyzer`への指示に、この注意とUTF-8でないファイルの一覧を入れる。
+- **コードが参照するのに同梱されていないファイル**: 設定ファイル（`Skins.config`等）・マスターページ・テンプレート・リソースを、存在を確かめて
+  から読む実装（`File.Exists(Server.MapPath(...))`・`Try … Catch`で握りつぶす読み込み）は、ファイルが無いと黙って既定の動きになる。
+  `File.Exists`・`MapPath`・`Load(`の引数のパスを`Grep`で集め、`legacy/`に実在するかを確かめ、無いものを
+  `docs/01_現行アーキテクチャ概要.md`の「現行を動かすために必要なもの」に「参照されるが同梱されていないファイル」として書く
+  （本番には有る可能性があるため、ユーザーに確認する）。
+
+## 6.6 ソースの無いDLL（プラグイン・社内ライブラリ）
+
+- ソースが無くても、.NETのDLLのメタデータには型・メソッド・プロパティ（`get_<名前>`・`set_<名前>`）・参照するアセンブリの名前が残る。
+  `strings -e l <DLL>`・`strings <DLL>`（UTF-16とASCIIの両方）、`monodis --typedef/--method <DLL>`（monoがあれば）で抜き出し、
+  呼び出し側のコードと突き合わせてインターフェースの形（メンバーの名前）を確定する。中身の処理は未確定事項に残す。
+- 同梱の`<DLL>.config`（設定項目と既定値）・XMLドキュメント（`<DLL>.xml`）・`App.config`も手掛かりになる。
+- `legacy-analyzer`にはBashが無いため、オーケストレーターが抜き出した名前の一覧を作業用のファイルに置いて渡す。
 
 ## 7. ユーザーに確認すべきこと（ソースからは分からない）
 

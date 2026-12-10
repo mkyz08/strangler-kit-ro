@@ -5,7 +5,7 @@
 - 対象システム: <システム名>
 
 システム全体の画面の一覧、メニュー構成、画面どうしのつながりを1か所にまとめる。個々の画面の詳細は各画面の
-画面仕様書（`docs/screens/<SCR-ID>_<画面名>/01_current_spec.md`）を正とする。進捗は`docs/units_inventory.md`で管理する。
+画面仕様書（`docs/screens/<SCR-ID>_<画面名>/01_current_spec.md`）を正とする。進捗は`docs/仕様単位一覧.md`で管理する。
 
 ## 1. 画面一覧
 

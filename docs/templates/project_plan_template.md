@@ -19,7 +19,7 @@
 ## 2. 対象システム概要
 
 - リポジトリ・入手元（`legacy/<...>`に配置。版・コミット等、どの時点のソースかを記録する）:
-- 言語・フレームワーク（暫定。`kickoff-spec`で確定し`docs/01_legacy_architecture_overview.md`に記載）:
+- 言語・フレームワーク（暫定。`kickoff-spec`で確定し`docs/01_現行アーキテクチャ概要.md`に記載）:
 - DB製品:
 - 単位の概要（画面・バッチ・帳票・外部連携の有無と概数。暫定）:
 - 開発状況（保守中・開発終了等。仕様の安定度の判断材料）:
@@ -71,15 +71,15 @@
 3. `test-engineer`によるテストの作成と現行での実行、仕様書の訂正（`03_test_spec.md`、`tests/`）
 4. `spec-reviewer`によるレビュー（`04_checklist.md`）
 5. **完了判定（人間承認ゲート）**
-6. `docs/units_inventory.md`のステータス更新
+6. `docs/仕様単位一覧.md`のステータス更新
 
 ## 5. 現行の実行環境
 
-`docs/03_test_foundation.md` §1参照（`setup-test-env`で決定）。
+`docs/03_テスト基盤設計書.md` §1参照（`setup-test-env`で決定）。
 
 ## 6. テスト基盤
 
-`CLAUDE.md` §2・§8、`docs/03_test_foundation.md`参照。
+`CLAUDE.md` §2・§8、`docs/03_テスト基盤設計書.md`参照。
 
 ## 7. ディレクトリ構成
 

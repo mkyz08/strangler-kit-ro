@@ -27,7 +27,7 @@
 | ORA-12 | `SYSDATE`はDBサーバーのOS時刻で、SQL文ごとに評価される。PostgreSQLの`now()`はトランザクション開始時刻で固定され、セッションのタイムゾーン設定に従う | 現在時刻はJava側（`Clock`をDI）で取得し、DB関数に頼らない。タイムゾーンは§5で統一（DB-04） | `ORA-12` | 日付境界をまたぐ時刻での登録 |
 | ORA-13 | 日付同士の引き算はOracleでは日数（小数）、PostgreSQLの`timestamp`同士では`interval`。`日付 + 1`はOracleでは1日後 | 日付計算はJava（`java.time`）で行う | レビュー | 日数計算の端数（時刻差を含む場合） |
 | ORA-14 | `TIMESTAMP(9)`はナノ秒まで保持できる。PostgreSQLはマイクロ秒まで | 端数の切り捨てを許容するかを§5または`04`に明記する | レビュー | — |
-| ORA-15 | 日付と文字列の暗黙変換（`WHERE 日付列 = '2024/01/01'`）や、書式を省略した`TO_CHAR`/`TO_DATE`は、Oracleのセッション設定（`NLS_DATE_FORMAT`）に依存する | 書式を必ず明示する。現行の`NLS_DATE_FORMAT`は`kickoff-migration`で`01_legacy_architecture_overview.md`に記録し、表示形式の現新一致の根拠にする | `ORA-15` | 現行画面の日付表示形式との一致 |
+| ORA-15 | 日付と文字列の暗黙変換（`WHERE 日付列 = '2024/01/01'`）や、書式を省略した`TO_CHAR`/`TO_DATE`は、Oracleのセッション設定（`NLS_DATE_FORMAT`）に依存する | 書式を必ず明示する。現行の`NLS_DATE_FORMAT`は`kickoff-migration`で`01_現行アーキテクチャ概要.md`に記録し、表示形式の現新一致の根拠にする | `ORA-15` | 現行画面の日付表示形式との一致 |
 | ORA-16 | `TO_CHAR(日付, 'D')`の曜日番号は、Oracleでは`NLS_TERRITORY`に依存する（日本では日曜=1）。PostgreSQLは常に日曜=1 | 曜日の判定はJava（`DayOfWeek`）で行う | レビュー | 曜日による条件分岐 |
 | ORA-17 | `TIMESTAMP WITH TIME ZONE`/`WITH LOCAL TIME ZONE` | `timestamptz`に対応させる。表示時のタイムゾーン変換が現行と一致するか確認する | レビュー | — |
 
@@ -73,7 +73,7 @@
 |---|---|---|---|---|
 | ORA-60 | `CLOB`/`NCLOB`/`LONG`、`BLOB`/`RAW`/`LONG RAW` | `text`、`bytea`へ。`@Lob`は使わない（DB-22）。`RAW(16)`でGUIDを持つ場合は`uuid`も検討し、変換要件に記録する | `ORA-90`、`DB-22` | — |
 | ORA-61 | 関数索引（`UPPER(col)`等）・仮想列 | PostgreSQLの式索引・生成列（`GENERATED ALWAYS AS ... STORED`）へ | レビュー | — |
-| ORA-62 | シノニム・DBリンク | 他スキーマ・他DBへの依存として`01_legacy_architecture_overview.md`の外部連携に記録する。新システムでは接続先を明示する | レビュー | — |
+| ORA-62 | シノニム・DBリンク | 他スキーマ・他DBへの依存として`01_現行アーキテクチャ概要.md`の外部連携に記録する。新システムでは接続先を明示する | レビュー | — |
 | ORA-63 | マテリアライズドビュー | PostgreSQLのマテリアライズドビューは自動リフレッシュが無い。リフレッシュ方式（定期/都度）を決めるか、通常のクエリで代替する | レビュー | 元データ更新直後の表示 |
 | ORA-64 | パーティション表 | 移行後に必要かを判断する（画面移行の範囲では原則不要）。必要なら`04`に記載する | レビュー | — |
 
@@ -87,7 +87,7 @@
 | ORA-70 | トリガー（監査列の設定、採番、派生値の計算、他テーブルへの連鎖更新、入力チェック） | Service層で同じ処理を行う（既定値。§5で決定）。トリガーが行っていた入力チェックはバリデーションとして`01` §4に記載する | レビュー | トリガーが設定していた値が同じになること |
 | ORA-71 | ストアドプロシージャ・関数・パッケージ | 業務ロジックとして`01` §6に記載し、Service層へ移す。パッケージ変数（セッション内で保持される状態）に依存する処理は特に注意する | レビュー | — |
 | ORA-72 | 自律型トランザクション（`PRAGMA AUTONOMOUS_TRANSACTION`。ロールバックされてもログだけ残す等） | Springの`@Transactional(propagation = REQUIRES_NEW)`で再現する | レビュー | 処理がエラーで取り消された場合にも残るべき記録が残ること |
-| ORA-73 | `DBMS_JOB`/`DBMS_SCHEDULER`のジョブ、`UTL_FILE`/`UTL_MAIL`等の外部入出力 | 画面を伴わない機能として`01_legacy_architecture_overview.md`のバッチ・外部連携に記録する（画面移行の範囲外。扱いをユーザーに確認する） | レビュー | — |
+| ORA-73 | `DBMS_JOB`/`DBMS_SCHEDULER`のジョブ、`UTL_FILE`/`UTL_MAIL`等の外部入出力 | 画面を伴わない機能として`01_現行アーキテクチャ概要.md`のバッチ・外部連携に記録する（画面移行の範囲外。扱いをユーザーに確認する） | レビュー | — |
 
 ## 8. 型対応表の既定値（§5の叩き台）
 

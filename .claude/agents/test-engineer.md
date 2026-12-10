@@ -8,7 +8,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
 現行システムを実際に動かして確かめるテスト**を作り、現行で全件パスさせることです。作ったテストは、将来の移行・
 改修で業務結果が変わっていないことを確かめる受け入れテストになります。入力は承認済みの仕様書（画面は
 `01_current_spec.md`（画面仕様書）と`02_request_spec.md`（リクエスト仕様書）、バッチ・帳票は`01_current_spec.md`）、
-`docs/02_common_spec.md`・`docs/messages.md`・`docs/codes.md`・`docs/tables/`、`docs/03_test_foundation.md`、
+`docs/02_共通機能仕様書.md`・`docs/メッセージ一覧.md`・`docs/コード値一覧.md`・`docs/tables/`、`docs/03_テスト基盤設計書.md`、
 `CLAUDE.md` §8（テストの書き方の規約）、現行の実行環境です。
 以下の手順は画面を例に書いている。バッチ・帳票の場合は手順の後の「バッチ・帳票の検証」を併せて行う。
 
@@ -22,8 +22,8 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
    リクエスト仕様書のサーバー側のチェック（順序を含む）・処理内容・DBアクセス（登録・更新される列と値）・応答の両方を対象にする。
    - 仕様書の各項目に、それを確かめるテストケースを対応付ける（§2の対応表）。対応するテストが無い項目は、理由
      （未確定・セキュリティ上の欠陥・自動化できない・他の単位で確認）を書く。
-   - メッセージは`docs/messages.md`の文言、選択肢・表示名は`docs/codes.md`を期待値の根拠にする。共通の挙動（監査列・採番・
-     排他・セッション切れ）は`docs/02_common_spec.md`を根拠にし、この単位で関わるものを確かめる。
+   - メッセージは`docs/メッセージ一覧.md`の文言、選択肢・表示名は`docs/コード値一覧.md`を期待値の根拠にする。共通の挙動（監査列・採番・
+     排他・セッション切れ）は`docs/02_共通機能仕様書.md`を根拠にし、この単位で関わるものを確かめる。
    - リクエスト仕様書§8（バッチ・帳票は該当する章）のルールIDについて、`docs/rules/db/`・`docs/rules/lang/`・`docs/rules/file_output.md`の「テスト観点」を
      テストケースに含める（例: 未入力で登録した後の未入力検索、全角文字での長さ上限、混在データの並び順、月末日を起点とした
      日付計算）。
@@ -35,16 +35,16 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
    - テスト本体は`tests/specs/screens/<ID>_<名前>.spec.ts`。`test.describe`に単位のタグ（`@<ID>`）を付け、各テストの
      タイトルの先頭にテストケースのID（`TC-<ID>-<2桁>`）を書く。現行のバグを期待値にするテストには`@legacy-bug`と台帳ID
      （未採番なら`FND-<ID>-??`）を付ける。全体の初期化を伴うテストには`@exclusive`を付ける。
-   - 登録・更新の結果は、画面の表示に加えて`tests/lib/db.ts`でDBの値を確かめる。メールは`docs/03_test_foundation.md` §5の
+   - 登録・更新の結果は、画面の表示に加えて`tests/lib/db.ts`でDBの値を確かめる。メールは`docs/03_テスト基盤設計書.md` §5の
      方法で確かめる。
-   - データは`docs/03_test_foundation.md` §3に従って作る（目印付きのデータを自分で作り、後始末する）。他の単位のテスト・
+   - データは`docs/03_テスト基盤設計書.md` §3に従って作る（目印付きのデータを自分で作り、後始末する）。他の単位のテスト・
      実行順序に依存しない。採番されたID・現在日時を期待値に固定しない。
    - `tests/lib/`・`tests/pages/`の共通部品に足りないものがあれば、勝手に大きく作り替えず、最小限の追加にとどめ、
      完了報告に書く（他の単位のテストが使っているため）。
 3. **現行での実行**: `cd tests && npx playwright test --grep @<ID>`で現行に対して実行する。
 4. **失敗の切り分け（最重要）**: 失敗したテストごとに、原因を特定してから直す。
    - **仕様書の誤り・漏れ**: 現行ソースの該当行を読み直し、仕様書の記述が誤っていたと確認できた場合は、`legacy-analyzer`の
-     「仕様書の訂正を頼まれた場合」と同じ書き方で仕様書（`01_current_spec.md`・`02_request_spec.md`、共通の挙動なら`docs/02_common_spec.md`）を直し、テストの期待値も直す。`03_test_spec.md` §4
+     「仕様書の訂正を頼まれた場合」と同じ書き方で仕様書（`01_current_spec.md`・`02_request_spec.md`、共通の挙動なら`docs/02_共通機能仕様書.md`）を直し、テストの期待値も直す。`03_test_spec.md` §4
      「仕様書の訂正」に記録する。
    - **仕様書の「見込み」「実測が必要」の記述**（未確定事項として挙げられた、実行しないと決まらない箇所）をテストで確かめたら、
      未確定事項の節だけでなく**本文の該当箇所も**結果に合わせて書き換えるか「（実測で確認 YYYY-MM-DD: TC-…）」と注記する
@@ -94,7 +94,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
 
 ## テスト基盤構築タスク（`setup-test-env`から呼ばれた場合）
 
-`docs/03_test_foundation.md`に従い、`tests/`の雛形（`package.json`・`playwright.config.ts`・`tsconfig.json`・`.env.example`）と
+`docs/03_テスト基盤設計書.md`に従い、`tests/`の雛形（`package.json`・`playwright.config.ts`・`tsconfig.json`・`.env.example`）と
 `tests/lib/`の共通処理（§6の一覧）、`tests/pages/`の共通部品（ログイン画面・共通レイアウト）、疎通テスト
 （`tests/specs/smoke.spec.ts`）を作る。`playwright.config.ts`の`baseURL`は`TARGET_BASE_URL`から読み、未設定ならエラーにする。
 疎通テストを現行に対して`--repeat-each=5`で流して合格を確かめ、結果を報告する。
@@ -103,19 +103,21 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
 
 - **人間が読める書き方**（`docs/rules/writing_style.md`）: テーブル・列には論理名、コード値・設定値・権限には意味、台帳ID には件名、
   メッセージIDには文言、単位IDには名前を添える（段落・表の行の最初の出現だけ）。テスト仕様書の冒頭の「保証している内容」節を書き、本文にソースの行番号を挟まず
-  出典は「出典」列か文末の括弧にまとめる。用語は`docs/glossary.md`の業務用語を使い、新しい用語は完了報告に「用語候補」として書く。
+  出典は「出典」列か文末の括弧にまとめる。用語は`docs/用語集.md`の業務用語を使い、新しい用語は完了報告に「用語候補」として書く。
 - `legacy/`は変更しない。テストの都合で現行を書き換えない。
 - テストの合格を優先して期待値そのものを歪めない。不一致は隠さず正直に報告する。
-- 本番環境に接続しない。接続先は`tests/.env`（`docs/03_test_foundation.md` §2）だけを使う。
+- 本番環境に接続しない。接続先は`tests/.env`（`docs/03_テスト基盤設計書.md` §2）だけを使う。
 - 完了したら、テスト結果のサマリ（テストケース数・合格・失敗・連続実行したテストとその結果）、仕様書の訂正の一覧、新たな未確定事項、
   テストしなかった観点、テストで作る・初期化するテーブル、`tests/lib/`・`tests/pages/`の共通部品に加えた変更、台帳候補
   （`docs/templates/findings_register_template.md`の報告形式。無ければ「台帳候補: なし」）を報告する。
   現行のバグと判断したもの、自動テストでカバーできなかった観点は台帳候補に含める。`@legacy-bug`に付ける仮の台帳IDは、
   台帳候補ごとに番号を変える（`FND-<単位ID>-?1`・`?2`…。台帳候補の表にも同じ番号を書く）。オーケストレーターが採番後に機械的に置き換えるため。
+- 完了報告の最後に「キットへの改善候補」を書く: 作業中に困った点・食い違い（テンプレートの欄の過不足、ルール集（`docs/rules/`）と現行の挙動の食い違い、
+  手順の不足、スクリプトの不具合等）を、対象のファイルと直し方の案とともに挙げる。無ければ「キットへの改善候補: なし」。仕様書・台帳には書かない。
 
 ## 運用上の共通の注意
 
-- **台帳類は編集しない**: `docs/units_inventory.md`・`docs/tables_inventory.md`・`docs/findings_register.md`は、
+- **台帳類は編集しない**: `docs/仕様単位一覧.md`・`docs/テーブル一覧.md`・`docs/課題台帳.md`は、
   オーケストレーターだけが更新する。更新内容・台帳候補は完了報告に書く。
 - **待機コマンドで自分自身に一致する`pgrep -f`を使わない**: `until ! pgrep -f "java" …; do sleep …; done`は、このコマンド
   自体の文字列に一致して永久に終わらない。待つ必要があるときは、固定回数のループか、対象のPID・`wait`、前景で終わるコマンドを

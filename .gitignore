@@ -28,6 +28,23 @@
 /docs/reports/
 /docs/common/
 /docs/patterns/
+# 日本語のファイル名（2026-12 以降）
+/docs/00_全体計画書.md
+/docs/01_現行アーキテクチャ概要.md
+/docs/02_共通機能仕様書.md
+/docs/03_テスト基盤設計書.md
+/docs/04_引き継ぎ.md
+/docs/仕様単位一覧.md
+/docs/画面一覧.md
+/docs/帳票一覧.md
+/docs/メッセージ一覧.md
+/docs/コード値一覧.md
+/docs/用語集.md
+/docs/テーブル一覧.md
+/docs/課題台帳.md
+/docs/検証記録.md
+/docs/crud/
+/docs/_work/
 
 # 現行のソース・実行環境・テスト
 /legacy/

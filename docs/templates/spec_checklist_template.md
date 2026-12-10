@@ -12,7 +12,7 @@
 | 6 | 仕様書の訂正の反映（`03_test_spec.md` §4の訂正が仕様書に注記付きで反映済み。業務ロジック・権限の訂正はユーザーに報告済み） | | | | |
 | 7 | テストしなかった観点の記録（`03_test_spec.md` §6。手動確認の手順） | | | | |
 | 8 | レビュー完了（`spec-reviewer`。仕様書と現行ソースの抜き取り確認、テストの品質、レビュー担当による再実行、読みやすさ（`docs/rules/writing_style.md`。要点・保証している内容の節、名前に意味が添えてあるか）、日本語の扱い（`docs/rules/japanese_text.md`。仕様書の該当項目、日本語のテストデータ）） | | | | |
-| 9 | 台帳への記録（現行のバグ・脆弱性・不自然な仕様・テストの制約が`docs/findings_register.md`にあり、`@legacy-bug`の台帳IDが存在する。一覧類（`docs/tables_inventory.md`・`docs/messages.md`・`docs/codes.md`・`docs/screen_list.md`・`docs/report_list.md`）の更新） | | | | |
+| 9 | 台帳への記録（現行のバグ・脆弱性・不自然な仕様・テストの制約が`docs/課題台帳.md`にあり、`@legacy-bug`の台帳IDが存在する。一覧類（`docs/テーブル一覧.md`・`docs/メッセージ一覧.md`・`docs/コード値一覧.md`・`docs/画面一覧.md`・`docs/帳票一覧.md`）の更新） | | | | |
 | 10 | **完了判定承認（人間）** | | | | |
 
 ## 未解消の指摘事項

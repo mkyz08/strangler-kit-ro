@@ -21,8 +21,8 @@
 
 ## 影響範囲
 
-一覧類から調べた結果（`docs/tables_inventory.md`のCRUD、`docs/screen_list.md`、`docs/report_list.md`、`docs/messages.md`、
-`docs/codes.md`、`docs/02_common_spec.md`、`docs/tables/`の「値の設定元」）。
+一覧類から調べた結果（`docs/テーブル一覧.md`のCRUD、`docs/画面一覧.md`、`docs/帳票一覧.md`、`docs/メッセージ一覧.md`、
+`docs/コード値一覧.md`、`docs/02_共通機能仕様書.md`、`docs/tables/`の「値の設定元」）。
 
 | 調べた一覧 | 影響する単位・項目 | 影響の内容 | 対応（この改修で変える/変えない理由） |
 |---|---|---|---|

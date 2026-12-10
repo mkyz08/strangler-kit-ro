@@ -16,7 +16,7 @@
 | `vbnet.md` | VB.NET（Visual Basic .NET）の言語仕様・`Microsoft.VisualBasic`の関数の既定の挙動 | `VB-` | 現行にVB.NETのコード（`.vb`）がある場合 |
 | `aspnet_webforms.md` | ASP.NET WebForms（.NET Framework）のページの処理の流れ・状態の持ち方・検証・実行環境 | `WF-` | 現行に`.aspx`の画面がある場合（C#・VB.NETとも） |
 
-適用するルール集は`kickoff-spec`で決め、`docs/01_legacy_architecture_overview.md`に記録する。ルール集が無い言語・フレームワークの
+適用するルール集は`kickoff-spec`で決め、`docs/01_現行アーキテクチャ概要.md`に記録する。ルール集が無い言語・フレームワークの
 場合は、`docs/rules/db/README.md`「ルール集が無いDB製品の場合」と同じく、ユーザーに確認して叩き台を作るか決める。
 
 ## ルールの書式
@@ -27,5 +27,5 @@
 - **テスト観点**: `test-engineer`が`03_test_spec.md`に加えるべき具体的なケース。
 
 挙動は.NET Framework 4.x の既定を前提に書いている。プロジェクトの設定（`Option Strict`・`Option Compare`・`Web.config`の
-`<globalization>`等）で変わるものは、その設定を`docs/01_legacy_architecture_overview.md`に記録し、設定どおりに読む。
+`<globalization>`等）で変わるものは、その設定を`docs/01_現行アーキテクチャ概要.md`に記録し、設定どおりに読む。
 本ルール集は叩き台であり（2026-12、実案件で未確認）、実案件で確かめた結果で直す。

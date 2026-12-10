@@ -42,11 +42,11 @@
 ├── docs/
 │   ├── templates/          ← テンプレート一式（本ツールの中核）
 │   │   ├── CLAUDE.template.md              新しいプロジェクトの CLAUDE.md の雛形
-│   │   ├── project_plan_template.md        全体計画書（docs/00_project_plan.md）
-│   │   ├── test_foundation_template.md     テスト基盤設計書（docs/03_test_foundation.md）
+│   │   ├── project_plan_template.md        全体計画書（docs/00_全体計画書.md）
+│   │   ├── test_foundation_template.md     テスト基盤設計書（docs/03_テスト基盤設計書.md）
 │   │   ├── screen_list_template.md         画面一覧・メニュー構成・全体の画面遷移
 │   │   ├── report_list_template.md         帳票一覧
-│   │   ├── common_spec_template.md         共通機能仕様書（docs/02_common_spec.md）
+│   │   ├── common_spec_template.md         共通機能仕様書（docs/02_共通機能仕様書.md）
 │   │   ├── message_list_template.md        メッセージ一覧
 │   │   ├── code_list_template.md           コード値一覧
 │   │   ├── table_definition_template.md    テーブル定義書
@@ -83,7 +83,7 @@
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / check_schema / add_findings / annotate_names）
+│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / check_schema / add_findings / annotate_names）
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
@@ -161,7 +161,7 @@ flowchart LR
    ```
 2. 次の2つのテンプレートをコピーし、プロジェクト概要・利用目的を埋める（AIに頼んでもよい）。
    - `docs/templates/CLAUDE.template.md` → プロジェクトルートの `CLAUDE.md`
-   - `docs/templates/project_plan_template.md` → `docs/00_project_plan.md`
+   - `docs/templates/project_plan_template.md` → `docs/00_全体計画書.md`
 3. 対象のレガシーソース一式を `legacy/` に置く（AIは参照だけで、書き換えない）。
 4. プロジェクトのルートで Claude Code を起動する。
 
@@ -188,11 +188,11 @@ flowchart LR
 - 上の「単位ごとのサイクル」を回します。人間がするのは2か所です。
   - ◆ 仕様レビュー: 仕様書の要点と画面イメージを見て、未確定事項に答え、承認する。
   - ◆ 完了判定: テストの件数・結果、テストで分かった仕様書の訂正、テストしなかった観点を確かめて、承認する。
-- 進み具合は `docs/units_inventory.md`、見つかったバグ・脆弱性は `docs/findings_register.md`（課題台帳）で追えます。
+- 進み具合は `docs/仕様単位一覧.md`、見つかったバグ・脆弱性は `docs/課題台帳.md`（課題台帳）で追えます。
 
 **5. 仕上げ（Phase 3）**: `/handover-spec`
 
-- 全単位が完了してから実行します。全件のテストを流し直し、引き継ぎドキュメント（`docs/04_handover.md`）を作ります。
+- 全単位が完了してから実行します。全件のテストを流し直し、引き継ぎドキュメント（`docs/04_引き継ぎ.md`）を作ります。
 - テストの再実行や、移行後のシステムなど別の環境に流すときは `/verify-spec` を使います。
 
 **6. 完成後の改修**

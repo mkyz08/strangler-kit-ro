@@ -19,14 +19,14 @@
 
 | 文書 | 場所 | 件数・範囲 | 未確定事項の残数 |
 |---|---|---|---|
-| 現行アーキテクチャ概要 | `docs/01_legacy_architecture_overview.md` | | |
-| 画面一覧・メニュー構成・全体の画面遷移 | `docs/screen_list.md` | 画面 件 | |
-| 帳票一覧 | `docs/report_list.md` | 帳票 件 | |
-| 共通機能仕様書 | `docs/02_common_spec.md` | | |
+| 現行アーキテクチャ概要 | `docs/01_現行アーキテクチャ概要.md` | | |
+| 画面一覧・メニュー構成・全体の画面遷移 | `docs/画面一覧.md` | 画面 件 | |
+| 帳票一覧 | `docs/帳票一覧.md` | 帳票 件 | |
+| 共通機能仕様書 | `docs/02_共通機能仕様書.md` | | |
 | 共通部品の仕様 | `docs/common/` | 件 | |
-| メッセージ一覧 | `docs/messages.md` | 件 | |
-| コード値一覧 | `docs/codes.md` | コード種別 件 | |
-| テーブル一覧（CRUD） | `docs/tables_inventory.md`、CRUD図`docs/crud/` | テーブル 件 | |
+| メッセージ一覧 | `docs/メッセージ一覧.md` | 件 | |
+| コード値一覧 | `docs/コード値一覧.md` | コード種別 件 | |
+| テーブル一覧（CRUD） | `docs/テーブル一覧.md`、CRUD図`docs/crud/` | テーブル 件 | |
 | テーブル定義書 | `docs/tables/` | 件（うち推定 件） | |
 | DBオブジェクト仕様書 | `docs/db_objects/` | 件 | |
 | 外部連携仕様書 | `docs/interfaces/` | 件 | |
@@ -40,15 +40,15 @@
 
 ## 3. 現行の実行環境とテストの実行方法
 
-- 現行の実行環境の起動・停止（`env/legacy/README.md`、`docs/03_test_foundation.md` §1）:
+- 現行の実行環境の起動・停止（`env/legacy/README.md`、`docs/03_テスト基盤設計書.md` §1）:
 - テストの準備（`cd tests && npm ci && npx playwright install chromium`、`tests/.env`の設定）:
-- 全件・単位ごとの実行（`docs/03_test_foundation.md` §7）:
+- 全件・単位ごとの実行（`docs/03_テスト基盤設計書.md` §7）:
 - 初期データ・全体の初期化の方法:
 - よくある失敗と対処（環境の問題・不安定なテストの見分け方）:
 
 ## 4. 別の環境にテストを流す方法（移行後のシステム等）
 
-- 接続先の差し替え（`tests/.env`の`TARGET_*`。`docs/03_test_foundation.md` §2）:
+- 接続先の差し替え（`tests/.env`の`TARGET_*`。`docs/03_テスト基盤設計書.md` §2）:
 - 差し替えが必要なもの: 画面操作（`tests/pages/`のPage Object）、データの作り方（`tests/lib/testdata.ts`・SQL）、
   バッチの起動（`TARGET_BATCH_CMD`）、DBドライバ:
 - **変えてはならないもの**: テスト本体（`tests/specs/`）の期待値（業務結果）。変える必要がある場合は、意図した仕様の変更として
@@ -60,14 +60,14 @@
 
 - テストしなかった観点（各`03_test_spec.md` §6の集約。未確定・セキュリティ上の欠陥・自動化できない）と手動確認の手順:
 - 残った未確定事項（各仕様書§12の集約）:
-- 現行の実行環境と本番の違い（`docs/03_test_foundation.md` §1の差し替え、テストの制約の台帳項目）:
-- 更新結果を確かめていないテーブル（`docs/tables_inventory.md`）:
+- 現行の実行環境と本番の違い（`docs/03_テスト基盤設計書.md` §1の差し替え、テストの制約の台帳項目）:
+- 更新結果を確かめていないテーブル（`docs/テーブル一覧.md`）:
 
 ## 6. 仕様書の訂正の傾向
 
 テストで見つかった仕様書の誤りの件数と、読み違いが起きやすかった箇所（今後、仕様書を読む人・追加で仕様化する人への注意）:
 
-## 7. 課題（`docs/findings_register.md`の要約）
+## 7. 課題（`docs/課題台帳.md`の要約）
 
 | 分類 | 件数 | 主な項目（ID・内容） |
 |---|---|---|

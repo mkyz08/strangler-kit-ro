@@ -3,7 +3,7 @@
 install/pgsql/functions/*.sql）向け。
 使い方: python3 -I scripts/spec/gen_tables.py <installのディレクトリ> <docsのディレクトリ> [--force] [テーブル名…]
 - 既にある定義書は上書きしない（--force で上書き）。サブエージェントが書いた部分を消さないため。
-- 機械的に書くもの: §1の論理名・種類・利用単位（docs/tables_inventory.md から）、§2の列名・型・NULL・PK・FK・既定値・DDLのコメント、
+- 機械的に書くもの: §1の論理名・種類・利用単位（docs/テーブル一覧.md から）、§2の列名・型・NULL・PK・FK・既定値・DDLのコメント、
   §3の制約・索引、§4のFKによるリレーション（参照する側・される側）、§5のPostgreSQLのトリガー。
 - 書かないもの（サブエージェント）: 論理名（列）、コード種別、値の設定元、§5の処理内容の確認、§6、FKの無い結合。"""
 import re, sys, os, glob, datetime
@@ -83,7 +83,7 @@ for p in sorted(glob.glob(os.path.join(INST, "pgsql", "functions", "*.sql"))):
 
 # テーブル一覧から論理名・種類・使用単位
 inv = {}
-ip = os.path.join(DOCS, "tables_inventory.md")
+ip = os.path.join(DOCS, "テーブル一覧.md")
 if os.path.exists(ip):
     for ln in open(ip, encoding="utf-8"):
         if ln.startswith("| `llx_"):
@@ -105,15 +105,15 @@ for t, d in sorted(tables.items()):
          f"- 定義元: `{rel(d['file'])}:{d['line']}`（MySQLの構文のDDL）、索引・制約は`*.key.sql`、トリガーは`htdocs/install/pgsql/functions/`",
          "", "現行DBのテーブルの定義と使われ方を記述する。定義の正本は現行のDDL（または現行DB）であり、本書はその読み取りと、",
          "アプリ・DB内ロジックからの使われ方を加えたもの。DDLが無く、SQL・エンティティから推定した項目は「推定」と明記する。", "",
-         "> **型の注記**: 型はDDL（MySQLの構文）のまま。PostgreSQLではドライバが実行時に変換して作る（`docs/02_common_spec.md` §14）。",
+         "> **型の注記**: 型はDDL（MySQLの構文）のまま。PostgreSQLではドライバが実行時に変換して作る（`docs/02_共通機能仕様書.md` §14）。",
          "> 実際のPostgreSQLの型は、`setup-test-env`で作る環境の`pg_dump --schema-only`と突き合わせて確かめる（§7）。", "",
          "## 1. 概要", "",
          f"- 論理名・用途（業務上何を表すか）: {lname}",
          f"- 種類（業務/マスタ/履歴・ログ/システム）: {iv[2] or '（未記入）'}",
-         f"- 主な利用単位（参照/更新。`docs/tables_inventory.md`と同じ内容）: 参照 {iv[4] or 'なし'} / 更新 {iv[5] or 'なし'}",
+         f"- 主な利用単位（参照/更新。`docs/テーブル一覧.md`と同じ内容）: 参照 {iv[4] or 'なし'} / 更新 {iv[5] or 'なし'}",
          "- 件数の目安（分かれば）: 未調査", "",
          "## 2. 列定義", "",
-         "| No | 列物理名 | 論理名 | 型（現行の型のまま。長さ・精度・単位（BYTE/CHAR）を含む） | NULL | PK | FK（参照先） | デフォルト | コード種別（`docs/codes.md`） | 値の設定元（画面の入力/計算/採番/トリガー/バッチ） | 説明 |",
+         "| No | 列物理名 | 論理名 | 型（現行の型のまま。長さ・精度・単位（BYTE/CHAR）を含む） | NULL | PK | FK（参照先） | デフォルト | コード種別（`docs/コード値一覧.md`） | 値の設定元（画面の入力/計算/採番/トリガー/バッチ） | 説明 |",
          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, (n, typ, nn, dflt, cm) in enumerate(d["cols"], 1):
         pk = "○" if n in d["pks"] else ""

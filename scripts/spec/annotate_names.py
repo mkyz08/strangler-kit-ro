@@ -4,10 +4,10 @@
 使い方: python3 -I scripts/spec/annotate_names.py <docsディレクトリ> [--dry-run] [対象ファイル...]
   対象ファイルを省略すると、単位・共通部品の仕様書、共通機能仕様書、パターンガイド、台帳、テスト基盤設計書、アーキテクチャ概要を対象にする。
 添えるもの（段落・表の行ごとに最初の出現だけ。既に添えてあるものは飛ばす）:
-  - テーブル  `llx_propal` → `llx_propal`（見積）              … docs/tables_inventory.md の論理名（バッククォートで囲んだ物理名だけ）
-  - 台帳ID    FND-SCR-052-02 → FND-SCR-052-02（件名）          … docs/findings_register.md の「件名」列
-  - メッセージ MSG-SCR-052-01 → MSG-SCR-052-01「文言」          … docs/messages.md の文言列
-  - 単位ID    SCR-057 → SCR-057（受注詳細・登録編集）           … docs/units_inventory.md（その文書自身の単位は添えない）
+  - テーブル  `llx_propal` → `llx_propal`（見積）              … docs/テーブル一覧.md の論理名（バッククォートで囲んだ物理名だけ）
+  - 台帳ID    FND-SCR-052-02 → FND-SCR-052-02（件名）          … docs/課題台帳.md の「件名」列
+  - メッセージ MSG-SCR-052-01 → MSG-SCR-052-01「文言」          … docs/メッセージ一覧.md の文言列
+  - 単位ID    SCR-057 → SCR-057（受注詳細・登録編集）           … docs/仕様単位一覧.md（その文書自身の単位は添えない）
 添えないところ: 見出し、表の見出し行・区切り行、表の先頭のセルがIDだけの行のそのID（IDを定義している行）、コードブロック、IDの範囲（`〜`）、ファイルパスの中、他のIDの一部（TC-SCR-052-01等）。
 """
 import glob
@@ -22,12 +22,12 @@ def cells(line):
 
 def load_maps(docs):
     tables, fnd, msg, units = {}, {}, {}, {}
-    for line in open(os.path.join(docs, "tables_inventory.md"), encoding="utf-8"):
+    for line in open(os.path.join(docs, "テーブル一覧.md"), encoding="utf-8"):
         m = re.match(r"\| `([A-Za-z0-9_.\[\]]+)` \| ([^|]+?) \|", line)  # テーブル一覧の1列目（物理名）・2列目（論理名）
         if m and m.group(2).strip():
             tables[m.group(1)] = m.group(2).strip()
     head = None
-    for line in open(os.path.join(docs, "findings_register.md"), encoding="utf-8"):
+    for line in open(os.path.join(docs, "課題台帳.md"), encoding="utf-8"):
         if line.startswith("| ID |"):
             head = cells(line)
         elif head and line.startswith("| FND-") and "件名" in head:
@@ -35,13 +35,13 @@ def load_maps(docs):
             t = c[head.index("件名")] if len(c) > head.index("件名") else ""
             if t:
                 fnd[c[0]] = t
-    for line in open(os.path.join(docs, "messages.md"), encoding="utf-8"):
+    for line in open(os.path.join(docs, "メッセージ一覧.md"), encoding="utf-8"):
         if line.startswith("| MSG-"):
             c = cells(line)
             t = re.sub(r"（[^）]*）", "", c[2]).replace("`", "").strip()
             if t:
                 msg[c[0]] = t if len(t) <= 40 else t[:38] + "…"
-    for line in open(os.path.join(docs, "units_inventory.md"), encoding="utf-8"):
+    for line in open(os.path.join(docs, "仕様単位一覧.md"), encoding="utf-8"):
         m = re.match(r"\| ((?:SCR|BAT|RPT|IF|CMN)-\d{3}) \| [^|]+ \| ([^|]+?) \|", line)
         if m:
             units[m.group(1)] = m.group(2).strip()
@@ -118,8 +118,8 @@ def main():
         glob.glob(os.path.join(docs, "screens", "*", "0*.md")) + glob.glob(os.path.join(docs, "batches", "*", "0*.md"))
         + glob.glob(os.path.join(docs, "reports", "*", "0*.md")) + glob.glob(os.path.join(docs, "interfaces", "*", "*.md"))
         + glob.glob(os.path.join(docs, "common", "*", "*.md")) + glob.glob(os.path.join(docs, "patterns", "*.md"))
-        + [os.path.join(docs, f) for f in ("02_common_spec.md", "findings_register.md", "03_test_foundation.md",
-                                           "01_legacy_architecture_overview.md") if os.path.exists(os.path.join(docs, f))])
+        + [os.path.join(docs, f) for f in ("02_共通機能仕様書.md", "課題台帳.md", "03_テスト基盤設計書.md",
+                                           "01_現行アーキテクチャ概要.md") if os.path.exists(os.path.join(docs, f))])
     maps = load_maps(docs)
     total = 0
     for f in files:

@@ -59,6 +59,9 @@ description: Phase 1.5として、現行システムの実行環境（テスト�
    - 方式Aの場合: `env/legacy/`にDocker Composeの定義・DBの初期化スクリプト・起動手順（`env/legacy/README.md`）を作り、
      現行システムを起動する。起動できない場合は原因（ランタイムの版、欠けている設定・ファイル）を特定してユーザーに報告する。
      現行ソースの欠落（ビルドに必要なファイルが`legacy/`に無い等）を推測で補わない。
+   - どの方式でも、`env/legacy/README.md`に**認証情報の置き場所**（DB・管理者・テスト用の利用者のパスワードを置くファイルとキーの名前。
+     値は書かない）を書く。`kickoff-spec`・`spec-db`のために環境を先に作った場合も、そのときに書く（Kartrisの検証で、環境を作った
+     本人が管理者のパスワードの置き場所を忘れ、サブエージェントへの依頼文に「不明」と書いた）。
    - `test-engineer`を「テスト基盤構築タスク」として呼び出し、`tests/`の雛形を作らせる: `package.json`
      （`test`スクリプト）、`playwright.config.ts`（`baseURL`は`TARGET_BASE_URL`から。`workers`は§7の値）、`tsconfig.json`、
      `.env.example`、`tests/lib/`の共通処理（接続先の読み込み、DBへの問い合わせ、ログイン、目印付きデータの作成と後始末、

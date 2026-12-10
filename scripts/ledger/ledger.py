@@ -20,10 +20,17 @@
                 [--by 人間（ユーザー）] [--date YYYY-MM-DD] [--note "..."]
                 完了チェックリストの行を更新する。--itemは項目の表（#）の「状態」「実施者」「完了日」「備考」、
                 --findingは指摘の表（No）の「対応状況」。完了判定承認（人間）の行は、ユーザーの承認を受けたときだけ更新する
+  approve       --file docs/screens/SCR-045_商品一覧/01_current_spec.md --gate {仕様レビュー,完了判定} --by ユーザー [--date YYYY-MM-DD]
+                [--note "未確定事項の扱い等"] [--recorder オーケストレーター]
+                人間の承認を仕様書に記録する。(1) 冒頭のメタ情報の承認欄（`- 仕様レビュー承認:`／`- 完了判定承認:`。後者が無ければ
+                仕様レビュー承認の行の次に足す）を「<日付> <承認者>が承認済み（末尾の改訂履歴を参照）」に書き換え、
+                (2) 末尾の改訂履歴の表に「承認」の行を足す。**ユーザーが承認したときだけ**実行する（`CLAUDE.md`原則5）。
+                `--file`は複数回指定でき、`01_current_spec.md`と`02_request_spec.md`をまとめて記録できる
   check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行、
                 一覧類の表で列数が見出しと違う行（表の崩れ）、
                 仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
-                IDの直後の件名が台帳と食い違うもの・「（新規候補）」等の仮の印の残りを表示する
+                IDの直後の件名が台帳と食い違うもの・「（新規候補）」等の仮の印の残り、
+                改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
 """
@@ -203,6 +210,50 @@ def checklist_set(a):
     raise SystemExit(f"{num} の行が見つかりません")
 
 
+# ---- approve ----
+GATES = {"仕様レビュー": "仕様レビュー承認", "完了判定": "完了判定承認"}
+APPROVAL_UNSET = re.compile(r"^\s*$|^\s*（人間|未実施|未承認")
+
+
+def approve(a):
+    field = GATES[a.gate]
+    date = a.date or today()
+    for fn in a.file:
+        d = Doc(fn)
+        value = f"{date} {clean(a.by)}が承認済み（末尾の改訂履歴を参照）"
+        # (1) 冒頭の承認欄（表より前の行頭の「- 承認欄名:」）
+        meta = next((i for i, l in enumerate(d.lines[:40]) if re.match(rf"^- {field}:", l)), None)
+        if meta is not None:
+            d.lines[meta] = f"- {field}: {value}"
+        elif a.gate == "完了判定":
+            base = next((i for i, l in enumerate(d.lines[:40]) if re.match(r"^- 仕様レビュー承認:", l)), None)
+            if base is None:
+                raise SystemExit(f"{fn}: 冒頭に「- 仕様レビュー承認:」の行が無く、「- {field}:」を足す位置が決まりません")
+            d.lines.insert(base + 1, f"- {field}: {value}")
+        else:
+            raise SystemExit(f"{fn}: 冒頭に「- {field}:」の行が見つかりません（テンプレートの冒頭のメタ情報を確認してください）")
+        # (2) 改訂履歴の表（見出しに「日付」「種類」「内容」。最後の表）の末尾に「承認」の行
+        hs = d.headers("| 日付 |", "種類", "内容")
+        if not hs:
+            raise SystemExit(f"{fn}: 末尾に改訂履歴の表（見出し: 日付・種類・内容…）が見つかりません")
+        h = hs[-1]
+        head = d.cells(d.lines[h])
+        c = [""] * len(head)
+        c[0] = date
+        c[1] = "承認"
+        c[head.index(next(x for x in head if x.startswith("内容")))] = clean(f"{a.gate}で{a.by}が承認" + (f"。{a.note}" if a.note else ""))
+        c[-1] = clean(a.recorder)
+        rows = d.table_rows(h)
+        line = d.build(c)
+        if line in (d.lines[i] for i in rows):
+            print(f"{fn}: 同じ承認の行が既にあります（欄だけ更新）")
+        else:
+            d.lines.insert(rows[-1] + 1 if rows else h + 2, line)
+        d.save()
+        print(f"{fn}: - {field}: {value}")
+        print("  " + line)
+
+
 # ---- check ----
 def check(a):
     d = Doc(docs_path(a, "課題台帳.md"))
@@ -257,7 +308,7 @@ def check(a):
         print("  ", b)
     # 仕様書（docs/以下の.md）に書かれた台帳IDの照合: 台帳に無いID、IDの直後の件名の食い違い、仮の印の残り
     titles = {c[0]: (c[1] if len(c) > 1 else "") for c in rows}
-    missing, mismatch, provisional = [], [], []
+    missing, mismatch, provisional, unset_appr = [], [], [], []
     skip = {"課題台帳.md", "検証記録.md"}
     for root, dirs, files in os.walk(a.docs):
         dirs[:] = [x for x in dirs if x not in ("templates", "rules", "_work")]
@@ -267,24 +318,33 @@ def check(a):
             path = os.path.join(root, fn)
             rel = os.path.relpath(path, a.docs)
             with open(path, encoding="utf-8") as f:
-                for no, line in enumerate(f, 1):
-                    if re.match(r"\|\s*\d{4}-\d{2}-\d{2}\s*\|", line):
-                        continue  # 改訂履歴の行（訂正前のIDを記録していることがある）
-                    for m in FND_RE.finditer(line):
-                        fid = m.group(0)
-                        if fid not in titles:
-                            missing.append(f"{rel}:{no} {fid}")
-                            continue
-                        after = line[m.end():m.end() + 80].lstrip(" 　（(【:：")
-                        head = re.split(r"[）)】。、|]", after, 1)[0].strip()
-                        # IDの直後に件名らしい文字列（6文字以上。助詞で始まるものは件名でない）があり、
-                        # 記号を除いて比べて台帳の件名とほとんど似ていないもの。表記の揺れは許す（目視で確認する）
-                        hn, tn = norm_title(head), norm_title(titles[fid])
-                        if len(hn) >= 6 and not FND_RE.match(head) and hn[0] not in "のをはがにでともへやか" \
-                                and difflib.SequenceMatcher(None, hn, tn[:len(hn) + 4]).ratio() < 0.4:
-                            mismatch.append(f"{rel}:{no} {fid}「{head[:30]}」≠「{titles[fid][:30]}」")
-                    if PROVISIONAL_RE.search(line):
-                        provisional.append(f"{rel}:{no} {PROVISIONAL_RE.search(line).group(0)}")
+                all_lines = f.read().splitlines()
+            has_appr = any(re.match(r"\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*承認\s*\|", l) for l in all_lines)
+            for no, line in enumerate(all_lines[:40], 1):
+                m = re.match(r"^- (仕様レビュー承認|完了判定承認):(.*)$", line)
+                if m and has_appr and m.group(1) == "仕様レビュー承認" and APPROVAL_UNSET.search(m.group(2)):
+                    unset_appr.append(f"{rel}:{no} {line[:50]}")
+            for no, line in enumerate(all_lines, 1):
+                if re.match(r"\|\s*\d{4}-\d{2}-\d{2}\s*\|", line):
+                    continue  # 改訂履歴の行（訂正前のIDを記録していることがある）
+                for m in FND_RE.finditer(line):
+                    fid = m.group(0)
+                    if fid not in titles:
+                        missing.append(f"{rel}:{no} {fid}")
+                        continue
+                    after = line[m.end():m.end() + 80].lstrip(" 　（(【:：")
+                    head = re.split(r"[）)】。、|]", after, 1)[0].strip()
+                    # IDの直後に件名らしい文字列（6文字以上。助詞で始まるものは件名でない）があり、
+                    # 記号を除いて比べて台帳の件名とほとんど似ていないもの。表記の揺れは許す（目視で確認する）
+                    hn, tn = norm_title(head), norm_title(titles[fid])
+                    if len(hn) >= 6 and not FND_RE.match(head) and hn[0] not in "のをはがにでともへやか" \
+                            and difflib.SequenceMatcher(None, hn, tn[:len(hn) + 4]).ratio() < 0.4:
+                        mismatch.append(f"{rel}:{no} {fid}「{head[:30]}」≠「{titles[fid][:30]}」")
+                if PROVISIONAL_RE.search(line):
+                    provisional.append(f"{rel}:{no} {PROVISIONAL_RE.search(line).group(0)}")
+    print("仕様書の承認欄: 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入", "なし" if not unset_appr else f"{len(unset_appr)}件")
+    for b in unset_appr:
+        print("  ", b)
     print("仕様書の台帳ID: 台帳に無いID", "なし" if not missing else f"{len(missing)}件")
     for b in missing:
         print("  ", b)
@@ -358,6 +418,13 @@ def main():
     g.add_argument("--item", type=int); g.add_argument("--finding", type=int)
     s.add_argument("--status", required=True); s.add_argument("--by"); s.add_argument("--date"); s.add_argument("--note")
     s.set_defaults(f=checklist_set)
+
+    s = sub.add_parser("approve")
+    s.add_argument("--file", required=True, action="append")
+    s.add_argument("--gate", required=True, choices=list(GATES))
+    s.add_argument("--by", required=True); s.add_argument("--date"); s.add_argument("--note", default="")
+    s.add_argument("--recorder", default="オーケストレーター")
+    s.set_defaults(f=approve)
 
     s = sub.add_parser("check")
     s.set_defaults(f=check)

@@ -52,7 +52,8 @@ tools: Read, Write, Glob, Grep, Edit, Bash, mcp__graphify__query_graph, mcp__gra
 ## 手順
 
 1. 上記観点で対象のフォルダの全ドキュメントとテストを確認する。
-2. 指摘事項があれば具体的に（ファイル名・箇所・直すべき内容・差し戻し先（`legacy-analyzer`/`test-engineer`））洗い出す。
+2. 指摘事項があれば具体的に（ファイル名・箇所・直すべき内容・差し戻し先（`legacy-analyzer`/`test-engineer`））洗い出し、
+   重さ（要修正・推奨・軽微。チェックリストのテンプレートの凡例）を付ける。
 3. `docs/templates/spec_checklist_template.md`に従い `04_checklist.md` を作成/更新し、エージェントが確認できる項目のうち
    確認できたものにチェックを入れる。**「仕様レビュー承認」「完了判定承認」は人間のみが記入できる欄であり、このエージェントが
    代わりにチェックしてはならない。**

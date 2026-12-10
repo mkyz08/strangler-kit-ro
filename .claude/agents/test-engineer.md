@@ -92,12 +92,21 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
 採取用のスクリプトは`tests/specs/`に置かない（テストではないため。一時的なスクリプトにし、使い終わったら消す）。
 採取のために作ったデータは後始末する。採取できなかった状態は、その理由を表に書く。
 
+**実機での観察**（依頼文に未確定事項の一覧があるとき）: 採取と同時に、仕様書の未確定事項のうち現行を動かせば決まるもの
+（描画されるHTMLの属性〈`type`・`maxlength`〉、ブラウザ側の入力チェックが止めるか、部分更新・ポップアップでの挙動、Enterキー、
+転送先、長さの境界を超えた値の扱い、メール・alertの文言）を観察し、項目ごとに「観察した操作・結果・根拠（DOM・DBの値）」を報告する。
+仕様書は直さず、オーケストレーターが仕様レビューの前に未確定事項を解く材料にする（Kartrisの検証で、未確定事項が18件から10件に減り、
+新しい現行のバグも見つかった）。観察用のスクリプトから基準の状態への復元等を使うときは`tests/package.json`のスクリプト
+（`npm run reset-baseline`等。テスト基盤設計書§6）を呼ぶ（TypeScriptの`tests/lib/`を観察用のスクリプトから直接読み込まない）。
+
 ## テスト基盤構築タスク（`setup-test-env`から呼ばれた場合）
 
 `docs/03_テスト基盤設計書.md`に従い、`tests/`の雛形（`package.json`・`playwright.config.ts`・`tsconfig.json`・`.env.example`）と
 `tests/lib/`の共通処理（§6の一覧）、`tests/pages/`の共通部品（ログイン画面・共通レイアウト）、疎通テスト
 （`tests/specs/smoke.spec.ts`）を作る。`playwright.config.ts`の`baseURL`は`TARGET_BASE_URL`から読み、未設定ならエラーにする。
 疎通テストを現行に対して`--repeat-each=5`で流して合格を確かめ、結果を報告する。
+型の確認は`./node_modules/.bin/tsc --noEmit`で行う（`npx tsc`は環境によって別の古い`tsc`を拾い、誤ったエラーを出すことがある）。
+`package.json`には、テスト以外から使う操作（基準の状態への復元`reset-baseline`等）もスクリプトとして用意する。
 
 ## 制約
 
@@ -122,5 +131,8 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
 - **待機コマンドで自分自身に一致する`pgrep -f`を使わない**: `until ! pgrep -f "java" …; do sleep …; done`は、このコマンド
   自体の文字列に一致して永久に終わらない。待つ必要があるときは、固定回数のループか、対象のPID・`wait`、前景で終わるコマンドを
   使う。バックグラウンドの待機を残したまま報告しない。
+- **`pkill -f`・`pgrep -f`の文字列が自分のコマンド行に含まれないようにする**: `bash -c "…; pkill -f iisexpress"`のように、
+  止めたいプロセスの名前を含むコマンドの中で`pkill -f`を使うと、自分のシェルにも一致して止まる。PIDで止めるか、
+  パターンを`[i]isexpress`のように書いて自分に一致させない。
 - `page.goto()`による完全な再読み込みでログイン状態が失われる現行システムでは、ログイン後の遷移はアプリ内のリンク・ボタンの
   クリックで行う（`storageState`で復元できる場合はこの限りでない）。

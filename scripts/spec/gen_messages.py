@@ -9,7 +9,9 @@
   # DBの初期データ（SQLのINSERT文）に文言のテーブルがある場合（例: Kartrisの tblKartrisLanguageStrings）
   python3 -I scripts/spec/gen_messages.py sql <初期データ.sql> --table tblKartrisLanguageStrings --key LS_Name --value LS_Value \
       [--group LS_ClassName] [--col LS_FrontBack] [--col LS_VirtualPath] [--where LS_LangID=1] [--include キー1,キー2] [--all] > 出力
-  （--col は任意の列を出力に足す。同じキー名が側・仮想パスで複数あるときに区別する。--include は判定から漏れたキーを足す）
+  （--col は任意の列を出力に足す。同じキー名が側・仮想パスで複数あるときに区別する。--include は判定から漏れたキーを足す。
+   同じキー名で文言が違う定義が複数ある（例: Kartrisの管理側`b`と公開側`f`の同名キー）ときは、キーの欄に「⚠同名キー（文言が違う）」の印を付け、
+   表の後ろに「同名キー（文言が違う）」の一覧を出す。仕様書でキーを引くときは、どの側・どの仮想パスの定義かを必ず確かめる）
 
   # .NETのリソースファイル（.resx。<data name><value>）
   python3 -I scripts/spec/gen_messages.py resx <ディレクトリ> [--all] > 出力
@@ -173,11 +175,24 @@ def mode_sql(args):
     extra_h = "".join(f" {c} |" for c in cols_extra)
     print(f"| メッセージID（キー） | 種類（仮） | 文言 | 埋め込み文字 | グループ |{extra_h} 表示される条件 | 使用単位 | 定義箇所 |")
     print("|" + "---|" * (8 + len(cols_extra)))
+    # 同じキーで文言が違う定義（キー単位。グループ・--col の値が違っても、同じキー名なら比べる）
+    by_key = {}
+    for r in rows: by_key.setdefault(r[1], []).append(r)
+    dup = {k: rs for k, rs in by_key.items() if len({(x[2] or "") for x in rs}) > 1}
     for g, k, v, ln, ex in sorted(rows, key=lambda r: (r[0], r[1], r[4])):
         t = "（空。NULL）" if v is None else v
         ph = " ".join(sorted(set(re.findall(r"\[[A-Za-z_]+\]|\{[0-9]+\}|%[0-9]*\$?[sd]|<[a-z_]+>", v or "")))) or ""
         exs = "".join(f" {esc(x)} |" for x in ex)
-        print(f"| `{k}` | {kind(k, v or '')} | {esc(t)} | {ph} | {esc(g)} |{exs} | | `{base}:{ln}` |")
+        mark = " ⚠同名キー（文言が違う）" if k in dup else ""
+        print(f"| `{k}`{mark} | {kind(k, v or '')} | {esc(t)} | {ph} | {esc(g)} |{exs} | | `{base}:{ln}` |")
+    if dup:
+        print(f"\n#### 同名キー（文言が違う）: {len(dup)}件\n")
+        print("同じキー名で文言が違う定義。キーだけで文言を引くと取り違える。どの定義かは" + (("・".join(cols_extra) + "と") if cols_extra else "") + "定義箇所で区別する。\n")
+        print("| キー |" + "".join(f" {c} |" for c in cols_extra) + " 文言 | 定義箇所 |")
+        print("|---|" + "---|" * len(cols_extra) + "---|---|")
+        for k in sorted(dup):
+            for g, _, v, ln, ex in sorted(dup[k], key=lambda r: r[4]):
+                print(f"| `{k}` |" + "".join(f" {esc(x)} |" for x in ex) + f" {esc('（空。NULL）' if v is None else v)} | `{base}:{ln}` |")
     print(f"\n<!-- generated rows: {len(rows)} -->")
 
 

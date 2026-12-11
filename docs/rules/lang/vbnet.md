@@ -10,7 +10,7 @@
 
 | ID | 挙動 | 仕様書への書き方 | テスト観点 |
 |---|---|---|---|
-| VB-01 | **`CInt`・`CLng`・`CShort`・`CByte`は偶数丸め（銀行丸め）**。`CInt(2.5)`=2、`CInt(3.5)`=4、`CInt(-2.5)`=-2。`Math.Round(x)`・`Decimal.Round(x, n)`も既定は偶数丸め（`MidpointRounding.ToEven`）。計算だけでなく表示用の関数（例: Kartrisの`FormatCurrencyPrice`は`Decimal.Round`）も同じで、画面の金額も偶数丸めになる | 「四捨五入」と書かない。どの関数で丸めているかを書き、端数が.5のときの結果を書く | 端数がちょうど.5の値（2.5・3.5・-2.5）での計算結果。`Option Strict Off`での暗黙の変換（`Dim i As Integer = 2.5`、Integerの引数に`Double`を渡す）も同じ偶数丸め |
+| VB-01 | **`CInt`・`CLng`・`CShort`・`CByte`は偶数丸め（銀行丸め）**。`CInt(2.5)`=2、`CInt(3.5)`=4、`CInt(-2.5)`=-2。`Math.Round(x)`・`Decimal.Round(x, n)`も既定は偶数丸め（`MidpointRounding.ToEven`）。計算だけでなく表示用の関数（例: Kartrisの`FormatCurrencyPrice`は`Decimal.Round`）も同じで、画面の金額も偶数丸めになる。**`Single`を経由した計算は、`CDec(Single)`で有効7桁に丸められてから`Decimal.Round`が働く**（例: Kartrisの税抜価格`CDec(price * (1 / 1.2))`。21.99→18.325→18.32、6.99→5.825→5.82。境界の値は`Single`の有効桁で決まるので、期待値は規則で導いてから実機と突き合わせる） | 「四捨五入」と書かない。どの関数で丸めているかを書き、端数が.5のときの結果を書く | 端数がちょうど.5の値（2.5・3.5・-2.5）での計算結果。`Option Strict Off`での暗黙の変換（`Dim i As Integer = 2.5`、Integerの引数に`Double`を渡す）も同じ偶数丸め |
 | VB-02 | **書式指定での丸めは四捨五入（0から遠い方）**。`Format(2.5, "0")`・`(2.5).ToString("0")`・`FormatNumber`は"3"。同じ値でも`CInt`（VB-01）と結果が食い違う | 画面・帳票に表示する値が、計算で丸めた値か、表示で丸めた値かを書き分ける | .5の値を計算と表示の両方に通したときの、DBの値と表示の値 |
 | VB-03 | `Int(x)`は負の無限大方向、`Fix(x)`は0方向に切り捨てる（`Int(-2.5)`=-3、`Fix(-2.5)`=-2） | 負の値が来うる計算で、どちらを使っているかを書く | 負の値の切り捨て |
 | VB-04 | **`/`は整数どうしでも`Double`を返す**。整数の割り算（0方向への切り捨て）は`\`。`Double`の誤差が出る（`0.1+0.2`等）。金額を`Double`で計算していないか | 割り算の演算子と型（`Decimal`/`Double`/`Integer`）を書く | 割り切れない割り算、`Double`の誤差が出る値 |

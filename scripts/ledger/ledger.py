@@ -403,7 +403,7 @@ def norm_title(s):
 
 TC_RE = re.compile(r"TC-[A-Z]+-\d{3}-\d{2}(?!\d)")
 FND_RE = re.compile(r"FND-[A-Z]+(?:-\d{3})?-\d{2}(?![\d-])")
-PROVISIONAL_RE = re.compile(r"（新規候補）|台帳候補（仮|仮ID ?FND-|FND-[A-Z]+-[A-Z]-\d{2}|FND-[A-Z]+(?:-\d{3})?-\?\d*")
+PROVISIONAL_RE = re.compile(r"（新規候補）|台帳候補（仮|仮ID ?FND-|FND-[A-Z]+-[A-Z]-\d{2}|FND-[A-Z]+(?:-\d{3})?-\?\d*|[・、]\?\d+(?![\d.])")
 LIST_DOCS = ["課題台帳.md", "仕様単位一覧.md", "画面一覧.md", "帳票一覧.md",
              "テーブル一覧.md", "メッセージ一覧.md", "コード値一覧.md", "用語集.md"]
 

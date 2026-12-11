@@ -11,13 +11,14 @@
 |---|---|---|---|
 | WF-01 | **1回のポストバックで、ページの処理は決まった順に動く**: `Page_Init` → `Page_Load`（`IsPostBack`で初回表示と分岐） → 変更イベント（`TextChanged`・`SelectedIndexChanged`・`CheckedChanged`。`AutoPostBack`でなくても、値が変わっていれば次のポストバックで発生する） → ボタン等のクリックイベント → `Page_PreRender` → 描画。マスターページ・ユーザーコントロールの同じ段階も絡む | リクエスト仕様書の処理内容は、この順で書く（`Page_Load`のポストバック時の処理、変更イベント、クリックイベントを分けて、それぞれ出典を付ける）。`IsPostBack`の分岐を書き落とさない。ユーザーコントロールで`AutoEventWireup="true"`と`Handles Me.Load`を併用していると、`Page_Load`が2回呼ばれる（観測できる影響があるかを書く） | 入力欄を変更してからボタンを押したときの結果（変更イベントの処理が先に効く） |
 | WF-02 | **画面の状態をViewStateに持つ**（一覧の内容、ページ番号、並び順、前回の検索条件、コントロールの値）。サーバーで再検索せずにViewStateの値で処理していることがある | 画面の状態（何をViewState・Session・隠し項目に持つか）を画面仕様書の「画面の状態の持ち方」に書く。登録の直前にDBが変わっても古い値で処理される等の挙動に注意 | 一覧を表示した後に別の利用者がデータを変えてから操作したときの結果（手動確認の候補） |
-| WF-03 | `Response.Redirect`（URLが変わる。2回目のリクエスト）と`Server.Transfer`（URLが変わらない。同じリクエストの中で別ページの処理）。`Response.Redirect(url)`は以降の処理を中断する（`endResponse`の既定は`True`） | 遷移の方法と、遷移後のURLを書く | 遷移後のURL・ブラウザの戻る・再読み込み |
+| WF-03 | `Response.Redirect`（URLが変わる。2回目のリクエスト）と`Server.Transfer`（URLが変わらない。同じリクエストの中で別ページの処理）。`Response.Redirect(url)`は以降の処理を中断する（`endResponse`の既定は`True`）。`Server.Execute`はWF-49 | 遷移の方法と、遷移後のURLを書く | 遷移後のURL・ブラウザの戻る・再読み込み |
 | WF-04 | 部分的なポストバック（`UpdatePanel`）。画面の一部だけが更新され、エラーは画面の中ではなくブラウザのダイアログ（`alert`）やスクリプトのエラーとして出ることがある | 部分更新の範囲と、エラー時の表示を書く | 部分更新の後の表示、エラーのダイアログの文言 |
 | WF-05 | **基底ページの`InitializeCulture`は`PreInit`より前に呼ばれる**。その時点ではポストバックの判定（`IsPostBack`）やコントロールの値が確定しておらず、正しく判定できない可能性がある | 言語・通貨の決定など`InitializeCulture`の処理は、初回表示とポストバックを分けずに書き、`IsPostBack`を見ている場合は未確定事項にする | 言語を切り替えた後のポストバックで言語が保たれるか |
 | WF-06 | **`Response.Status = "301 …"`・`AddHeader("Location", …)`・`Response.Redirect(url, False)`の後に`Response.End`（`CompleteRequest`）が無いと、ページの処理は最後まで続く**（WF-03の`Redirect(url)`とは違う）。転送の応答を返しつつ、後続の更新処理やログ出力が実行される | 転送の箇所に、処理が終わるか続くかを書く。続く場合は、その後に実行される処理（DB更新等）も書く | 転送された要求で、後続の処理の副作用（DB更新・ログ）が起きるか |
 | WF-07 | **`HttpModule`（`web.config`の`<modules>`。`runAllManagedModulesForAllRequests="true"`のとき）は画像・CSS・JavaScriptを含むすべての要求で動く**。URLの部分一致による書き換え・転送は、静的ファイルにも当たることがある | モジュールの判定条件（部分一致か、拡張子で除外しているか）を書く | 判定に使う文字列を含む静的ファイルのURL |
 | WF-08 | **キャッシュ**: 出力キャッシュ（`<%@ OutputCache Duration=… %>`）、アプリのキャッシュ（`HttpRuntime.Cache`・`Application`・`Shared`変数）は、DBを直接変えても期限が切れるか破棄されるまで画面に反映されない | 共通部品の仕様書にキャッシュの一覧（対象・期間・更新のきっかけ）を書く | テストでDBを直接変えたときの反映方法（再起動・更新の操作）を`setup-test-env`で決める |
 | WF-09 | **`Response.End`・`Server.Transfer`・`Response.Redirect(url)`（`endResponse`が`True`）は`ThreadAbortException`で処理を打ち切る**。これを`Try … Catch ex As Exception`で受けると、ログに例外が書かれたり、`Catch`の後の処理が動いたりする | 転送を`Try`の中で行っている箇所は、`Catch`の処理（ログ・エラー画面）が転送のたびに動くかを書く | 転送の後にエラーログが増えないか |
+| WF-49 | **`Server.Execute(path)`は、実行される側のページの出力を足した後、呼び出し元のページの処理を続ける**。ただし実行される側が`Response.End`・`Response.Redirect(url)`・`Server.Transfer`を呼ぶと、要求全体がそこで打ち切られる（WF-09）。そのため同じ「エラー画面を`Server.Execute`する」作りでも、打ち切る側（例: `404.aspx`が`Response.Clear`・404・`Response.End`）では404画面だけになり、打ち切らない側（例: `Error.aspx`）ではHTTP 200のままエラー内容の後に通常の画面の枠が続く | `Server.Execute`の箇所ごとに、実行されるページが打ち切るかを確かめ、最終の応答（ステータス・本文・枠が続くか）を書く。ソースだけから「続く」と推定しない（Kartrisの検証 SCR-002で、404は続くと推定して外れた） | 存在しないID・不正な値での最終のHTTPステータスと、エラーの内容の後に画面の枠が続くか |
 
 ## 2. 入力の検証
 
@@ -67,3 +68,5 @@
 | WF-46 | **テストの落とし穴: 戻り先のクエリ**。`?return=/Basket.aspx`のようなクエリを付けて開いた画面で、`waitForURL(/Basket\.aspx/)`は遷移の前のURLのクエリに一致して待たずに通る（見かけ上の合格になる） | 遷移先はURLの`pathname`（と`host`）で比べる。ホスト名はテストに書かず、接続先の設定から取る |
 | WF-47 | **テストの落とし穴: 末尾一致のIDの重複**。WF-41の末尾一致（`[id$="btnCancel"]`）は、ミニバスケット・ヘッダー等の別の部品の同じ名前にも一致する | 末尾一致は、ポップアップ・パネル等のコンテナーの中に絞って使う（Page Objectの中で） |
 | WF-48 | **テストの落とし穴: サーバー側の検証を確かめる**。ブラウザ側の検証を外すには、`Page_ClientValidate`の差し替えだけでは足りないことがある（ポストバックの後に再び止める）。検証コントロールの配列`Page_Validators`の各要素の`enabled`も`false`にする。CSSで非表示の文字（ヘッダーのアイコンの横の文言等）は`toBeVisible`で確かめられない | ブラウザ側の検証の外し方はPage Objectにまとめる。隠れた文字はDOMの文言・リンク先で確かめ、見た目は期待値にしない |
+| WF-50 | **テストの落とし穴: AjaxControlToolkitの`TabContainer`**。開いているタブは画面の見た目ではなく、隠し項目`…_ClientState`のJSONの`ActiveTabIndex`に入る（非表示〈`Visible=False`〉のタブは数えない）。タブの見出しのクリックはブラウザ側で切り替わるだけで、サーバーへ送らない | Page Objectで`input[id$="tabContainer_ClientState"]`の値を読む。見出しのクリックの後は`toBeVisible`/`toBeHidden`で待つ |
+| WF-51 | **テストの落とし穴: CSSの`text-transform`**。スキンのCSSで見出しを大文字にしていると、`innerText`（Playwrightの`innerText`・`toHaveText`の一部）は大文字の文字列を返す | 文言は`textContent`で取って比べる（現行の文言そのものを期待値にする。見た目は期待値にしない） |

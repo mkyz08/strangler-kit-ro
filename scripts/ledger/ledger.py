@@ -29,7 +29,7 @@
   check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行、
                 一覧類の表で列数が見出しと違う行（表の崩れ）、
                 仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
-                IDの直後の件名が台帳と食い違うもの・「（新規候補）」等の仮の印の残り、
+                IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印の残り、パターンガイドのテストケースIDがテストに無いもの、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
@@ -337,8 +337,13 @@ def check(a):
                     # IDの直後に件名らしい文字列（6文字以上。助詞で始まるものは件名でない）があり、
                     # 記号を除いて比べて台帳の件名とほとんど似ていないもの。表記の揺れは許す（目視で確認する）
                     hn, tn = norm_title(head), norm_title(titles[fid])
+                    if head.startswith(("・", "、", "〜", "~")) or (tn and tn[:8] in hn) \
+                            or re.match(r"(現行の|不自然な|テストの|\d{4}-\d{2}-\d{2})", head):
+                        # IDの列挙の続き、件名で始まり説明が続くもの、表の次の列が分類（現行のバグ・不自然な仕様等）のもの
+                        continue
                     if len(hn) >= 6 and not FND_RE.match(head) and hn[0] not in "のをはがにでともへやか" \
-                            and difflib.SequenceMatcher(None, hn, tn[:len(hn) + 4]).ratio() < 0.4:
+                            and difflib.SequenceMatcher(None, hn, tn[:len(hn) + 4]).ratio() < 0.4 \
+                            and char_overlap(hn, tn) < 0.6:
                         mismatch.append(f"{rel}:{no} {fid}「{head[:30]}」≠「{titles[fid][:30]}」")
                 if PROVISIONAL_RE.search(line):
                     provisional.append(f"{rel}:{no} {PROVISIONAL_RE.search(line).group(0)}")
@@ -354,14 +359,51 @@ def check(a):
     print("仕様書の仮の印（新規候補・仮ID）", "なし" if not provisional else f"{len(provisional)}件")
     for b in provisional:
         print("  ", b)
+    # パターンガイド（docs/patterns/）に書いたテストケースIDが、テストのタイトルに実在するか
+    pat_dir = os.path.join(a.docs, "patterns")
+    spec_dir = os.path.join(os.path.dirname(os.path.abspath(a.docs)), "tests", "specs")
+    if os.path.isdir(pat_dir) and os.path.isdir(spec_dir):
+        tc_known = set()
+        for root, _, files in os.walk(spec_dir):
+            for fn in files:
+                if fn.endswith((".ts", ".js")):
+                    with open(os.path.join(root, fn), encoding="utf-8") as f:
+                        tc_known.update(TC_RE.findall(f.read()))
+        tc_missing = []
+        for fn in sorted(os.listdir(pat_dir)):
+            if not fn.endswith(".md"):
+                continue
+            with open(os.path.join(pat_dir, fn), encoding="utf-8") as f:
+                for no, line in enumerate(f.read().splitlines(), 1):
+                    for tc in TC_RE.findall(line):
+                        if tc not in tc_known:
+                            tc_missing.append(f"patterns/{fn}:{no} {tc}")
+                    # 「TC-SCR-002-03・15」のように後ろを省略した番号も展開して確かめる
+                    for m in re.finditer(r"(TC-[A-Z]+-\d{3}-)(\d{2})((?:[・、,]\d{2})+)", line):
+                        for n in re.findall(r"\d{2}", m.group(3)):
+                            tc = m.group(1) + n
+                            if tc not in tc_known:
+                                tc_missing.append(f"patterns/{fn}:{no} {tc}")
+        print("パターンガイドのテストケースID: テストに無いもの", "なし" if not tc_missing else f"{len(tc_missing)}件")
+        for b in tc_missing:
+            print("  ", b)
+
+
+def char_overlap(head, title):
+    """短い呼び名の文字のうち、台帳の件名にも現れる文字の割合（要点の短い呼び名を食い違いとしないため）。"""
+    chars = [c for c in head if not c.isspace()]
+    if not chars:
+        return 1.0
+    return sum(1 for c in chars if c in title) / len(chars)
 
 
 def norm_title(s):
     return re.sub(r"[`「」『』〈〉<>\s:：（）()、。・?]", "", s)
 
 
+TC_RE = re.compile(r"TC-[A-Z]+-\d{3}-\d{2}(?!\d)")
 FND_RE = re.compile(r"FND-[A-Z]+(?:-\d{3})?-\d{2}(?![\d-])")
-PROVISIONAL_RE = re.compile(r"（新規候補）|台帳候補（仮|仮ID ?FND-|FND-[A-Z]+-[A-Z]-\d{2}")
+PROVISIONAL_RE = re.compile(r"（新規候補）|台帳候補（仮|仮ID ?FND-|FND-[A-Z]+-[A-Z]-\d{2}|FND-[A-Z]+(?:-\d{3})?-\?\d*")
 LIST_DOCS = ["課題台帳.md", "仕様単位一覧.md", "画面一覧.md", "帳票一覧.md",
              "テーブル一覧.md", "メッセージ一覧.md", "コード値一覧.md", "用語集.md"]
 

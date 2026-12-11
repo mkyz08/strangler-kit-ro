@@ -114,6 +114,7 @@
 `tests/package.json`のスクリプト: `test`のほか、テスト以外（画面イメージの採取・実機の観察の一時的なスクリプト、手作業）から使う操作
 （基準の状態への復元`reset-baseline`等）を用意する（観察用のスクリプトからTypeScriptの`tests/lib/`を直接読み込めないため）。
 型の確認は`./node_modules/.bin/tsc --noEmit`（`npx tsc`は別の古い`tsc`を拾うことがある）。
+観察用のスクリプトの注意: `User-Agent`ヘッダーが**無い**要求は、Nodeの`fetch`・Playwrightでは作れない（空にしても既定の値が付く）。Nodeの`http`モジュールで送る。
 
 ## 7. 実行方法
 

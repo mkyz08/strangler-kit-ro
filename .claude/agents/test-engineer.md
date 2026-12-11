@@ -31,10 +31,12 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
      報告する。
    - パターン準拠の単位では、パターンガイドの「必ず書くテスト」を含める。
 2. **テストの実装**: `CLAUDE.md` §8に従い、
-   - 画面操作は`tests/pages/<ID>_<名前>.ts`のPage Objectに書く（セレクタ・文言・遷移手順はここだけ）。
+   - 画面操作は`tests/pages/<ID>_<名前>.ts`のPage Objectに書く（セレクタ・文言・遷移手順はここだけ）。**Page Objectは取得と操作だけ**にし、
+     アサート（`expect`）はテスト本体に書く。テスト本体に`page.locator`・`page.request`等を直接書かない（必要な取得はPage Objectにメソッドを足す。
+     Kartrisの検証 SCR-002のレビューで、テスト本体のCSSのクラス名と、Page Objectの中の`expect`を直した）。
    - テスト本体は`tests/specs/screens/<ID>_<名前>.spec.ts`。`test.describe`に単位のタグ（`@<ID>`）を付け、各テストの
      タイトルの先頭にテストケースのID（`TC-<ID>-<2桁>`）を書く。現行のバグを期待値にするテストには`@legacy-bug`と台帳ID
-     （未採番なら`FND-<ID>-??`）を付ける。全体の初期化を伴うテストには`@exclusive`を付ける。
+     （未採番なら台帳候補ごとに番号を変えた仮のID`FND-<ID>-?1`・`?2`…。完了報告の台帳候補の表にも同じ番号を書く）を付ける。全体の初期化を伴うテストには`@exclusive`を付ける。
    - 登録・更新の結果は、画面の表示に加えて`tests/lib/db.ts`でDBの値を確かめる。メールは`docs/03_テスト基盤設計書.md` §5の
      方法で確かめる。
    - データは`docs/03_テスト基盤設計書.md` §3に従って作る（目印付きのデータを自分で作り、後始末する）。他の単位のテスト・

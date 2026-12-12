@@ -273,7 +273,7 @@ for m in mods:
     df = m["definition"] or ""
     m["w"] = writes(df)
     m["refs_t"] = sorted({r["name"] for r in (m.get("refs") or []) if r["name"] in tables})
-    # 擬似テーブル INSERTED・DELETED は呼び出す先ではない（C-55）
+    # 擬似テーブル INSERTED・DELETED は呼び出す先ではない
     m["refs_o"] = sorted({r["name"] for r in (m.get("refs") or []) if r["name"] not in tables and r["name"].upper() not in INS_DEL})
     m["n"] = lines(df)
     m["dyn"] = DYN(df)
@@ -282,7 +282,7 @@ for m in mods:
     ex = {x.group(1) for x in re.finditer(r"\bEXEC(?:UTE)?\s+(?:@\w+\s*=\s*)?(?:\[?dbo\]?\.)?\[?(\w+)\]?", strip_comments(df), re.I)}
     m["calls"] = sorted(((set(m["refs_o"]) | ex) & set(modbyname)) - {m["name"]})
     m["single"] = m["kind"] == "SQL_TRIGGER" and single_row_read(df)
-# 間接の書き込み: 呼ぶプロシージャが書くテーブルを1段だけたどる（C-47・C-55）
+# 間接の書き込み: 呼ぶプロシージャが書くテーブルを1段だけたどる
 for m in mods:
     wi = {}
     for c in m["calls"]:
@@ -420,7 +420,7 @@ def gen_table(t):
         L.append(f"| `{f['to']}` | 多対1（このテーブルが参照する側） | `{t}.{f['from_cols']}` = `{f['to']}.{f['to_cols']}` | FK制約あり（`{f['name']}`） |")
     for f in fk_in:
         L.append(f"| `{f['from']}` | 1対多（このテーブルが参照される側） | `{f['from']}.{f['from_cols']}` = `{t}.{f['to_cols']}` | FK制約あり（`{f['name']}`） |")
-    # FK制約の無い結合の候補（プロシージャ・ビュー等の JOIN … ON a.X = b.Y から。C-42）
+    # FK制約の無い結合の候補（プロシージャ・ビュー等の JOIN … ON a.X = b.Y から）
     nofk = 0
     for k, users in sorted(JOINS.items()):
         for a, b in (k, k[::-1]):
@@ -429,7 +429,7 @@ def gen_table(t):
             ex = "・".join(f"`{u}`" for u in users[:4]) + (f" ほか{len(users) - 4}件" if len(users) > 4 else "")
             L.append(f"| `{b[0]}` | （不明。候補） | `{t}.{a[1]}` = `{b[0]}.{b[1]}` | 候補（FK制約なし。機械的に抽出）: {ex} が結合している。業務上の関係は`legacy-analyzer`が確かめる |")
             nofk += 1
-    # 種別の列で参照先が変わる列（<接頭辞>ParentID と <接頭辞>ParentType の組み。C-49）
+    # 種別の列で参照先が変わる列（<接頭辞>ParentID と <接頭辞>ParentType の組み）
     names = {c["name"] for c in cols}
     for c in cols:
         if c["name"].endswith("ParentID") and c["name"][:-2] + "Type" in names and c["name"] not in colfk:
@@ -454,10 +454,10 @@ def gen_table(t):
     if small:
         L.append(f"| ストアドプロシージャ（{DETAIL}行以下。{len(small)}本） | " + "・".join(f"`{n}`" for n in small) +
                  " | （一覧のみ） | `docs/db_objects/ストアドプロシージャ一覧.md` |")
-    # 他のテーブルのトリガーが書き込むもの（トリガー本体の INSERT・UPDATE・DELETE。C-47）
+    # 他のテーブルのトリガーが書き込むもの（トリガー本体の INSERT・UPDATE・DELETE）
     for m in sorted((m for m in mods if m["kind"] == "SQL_TRIGGER" and t in m["w"] and m["name"] not in own_tr), key=lambda m: m["name"]):
         L.append(f"| トリガー（`{m['parent']}` の変更で動く。{opstr(m['w'][t])}） | `{m['name']}` | | `docs/db_objects/{ofile(m['name'])}` |")
-    # EXECで呼ぶ先が書き込むもの（1段だけたどる。C-47）
+    # EXECで呼ぶ先が書き込むもの（1段だけたどる）
     ind = sorted((m for m in mods if t in m["wi"] and m["kind"] in ("SQL_STORED_PROCEDURE", "SQL_TRIGGER")), key=lambda m: m["name"])
     ind_small = [m for m in ind if not detail(m)]
     for m in ind:
@@ -472,7 +472,7 @@ def gen_table(t):
     for m in sorted((m for m in mods if m["dyn"] and t in m["tokens"] and t not in m["w"] and t not in m["wi"]
                      and m["kind"] in ("SQL_STORED_PROCEDURE", "SQL_TRIGGER")), key=lambda m: m["name"]):
         L.append(f"| 動的SQL（対象は人が確かめる）。本文に `{t}` が出てくる（読むだけの可能性もある） | `{m['name']}` | | {mlink(m)} |")
-    # 現行ソースの文字列に埋め込まれたSQL（--src。行番号つき。C-47・C-51）
+    # 現行ソースの文字列に埋め込まれたSQL（--src。行番号つき）
     for rel, no, op in src_w.get(t, []):
         L.append(f"| アプリのソース（文字列に埋め込まれたSQL。{op}） | `{rel}:{no}` | | |")
     L += ["", "- 書き込むプログラムの判定はSQL文の正規表現による推定（C=INSERT、U=UPDATE・MERGE、D=DELETE・TRUNCATE）。動的SQLの中は判定できない。"
@@ -599,7 +599,7 @@ if RENAME:
             for a, b in moves: s = s.replace(a, b)
             if s != o: open(q, "w", encoding="utf-8").write(s)
     print(f"改名 {len(moves)}件")
-    # 後始末の点検（C-52）: docs/以下の *.md に旧名（ディレクトリ付きでない参照・リンクの書き方違いを含む）が残っていないか
+    # 後始末の点検: docs/以下の *.md に旧名（ディレクトリ付きでない参照・リンクの書き方違いを含む）が残っていないか
     olds = [(a.split("/", 1)[1], b.split("/", 1)[1]) for a, b in moves]
     left = []
     if olds:

@@ -16,7 +16,7 @@
                 仕様単位一覧（`仕様単位一覧.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
   table-use     --table llx_product --unit "SCR-045(UD)" [--column 参照|更新|テスト|備考]
                 テーブル一覧（`テーブル一覧.md`）の行の列の末尾に「・」区切りで追記する（既定は使用単位（参照））
-  checklist-set --file docs/screens/SCR-045_商品一覧/04_checklist.md (--item 10 | --finding 3) --status "済（…）"
+  checklist-set --file docs/screens/SCR-045_商品一覧/04_checklist.md (--item 10 | --item 9.5 | --finding 3) --status "済（…）"
                 [--by 人間（ユーザー）] [--date YYYY-MM-DD] [--note "..."]
                 完了チェックリストの行を更新する。--itemは項目の表（#）の「状態」「実施者」「完了日」「備考」、
                 --findingは指摘の表（No）の「対応状況」。完了判定承認（人間）の行は、ユーザーの承認を受けたときだけ更新する
@@ -457,7 +457,7 @@ def main():
     s = sub.add_parser("checklist-set")
     s.add_argument("--file", required=True)
     g = s.add_mutually_exclusive_group(required=True)
-    g.add_argument("--item", type=int); g.add_argument("--finding", type=int)
+    g.add_argument("--item", type=str); g.add_argument("--finding", type=int)
     s.add_argument("--status", required=True); s.add_argument("--by"); s.add_argument("--date"); s.add_argument("--note")
     s.set_defaults(f=checklist_set)
 

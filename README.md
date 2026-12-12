@@ -65,8 +65,8 @@
 │   │   ├── pattern_guide_template.md       パターンガイド
 │   │   ├── glossary_template.md            用語集（業務用語・画面の表示・内部の名前）
 │   │   ├── handover_template.md            引き継ぎドキュメント
-│   │   ├── speckit_constitution_template.md 改修用の Spec Kit constitution の案
-│   │   └── speckit_change_section_template.md 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
+│   │   ├── speckit_constitution_template.md 改修につなげる場合のみ: Spec Kit constitution の案
+│   │   └── speckit_change_section_template.md 改修につなげる場合のみ: 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
 │       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md）
@@ -77,7 +77,7 @@
 │       ├── approval_gates.md 承認ゲートのまとめ方
 │       ├── crud_matrix.md  CRUD図
 │       ├── writing_style.md 人間が読める書き方（名前に意味を添える・要点・用語集）
-│       ├── modification_with_speckit.md 完成後の改修の進め方（GitHub Spec Kit）
+│       ├── modification_with_speckit.md 改修につなげる場合のみ: 完成後の改修の進め方（GitHub Spec Kit）
 │       ├── test_execution.md テストの実行範囲（全件は節目の1回）と安定確認（連続実行は不安定になりやすいテストだけ）
 │       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
@@ -127,7 +127,7 @@ flowchart TD
     E --> G2{{◆ テスト基盤レビュー}}
     G2 --> F["単位ごとのサイクル（Phase 2）<br/>/spec-screen・/spec-batch・/spec-report"]
     F -->|全単位が完了| H["/handover-spec<br/>全件の再実行・引き継ぎ"]
-    H --> I[完成後の改修<br/>GitHub Spec Kit で仕様書とテストを更新]
+    H -.->|改修につなげる場合のみ| I[完成後の改修<br/>GitHub Spec Kit で仕様書とテストを更新]
 ```
 
 ### 単位ごとのサイクル（Phase 2）
@@ -195,10 +195,12 @@ flowchart LR
 - 全単位が完了してから実行します。全件のテストを流し直し、引き継ぎドキュメント（`docs/04_引き継ぎ.md`）を作ります。
 - テストの再実行や、移行後のシステムなど別の環境に流すときは `/verify-spec` を使います。
 
-**6. 完成後の改修**
+**6. 完成後の改修（改修につなげる場合のみ）**
 
-- 現行システムの改修は GitHub Spec Kit で行い、改修のたびに現行仕様書とテストを更新します
-  （`docs/rules/modification_with_speckit.md`。constitution の案は `handover-spec` が `docs/speckit_constitution.md` に作ります）。
+- 本キットの対象は、現行仕様書とテストの完成までです。ここで終わる案件もあります。
+- 完成後に現行システムの改修へつなげる場合は、GitHub Spec Kit で行い、改修のたびに現行仕様書とテストを更新します
+  （`docs/rules/modification_with_speckit.md`。Spec Kit 以外の進め方は本キットでは扱いません）。
+  constitution の案は、`handover-spec` で「改修につなげる」と答えたときだけ `docs/speckit_constitution.md` に作ります。
 
 ### 進めるときのこつ
 

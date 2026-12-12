@@ -15,8 +15,9 @@
      （strangler-kit）の設計書の章立て（画面・API・DB・バッチ・帳票・外部連携・共通基盤）を、現行の記述に向け直して使う。
   2. **現行に対して実行できるテスト**: 現行システムを実際に動かして全件パスすることを確認した特性テスト
      （characterization test）。`tests/`に置き、テスト仕様書（`03_test_spec.md`）で仕様書の項目と対応付ける。
-- 作った仕様書とテストは、完成後の**現行システムの改修**で正本として使い続ける。改修はGitHub Spec Kitで行い、改修のたびに
-  仕様書とテストを更新する（`docs/rules/modification_with_speckit.md`。本キットのSKILLの対象は仕様書・テストの完成まで）。
+- 本キットの対象は仕様書とテストの完成まで。ここで終わる案件もある。
+- 完成後に**現行システムの改修**へつなげる場合は、作った仕様書とテストを正本として使い続け、改修はGitHub Spec Kitで行い、
+  改修のたびに仕様書とテストを更新する（`docs/rules/modification_with_speckit.md`。つなげるかは`handover-spec`でユーザーが決める。Spec Kit以外の進め方は扱わない）。
 - 作ったテストは、将来の移行・改修で「業務結果が変わっていないこと」を確かめる受け入れテストの土台になる。
   そのため、テストは現行の画面構造に依存する部分（操作）と、業務結果の期待値（仕様）を分けて書く（§8）。
 - **規模モード: <標準 / 大規模>**（`kickoff-spec`で現行の規模を計測し、ユーザーが決定する。
@@ -88,7 +89,7 @@
 │   └── rules/                   ← ルール集（本ツールの一部）。db/: 現行DB固有の挙動、lang/: 現行の言語・フレームワーク固有の挙動、file_output.md: ファイル入出力、
 │                                   inventory/: 技術別の棚卸しガイド、scale_mode.md: 規模モード、
 │                                   approval_gates.md: 承認ゲートのまとめ方、crud_matrix.md: CRUD図、writing_style.md: 人間が読める書き方、test_execution.md: テストの実行範囲と安定確認、japanese_text.md: 日本語の文字と日本の業務、source_graph.md: 現行ソースのグラフ、
-│                                   modification_with_speckit.md: 完成後の改修の進め方（Spec Kit）
+│                                   modification_with_speckit.md: 改修につなげる場合のみ。完成後の改修の進め方（Spec Kit）
 ├── legacy/                      ← 現行レガシーシステムのソース一式（参照専用）
 ├── env/
 │   └── legacy/                  ← 現行システムの実行環境（Docker Compose等。setup-test-envが作成）

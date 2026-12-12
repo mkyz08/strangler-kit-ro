@@ -81,9 +81,9 @@
 - 現行ソースが変わった場合（`legacy/`の差し替え）: 影響する単位の探し方、`verify-spec`での再実行、仕様書の更新:
 - 単位を追加で仕様化する場合: `spec-screen`等の流れ、パターンガイド:
 
-## 9. 改修の進め方
+## 9. 改修の進め方（改修につなげる場合のみ）
 
-改修はGitHub Spec Kitで行う前提とする（`docs/rules/modification_with_speckit.md`）。現行仕様書を正本とし、改修のたびに
+改修につなげない案件は「改修にはつなげない」と書いて、この節を終える。つなげる場合、改修はGitHub Spec Kitで行う前提とする（`docs/rules/modification_with_speckit.md`）。現行仕様書を正本とし、改修のたびに
 仕様書とテストを更新する。
 
 - constitutionの案（`docs/speckit_constitution.md`）と、`.specify/memory/constitution.md`への反映の手順:

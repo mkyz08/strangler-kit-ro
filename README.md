@@ -88,7 +88,7 @@
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / check_schema / add_findings / annotate_names / check_change（改修の差分を正本に適用・照合））
+│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / check_schema / add_findings / annotate_names / check_change（改修の差分を正本に適用・照合））
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）

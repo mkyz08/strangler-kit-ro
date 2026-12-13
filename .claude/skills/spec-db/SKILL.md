@@ -24,7 +24,7 @@ description: Phase 1.3として、現行DBのテーブル定義書（docs/tables
      Dolibarr型（`install/mysql/tables/`）は`python3 -I scripts/spec/gen_tables.py <installのディレクトリ> docs`。既にある定義書は
      上書きしない。SQL Serverは現行DBのカタログから作る（`sqlcmd … -y 0 -i scripts/spec/mssql_catalog.sql`の出力の見出し行を除いてJSONにし、
      `python3 -I scripts/spec/gen_tables_mssql.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム>`。`--src`を付けると、アプリのソースに埋め込まれた書き込みのSQL（行番号つき）とDBオブジェクトの呼び出し元を骨格に出す（付けなければソースは調べない）。プロシージャの名前の接頭辞で呼び出し側が分かれる命名規則があれば`--side <接頭辞>:<その側>:<それ以外の側>`を付ける。DBオブジェクト仕様書の骨格と
-     ストアドプロシージャ一覧（`docs/db_objects/ストアドプロシージャ一覧.md`）も作る）。他の技術ではDDLの形式に合わせたスクリプトを用意する（無ければ2bで全部を書かせる）。
+     ストアドプロシージャ一覧（`docs/db_objects/ストアドプロシージャ一覧.md`）も作る）。PostgreSQLも現行DBのカタログから作る（`psql "<接続文字列>" -X -At -v ON_ERROR_STOP=1 -f scripts/spec/pg_catalog.sql > catalog.json`の後、`python3 -I scripts/spec/gen_tables_pg.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム> --src-ext <ソースの拡張子>`。オプションはSQL Server版と同じ（`--side`は無い）。関数・プロシージャ一覧（`docs/db_objects/関数・プロシージャ一覧.md`。シーケンスの一覧を含む）を作る。同じ名前の関数〈オーバーロード〉は1つの文書にまとめる。DBの設定〈照合順序・タイムゾーン等〉は`docs/rules/db/postgresql.md` §0で確かめる）。他の技術ではDDLの形式に合わせたスクリプトを用意する（無ければ2bで全部を書かせる）。
      DDLが現行DB製品の構文でない場合（DolibarrはMySQLの構文でPostgreSQLに実行時変換）は、骨格の型は「DDL上の型」と明記し、
      実際の型は`setup-test-env`の後に現行DBの定義（`pg_dump --schema-only`等）と突き合わせる。
    - **2b. 読み取りの部分（`legacy-analyzer`）**: テーブルを業務のまとまり（サブシステム・主要なエンティティの周辺）ごとに分け、
@@ -46,10 +46,10 @@ description: Phase 1.3として、現行DBのテーブル定義書（docs/tables
 3. **DBオブジェクト仕様書**: ビュー・ストアドプロシージャ・関数・パッケージ・トリガー・DBジョブごとに、
    `docs/templates/db_object_template.md`の様式で`docs/db_objects/<名前>_<日本語名>.md`を作らせる（数が多い場合はまとまりごとに
    1回の呼び出しで複数作らせてよい）。プロシージャが多い場合は、範囲をユーザーに確認し、短い定型のもの（例: 50行以下）は個別の仕様書を作らず
-   ストアドプロシージャ一覧を索引にしてよい（詳細は使う単位の仕様化で補う）。ただし、業務の判定（件数の集計の条件・状態の判定等）を
+   ストアドプロシージャ一覧（PostgreSQLは関数・プロシージャ一覧）を索引にしてよい（詳細は使う単位の仕様化で補う）。ただし、業務の判定（件数の集計の条件・状態の判定等）を
    持つものは、一覧のその行に条件を1行で書かせる（例: 「返金待ち＝残高>0、滞納＝残高<0の顧客数」。改修の影響調査で、同じ判定を持つ
    別の処理を一覧から見つけられるようにするため。Kartrisの検証 C-128）。DBオブジェクトの日本語名はサブエージェントに完了報告で
-   挙げさせ、オーケストレーターが`docs/_work/db_object_names.tsv`に書いて`gen_tables_mssql.py --rename`で改名する（ファイル名の規則は`CLAUDE.md` §3。最後に出る「旧名の残り」が0件になるまで参照を直す）。
+   挙げさせ、オーケストレーターが`docs/_work/db_object_names.tsv`に書いて`gen_tables_mssql.py --rename`（PostgreSQLは`gen_tables_pg.py --rename`）で改名する（ファイル名の規則は`CLAUDE.md` §3。最後に出る「旧名の残り」が0件になるまで参照を直す）。
    日本語名は例だけでなく規則として依頼文に書く: 「<対象>の<動作>」の名詞句で体言止め（例: `顧客の登録`・`ほしい物リストの取得`。
    「ほしい物リスト取得」のように「の」を省かない）、対象の呼び方は`docs/用語集.md`に合わせる（呼び出しごとに書き方がばらつくため）。
    プロシージャを引用・仕様化したら、アプリのコード（`*.vb`・`*.cs`・`*.aspx`・`*.ascx`・スクリプト）に呼び出し元があるかも確かめさせる

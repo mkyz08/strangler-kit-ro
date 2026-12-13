@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """テーブル定義書（docs/tables/*.md の §2 列定義・§3 制約・インデックス）を、実際に作ったDB（PostgreSQL）と突き合わせる。
 
-使い方: python3 -I scripts/spec/check_schema.py <docsディレクトリ> <出力md> [psqlの接続文字列]
-  接続文字列の既定: postgresql://dolibarr:dolibarr@localhost:15432/dolibarr
-出力: 型の変換の対応表（DDLの型 → PostgreSQLの型。件数）、列の過不足、NULL可否の食い違い、定義書にあってDBに無い索引・制約。
+使い方: python3 -I scripts/spec/check_schema.py <docsディレクトリ> <出力md> [psqlの接続文字列] [--notes <読み方のmd>]
+  接続文字列を省くと環境変数 TARGET_DB_URL（psqlの接続文字列）を使う。どちらも無ければ止まる（接続先をスクリプトに書かない）。
+  --notes: プロジェクトで原因が分かった食い違いの説明（Markdownの箇条書き）を「0. 読み方」に入れる。
+出力: 型の変換の対応表（定義書の型 → PostgreSQLの型。件数）、列の過不足、NULL可否の食い違い、定義書にあってDBに無い索引・制約。
 DBへは psql（-A -F）で問い合わせるだけで、書き込まない。
+使い道: (1) DDLが現行DB製品の構文でない場合（DolibarrはMySQLの構文のDDLを実行時にPostgreSQLへ変換する）に、骨格（gen_tables.py）の型と
+実際の型を突き合わせる。(2) カタログから作った骨格（gen_tables_pg.py）と、別の環境のDB（本番と同じ版のテスト環境等）の定義の差を調べる。
+テーブル定義書のファイル名は <テーブル物理名>[_<論理名>].md（public以外のスキーマは <スキーマ>.<テーブル>）。
 """
 import collections
 import glob
@@ -42,20 +46,31 @@ def parse_doc(path):
     return cols, idx
 
 
+QN = "case when n.nspname = 'public' then c.relname else n.nspname || '.' || c.relname end"
+SCHEMAS = "n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast') and n.nspname not like 'pg_temp%' and n.nspname not like 'pg_toast_temp%'"
+
+
 def main():
-    docs, outp = sys.argv[1], sys.argv[2]
-    conn = sys.argv[3] if len(sys.argv) > 3 else "postgresql://dolibarr:dolibarr@localhost:15432/dolibarr"
+    args = sys.argv[1:]
+    notes = None
+    if "--notes" in args:
+        i = args.index("--notes"); notes = args[i + 1]; del args[i:i + 2]
+    if len(args) < 2: raise SystemExit(__doc__)
+    docs, outp = args[0], args[1]
+    conn = args[2] if len(args) > 2 else os.environ.get("TARGET_DB_URL")
+    if not conn: raise SystemExit("接続文字列を引数か環境変数 TARGET_DB_URL で指定してください（テスト用のDBに限る）")
     dbcols = collections.defaultdict(dict)
-    for t, c, typ, nullable in psql(conn, """
-        select c.relname, a.attname, format_type(a.atttypid, a.atttypmod), case when a.attnotnull then 'NO' else 'YES' end
+    for t, c, typ, nullable in psql(conn, f"""
+        select {QN}, a.attname, format_type(a.atttypid, a.atttypmod), case when a.attnotnull then 'NO' else 'YES' end
         from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped"""):
+        where {SCHEMAS} and c.relkind in ('r', 'p', 'f') and a.attnum > 0 and not a.attisdropped"""):
         dbcols[t][c] = (typ, nullable)
     dbidx = collections.defaultdict(set)
-    for t, name in psql(conn, "select tablename, indexname from pg_indexes where schemaname = 'public'"):
+    for t, name in psql(conn, f"""select {QN}, i.relname from pg_index x join pg_class c on c.oid = x.indrelid
+                                 join pg_class i on i.oid = x.indexrelid join pg_namespace n on n.oid = c.relnamespace where {SCHEMAS}"""):
         dbidx[t].add(name)
-    for t, name in psql(conn, """select c.relname, k.conname from pg_constraint k join pg_class c on c.oid = k.conrelid
-                                 join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public'"""):
+    for t, name in psql(conn, f"""select {QN}, k.conname from pg_constraint k join pg_class c on c.oid = k.conrelid
+                                 join pg_namespace n on n.oid = c.relnamespace where {SCHEMAS}"""):
         dbidx[t].add(name)
     owner = {}
     for t, names in dbidx.items():
@@ -64,9 +79,16 @@ def main():
 
     typemap = collections.Counter()
     missing_tbl, col_diff, null_diff, idx_missing = [], [], [], []
-    files = sorted(glob.glob(os.path.join(docs, "tables", "llx_*.md")))
+    files = sorted(glob.glob(os.path.join(docs, "tables", "*.md")))
+
+    def table_of(f):
+        """ファイル名から物理名を取る。<物理名>_<論理名> の論理名は、ASCIIでない文字で始まる最初の「_」以降とみなす
+        （物理名自体が _ を含むため。DBにある名前との前方一致は、DBに無い表を別の表と取り違えるので使わない）。"""
+        b = os.path.basename(f)[:-3]
+        return re.split(r"_(?=[^\x00-\x7f])", b, maxsplit=1)[0]
+
     for f in files:
-        t = os.path.basename(f)[:-3]
+        t = table_of(f)
         cols, idx = parse_doc(f)
         if t not in dbcols:
             missing_tbl.append(t)
@@ -92,18 +114,16 @@ def main():
                 idx_missing.append((t, name, kind, f"同名の索引が`{other}`にある（名前の重複で作成に失敗）" if other else "DBに無い"))
 
     L = ["# テーブル定義書とPostgreSQLの突き合わせ", "",
-         f"- 生成: `scripts/spec/check_schema.py`（`setup-test-env`で作ったテスト環境のDB。定義書{len(files)}件）",
-         "- 再生成: `python3 -I scripts/spec/check_schema.py docs docs/tables_pg_check.md`", "",
-         "## 0. 読み方（2026-12-01 時点で原因が分かっているもの）", "",
-         "- §1 DBに無いテーブル: モジュールを有効にしたときに作られる表（モジュールの`sql/`）と、テスト環境で有効にしていないモジュールの表。"
-         "中核業務（S00〜S05）で有効にしたモジュールの表が載っていたら調べる。",
-         "- §2 索引の欠落: PostgreSQLは索引名がスキーマ内で一意のため、別の表と同じ名前の索引・表と同じ名前の索引は作成に失敗する"
-         "（インストールの`step2.php`はエラーを無視して続ける）。移行SQLにだけある索引は新規インストールには無い（定義書§3に注記済み）。",
-         "- §3 列の過不足: `*_extrafields`の`<追加項目名>`は定義書の書き方（追加項目の置き場所）で、差ではない。",
-         "- §4 NULL可否: ドライバの変換による。`datetime NOT NULL`はNULL可に変わり（`htdocs/core/db/pgsql.class.php:240`）、"
-         "`tms timestamp`は`NOT NULL DEFAULT now()`に変わる（`:252`）。",
-         "- §5 型: `double`・`float`（精度なし）は`numeric`（精度なし）、`real`は単精度の`real`のまま、`tinyint`は`smallint`、`unsigned`は落ちる。", "",
-         "## 1. 定義書にあってDBに無いテーブル", ""]
+         f"- 生成: `scripts/spec/check_schema.py`（テスト環境のDB。定義書{len(files)}件）",
+         f"- 再生成: `python3 -I scripts/spec/check_schema.py {docs} {outp}{' --notes ' + notes if notes else ''}`（接続先は TARGET_DB_URL）", "",
+         "## 0. 読み方", ""]
+    if notes:
+        L += open(notes, encoding="utf-8").read().rstrip("\n").splitlines()
+    else:
+        L += ["- 食い違いの原因が分かったら、説明を箇条書きのファイルにして `--notes` で渡す（再生成で消えないように）。",
+              "- §1 DBに無いテーブル: テスト環境で作られていない表（有効にしていない機能の表等）か、定義書のファイル名が物理名で始まっていないもの。",
+              "- §2 索引の欠落: PostgreSQLは索引名がスキーマ内で一意のため、別の表と同じ名前の索引は作成に失敗する（作成のエラーを無視する導入手順に注意）。"]
+    L += ["", "## 1. 定義書にあってDBに無いテーブル", ""]
     L += [f"- `{t}`" for t in missing_tbl] or ["（なし）"]
     L += ["", "## 2. 索引・制約で、定義書にあってDBに無いもの", "", "| テーブル | 名前 | 種類 | 状況 |", "|---|---|---|---|"]
     L += [f"| `{a}` | `{b}` | {c} | {d} |" for a, b, c, d in idx_missing] or ["| （なし） | | | |"]
@@ -111,9 +131,9 @@ def main():
     L += [f"| `{a}` | `{b}` | {c} |" for a, b, c in col_diff] or ["| （なし） | | |"]
     L += ["", "## 4. NULL可否の食い違い", "", "| テーブル | 列 | 定義書 | DB |", "|---|---|---|---|"]
     L += [f"| `{a}` | `{b}` | {c} | {d} |" for a, b, c, d in null_diff] or ["| （なし） | | | |"]
-    L += ["", "## 5. 型の変換（DDLの型 → PostgreSQLで作られた型）", "",
-          "定義書の型はDDL（MySQLの構文）のまま。PostgreSQLでの実際の型はこの表で引く。", "",
-          "| DDLの型 | PostgreSQLの型 | 列数 |", "|---|---|---|"]
+    L += ["", "## 5. 型の変換（定義書の型 → PostgreSQLで作られた型）", "",
+          "定義書の型がDDL（他のDB製品の構文）のままの場合、PostgreSQLでの実際の型はこの表で引く。左右が同じ組は差が無い。", "",
+          "| 定義書の型 | PostgreSQLの型 | 列数 |", "|---|---|---|"]
     L += [f"| `{a}` | `{b}` | {n} |" for (a, b), n in sorted(typemap.items())]
     open(outp, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print(f"テーブル{len(files)}件: DBに無いテーブル{len(missing_tbl)}・索引の欠落{len(idx_missing)}・列の過不足{len(col_diff)}・NULLの食い違い{len(null_diff)}・型の組{len(typemap)}")

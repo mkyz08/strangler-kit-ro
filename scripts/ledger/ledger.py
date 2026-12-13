@@ -306,6 +306,31 @@ def check(a):
     print("一覧類の表の列数:", "問題なし" if not broken else "")
     for b in broken:
         print("  ", b)
+    # 見出しの行と区切りの行の無い表（表の外に置かれた行。改訂履歴の節の無い文書に行だけを足した等）
+    sep = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
+    orphan = []
+    for root, dirs, files in os.walk(a.docs):
+        dirs[:] = [x for x in dirs if x not in ("templates", "rules", "_work")]
+        for fn in sorted(files):
+            if not fn.endswith(".md"):
+                continue
+            path = os.path.join(root, fn)
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            fence = False
+            for no, line in enumerate(lines, 1):
+                if line.lstrip().startswith("```"):
+                    fence = not fence
+                if fence or not line.strip().startswith("|"):
+                    continue
+                if no > 1 and lines[no - 2].strip().startswith("|"):
+                    continue  # 表の途中の行
+                if no < len(lines) and sep.fullmatch(lines[no].strip()):
+                    continue  # 見出しの行
+                orphan.append(f"{os.path.relpath(path, a.docs)}:{no} {line.strip()[:60]}")
+    print("見出しの無い表（表の外の行）:", "なし" if not orphan else f"{len(orphan)}件")
+    for b in orphan:
+        print("  ", b)
     # 仕様書（docs/以下の.md）に書かれた台帳IDの照合: 台帳に無いID、IDの直後の件名の食い違い、仮の印の残り
     titles = {c[0]: (c[1] if len(c) > 1 else "") for c in rows}
     missing, mismatch, provisional, unset_appr = [], [], [], []

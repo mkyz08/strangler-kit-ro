@@ -66,7 +66,12 @@
 │   │   ├── glossary_template.md            用語集（業務用語・画面の表示・内部の名前）
 │   │   ├── handover_template.md            引き継ぎドキュメント
 │   │   ├── speckit_constitution_template.md 改修につなげる場合のみ: Spec Kit constitution の案
-│   │   └── speckit_change_section_template.md 改修につなげる場合のみ: 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
+│   │   ├── speckit_change_section_template.md 改修につなげる場合のみ: 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
+│   │   ├── speckit_claude_section_template.md 改修につなげる場合のみ: CLAUDE.md に足す「改修の工程」の節
+│   │   ├── speckit_specify_guard.md 改修につなげる場合のみ: speckit-specify の実行前ガード
+│   │   ├── speckit_implementer_agent_template.md 改修につなげる場合のみ: 実装とテストのサブエージェント implementer
+│   │   ├── speckit_business_decisions_template.md 改修につなげる場合のみ: 業務判断の記録
+│   │   └── speckit_overrides/ 改修につなげる場合のみ: Spec Kit のテンプレートの上書き（spec・plan・tasks）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
 │       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md）
@@ -83,7 +88,7 @@
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / check_schema / add_findings / annotate_names）
+│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / check_schema / add_findings / annotate_names / check_change（改修の差分を正本に適用・照合））
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）

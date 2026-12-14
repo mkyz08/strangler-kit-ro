@@ -19,6 +19,16 @@ spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き�
 - `（削除）`: 変更前の文章を消す。消した後の行が空（または箇条書きの`-`だけ）になれば、その行も消す。
 - `（追加）`: 文書の`（表の末尾: <見出し>）`で、その見出しの後の最初の表の最後の行の次に、変更後を1行足す。
 - `（変更なし）`: 影響を調べて、変えないと決めた箇所。`--search`で「未対応」に出さないために書く。
+  文章そのものを確かめたい箇所（改修後に誤読されないかを見た箇所等）に使い、それ以外は下の「調べて変えない箇所」に短く書く。
+
+「変更前 / 変更後」の表とは別に、`### 調べて変えない箇所`（`##`でもよい）の表に、検索で当たったが変えないと決めた行を
+文書と行の目印（その行に含まれる語）で書ける。`--search`はこの行を「未対応」に出さない。目印が`*`なら文書全体
+（他の単位のテーブル定義書のように、文書ごと関係が無いとき）。`--before`・`--after`は、目印が文書にまだあるかを確かめる。
+
+  | 文書 | 行の目印（その行に含まれる語。`*`は文書全体） | 変えない理由 |
+  |---|---|---|
+  | `docs/screens/SCR-023_<画面名>/01_current_spec.md` | §0 未確定事項の件数 | 件数は変わらない |
+  | `docs/tables/tblKartrisReviews_レビュー.md` | * | 別のテーブルの切り詰め |
 - 変更後に`<後で書く: …>`があれば、まだ書けない行（実機の結果・コミットID等）。`--apply`しない。`--after`では誤り。
 
 使い方（プロジェクトのルートで）:
@@ -32,7 +42,7 @@ spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き�
   python3 -I scripts/spec/check_change.py <spec.md> --search 語 [語 ...] [--scope affected]
       `docs/`の中で語を含む行のうち、表のどの行も触れていない行を「未対応」として出す。
       影響する現行仕様の洗い出しの漏れを見つける（語は台帳ID・旧い文言・変わる前の値・直すバグの言い回し等）。
-      `--scope affected`は、表の「文書」の列に挙がった文書だけを調べ、その文書の行がすべて`（行: 語）`のとき（台帳・一覧）は
+      `--scope affected`は、表（と「調べて変えない箇所」）の「文書」の列に挙がった文書だけを調べ、その文書の行がすべて`（行: 語）`のとき（台帳・一覧）は
       その語を含む行だけを調べる（一般的な語で他の単位の行が大量に出るとき。
       まず範囲を絞らずに流し、他の単位の行を見てから絞る）
   --only 1,5,12（--before・--apply・--after と一緒に）
@@ -87,6 +97,26 @@ def parse_rows(spec: Path) -> list[dict]:
     if not rows:
         sys.exit(f"{spec}: 変更前 / 変更後の表に行が無い")
     return rows
+
+
+def parse_keeps(spec: Path) -> list[dict]:
+    """「調べて変えない箇所」の表（文書・行の目印・理由）を読む。無ければ空。"""
+    text = spec.read_text(encoding="utf-8")
+    m = re.search(r"^#{2,3}\s*調べて変えない箇所\s*$", text, re.M)
+    if not m:
+        return []
+    keeps = []
+    for line in text[m.end():].splitlines():
+        if line.startswith("#"):
+            break
+        if not line.startswith("|") or re.fullmatch(r"\|[\s|:-]*", line.strip()):
+            continue
+        cells = split_cells(line)
+        pm = re.fullmatch(r"`([^`]+)`", cells[0]) if cells else None
+        if not pm or len(cells) < 2 or not cells[1]:
+            continue  # 見出しの行・空の行
+        keeps.append({"path": pm.group(1), "mark": cells[1]})
+    return keeps
 
 
 def scoped(text: str, scope: str | None) -> str:
@@ -161,6 +191,7 @@ def main() -> int:
     ap.add_argument("--root", type=Path, default=Path("."), help="プロジェクトのルート（既定: 今のディレクトリ）")
     args = ap.parse_args()
     rows = parse_rows(args.spec)
+    keeps = parse_keeps(args.spec)
     if args.only:
         if args.search:
             sys.exit("--only は --search と一緒に使えない")
@@ -181,7 +212,7 @@ def main() -> int:
             rel = f.relative_to(root).as_posix()
             if "/_work/" in rel or rel.startswith(("docs/templates/", "docs/rules/")) or rel == "docs/検証記録.md":
                 continue
-            if args.scope == "affected" and rel not in by_path:
+            if args.scope == "affected" and rel not in by_path and rel not in {k["path"] for k in keeps}:
                 continue
             # 台帳・一覧のように、その文書のすべての行が（行: 語）で指定されているときは、その語を含む行だけを見る
             row_scopes = [r["scope"] for r in by_path.get(rel, [])]
@@ -196,6 +227,8 @@ def main() -> int:
                                and (r["scope"] is None or r["scope"] in line))
                               or (r["after"] not in (DELETE, KEEP) and r["after"] in line)
                               for r in by_path.get(rel, []))
+                if not covered:
+                    covered = any(k["path"] == rel and (k["mark"] == "*" or k["mark"] in line) for k in keeps)
                 if not covered:
                     errors.append(f"未対応 {rel}:{i}: {line.strip()[:120]}")
         scope = "（表の「文書」の列の文書に限る）" if args.scope else ""
@@ -244,6 +277,15 @@ def main() -> int:
                     errors.append(f"No.{r['no']}: 変更前が正本に残っている（{nb}回）: {r['before'][:80]}")
                 if r["after"] != DELETE and na != 1:
                     errors.append(f"No.{r['no']}: 変更後が正本に{na}回（1回であること）: {r['after'][:80]}")
+        if (args.before or args.after) and not args.only:
+            for k in keeps:
+                path = root / k["path"]
+                if not path.exists():
+                    errors.append(f"調べて変えない箇所: 文書が無い: {k['path']}")
+                elif k["mark"] != "*" and k["mark"] not in path.read_text(encoding="utf-8"):
+                    errors.append(f"調べて変えない箇所: 目印が文書に無い: {k['path']}: {k['mark'][:60]}")
+            if keeps:
+                print(f"調べて変えない箇所: {len(keeps)}")
         if args.apply:
             for p, t in texts.items():
                 if (root / p).read_text(encoding="utf-8") != t:

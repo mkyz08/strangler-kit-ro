@@ -154,6 +154,8 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX テストの全件実行（`npx playwright test`）。改修の対象でないテストの失敗は意図しない影響として原因を調べる（期待値を直して合格させない）
 - [ ] TXXX spec.md の`<後で書く: …>`（全件の実行の結果等）を埋める
 - [ ] TXXX 実機で確かめる値（基準のデータでの件数・表示等）を確かめ、画像・サンプルを撮り直す（spec.md「影響する現行仕様」の撮り直し）。表と食い違えば spec.md を直し、利用者に報告して承認を受け直す
+- [ ] TXXX 改修で行がずれた正本の出典を洗い出す: `python3 -I scripts/spec/check_change.py specs/<変更>/spec.md --citations --src src/<名前>`。出たものは spec.md に訂正の行を足す（範囲の中で行が増減したものは、ソースを読んで範囲を決める）
+- [ ] TXXX research.md の判断を、単位の仕様書の「設計上の判断（改修）」に足す行が spec.md にあることを確かめる（無ければ足す）
 - [ ] TXXX 正本に適用する: `python3 -I scripts/spec/check_change.py specs/<変更>/spec.md --before` → `--apply` → `--after`（すべて「問題なし」）
 - [ ] TXXX 洗い出しの漏れが無いことを確かめる: spec.md「影響する現行仕様」の語で`--search`し、「未対応 0」
 - [ ] TXXX 改訂した正本のレビュー: `spec-reviewer` に、改訂した単位の仕様書・テスト仕様書・テストと改修後のソースの整合を確かめさせ、`04_checklist.md` に「改修 <変更ID> の確認」の節を足させる

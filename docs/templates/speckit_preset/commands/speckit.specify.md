@@ -1,5 +1,5 @@
 ---
-description: Create a specification and store it in spec.md.
+description: "Create or update the feature specification from a natural language feature description."
 strategy: prepend
 ---
 

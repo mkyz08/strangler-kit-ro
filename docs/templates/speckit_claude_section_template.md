@@ -35,7 +35,7 @@
 - **Spec Kitのコマンドは、指示がなくても代行して実施する。** 利用者が`/speckit-*`を実行しなくても、作業の種類に応じて、
   対応する手順（`specify`→`clarify`→`plan`→`tasks`→`analyze`→`implement`）を、必ずSkillツールで呼び出して実施する
   （手順を真似て手で書かない）。手順を省略して実装に進まない。
-  - 新しい改修: `specify`から順に。`specify`の実行前ガード（`docs/templates/speckit_specify_guard.md`）に当てはまれば止める。
+  - 新しい改修: `specify`から順に。`specify`の実行前ガード（プリセットで`speckit-specify`の先頭に入る。元は`docs/templates/speckit_preset/commands/speckit.specify.md`）に当てはまれば止める。
   - 既存の変更（`specs/NNN-*`）の見直し: `spec.md`を直接更新し、影響する`plan.md`・`tasks.md`を更新したうえで、
     実装の前に`analyze`を実行する。`analyze`は読み取り専用なので、指摘の修正は利用者の承認を得てから反映する。
   - `analyze`は標準では現行仕様書を読まないため、`spec.md`の「影響する現行仕様」に挙がった現行仕様書とテスト仕様書も読み、
@@ -49,6 +49,6 @@
   現行仕様書の改訂、台帳・一覧類の更新、利用者への質問は、メインのセッションが行う。`implement`の段階では、メインのセッションが
   `tasks.md`をユーザーストーリーの単位に分けて`implementer`に任せ、結果が返ったら差分を確かめ、テストを自分で流し直してから報告する。
   `implementer`が判断を求めて止めたときは、`clarify`の形で利用者に尋ね、`spec.md`と`tasks.md`を直してから再開する。
-- **Spec Kitのテンプレートは本体（`.specify/templates/*.md`）を直さず、`.specify/templates/overrides/`に置く。** SKILL
-  （`.claude/skills/speckit-*/SKILL.md`）も直さず本節で補う。例外: `speckit-specify`の実行前ガードは、Spec Kitの更新で消えるので
-  更新後に付け直す。
+- **Spec Kitの本体（`.specify/templates/*.md`・`.claude/skills/speckit-*/SKILL.md`）は直さない。** テンプレートと実行前ガードは
+  プリセット（`docs/templates/speckit_preset/`。`specify preset add --dev`で入れる）で足し、それ以外は本節で補う。
+  プリセットを直したら入れ直す。Spec Kitを更新したら`docs/templates/speckit_preset/README.md`の手順で本家のテンプレートの変更を取り込む。

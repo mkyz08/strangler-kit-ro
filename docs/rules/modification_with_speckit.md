@@ -72,30 +72,34 @@
      上書きしない方法にする（`rsync`なら`--delete`を付けず、差し替えたファイルを`--exclude`する）。
    - 改修の対象の単位（2.0で限った場合）。
    - Spec Kitの使い方（コマンドはSkillツールで代行する、`feature.json`の切り替え、業務判断の記録、`implementer`への委任、
-     テンプレートは`overrides/`に置く）。
-5. **テンプレートの上書き**: `docs/templates/speckit_overrides/`の`spec-template.md`・`plan-template.md`・`tasks-template.md`を
-   `.specify/templates/overrides/`に写す。Spec Kitは`overrides/`を本体より優先して丸ごと使う（`.specify/scripts/bash/common.sh`の
-   テンプレートの解決）。本体（`.specify/templates/*.md`）はSpec Kitの更新で上書きされるので直さない。
+     テンプレートとガードはプリセットで入れる）。
+5. **プリセット（テンプレートと`speckit-specify`の実行前ガード）**: `specify preset add --dev docs/templates/speckit_preset`で入れ、
+   `specify preset resolve spec-template`・`specify preset resolve speckit.specify`で効いていることを確かめる
+   （`docs/templates/speckit_preset/README.md`）。Spec Kitの本体（`.specify/templates/*.md`・`.claude/skills/speckit-*/SKILL.md`）は
+   更新で上書きされるので直さない。`.specify/templates/overrides/`はプリセットより優先されるので置かない。
+   - ガード: `speckit-specify`の前に足す（既存の変更の見直し、「完了」でない単位、挙動を変えない作業では新しい`specs/NNN`を作らずに止める）。
    - spec: 冒頭に「現行仕様からの変更」の章（`speckit_change_section_template.md`の影響する現行仕様・変更前/変更後・影響範囲・テストへの影響）。
    - plan: 技術的な文脈は現行アーキテクチャとの差分だけ、Constitution Checkの必須の行、改修するソースは`src/`。
      画面の契約は新しい文書（`screens.md`等）を作らず、現行の画面仕様書を改訂して使う。
    - tasks: ユーザーストーリーの中を「テストの期待値の変更・追加（改修前に失敗を確かめる）→改修→反映→その単位のテスト」の順に、
      最後に「現行仕様書・テストの更新」のフェーズ（仕様書の改訂・一覧類・課題台帳・テスト仕様書・全件実行）。
-6. **`speckit-specify`の実行前ガードと`implementer`**: `docs/templates/speckit_specify_guard.md`のガードを
-   `.claude/skills/speckit-specify/SKILL.md`に挿入する（既存の変更の見直し、「完了」でない単位、挙動を変えない作業では
-   新しい`specs/NNN`を作らずに止める）。`docs/templates/speckit_implementer_agent_template.md`を`.claude/agents/implementer.md`に写す。
+6. **`implementer`**: `docs/templates/speckit_implementer_agent_template.md`を`.claude/agents/implementer.md`に写す。
 7. **業務判断の記録と`feature.json`**: `docs/templates/speckit_business_decisions_template.md`を`.specify/memory/business-decisions.md`に
    写す。`.specify/feature.json`（作業中の変更。個人の作業状態）を`.gitignore`に足す。
-8. 導入の内容（Spec Kitの版、上書き・ガードを入れたこと）をコミットする。constitutionは利用者の承認の後に承認日を入れる。
+8. 導入の内容（Spec Kitの版、プリセットを入れたこと。`.specify/presets/`を含む）をコミットする。constitutionは利用者の承認の後に承認日を入れる。
 
-> この形（`overrides/`・実行前ガード・`implementer`・業務判断の記録・コマンドの代行）は、Spec Kitで新規開発した別の案件での
-> カスタマイズを、現行仕様書を正本とする改修に読み替えたもの。
+> この形（テンプレートの差し替え・実行前ガード・`implementer`・業務判断の記録・コマンドの代行）は、Spec Kitで新規開発した別の案件での
+> カスタマイズを、現行仕様書を正本とする改修に読み替えたもの。Spec Kitの本体を直す形（`overrides/`・SKILLへの挿入）から、
+> 更新で消えないプリセットに移した（Kartrisの検証 K-007、2026-12-15）。本家をforkする方法は、本家の更新を取り込む手間が
+> 続くので採らない。
 
 ### 2.2 Spec Kitを更新するとき
 
-- `specify integration upgrade claude --force`等で更新すると、SKILLと`.specify/templates/`の本体が上書きされる。
-  `speckit-specify`の実行前ガードを付け直す。
-- `overrides/`の3つは本体の写しに足したものなので、本体の変更点（`git diff`で見る）を`overrides/`に取り込む。
+- `specify integration upgrade claude --force`等で更新すると、SKILLと`.specify/templates/`の本体が新しい版になる。
+  実行前ガードはプリセットから自動で付き直る（付け直さない）。
+- プリセットの3つのテンプレートは本体を丸ごと差し替えたものなので、`docs/templates/speckit_preset/sync-templates.sh`で
+  本体の変更を取り込む（`base/`を祖先にした3者の突き合わせ。衝突した箇所だけ手で直す）。取り込んだらプリセットを入れ直し、
+  `specify preset resolve`で確かめる（`docs/templates/speckit_preset/README.md`）。
 
 ## 3. 改修ごとの手順
 

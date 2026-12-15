@@ -1,10 +1,6 @@
-# speckit-specify の実行前ガード（改修用）
-
-`.claude/skills/speckit-specify/SKILL.md`の「## User Input」の節（`$ARGUMENTS`のコードブロックと、その後の
-「You **MUST** consider the user input…」の行）の直後に、下の「---」より後ろをそのまま挿入する
-（`docs/rules/modification_with_speckit.md` §2.1の6）。Spec Kitの更新（`specify integration upgrade claude --force`等）で
-SKILLが上書きされると消えるので、更新後に付け直す（§2.2）。
-
+---
+description: Create a specification and store it in spec.md.
+strategy: prepend
 ---
 
 ## 実行前ガード（このプロジェクト固有。最初に必ず確認する）

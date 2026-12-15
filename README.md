@@ -68,10 +68,9 @@
 │   │   ├── speckit_constitution_template.md 改修につなげる場合のみ: Spec Kit constitution の案
 │   │   ├── speckit_change_section_template.md 改修につなげる場合のみ: 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
 │   │   ├── speckit_claude_section_template.md 改修につなげる場合のみ: CLAUDE.md に足す「改修の工程」の節
-│   │   ├── speckit_specify_guard.md 改修につなげる場合のみ: speckit-specify の実行前ガード
 │   │   ├── speckit_implementer_agent_template.md 改修につなげる場合のみ: 実装とテストのサブエージェント implementer
 │   │   ├── speckit_business_decisions_template.md 改修につなげる場合のみ: 業務判断の記録
-│   │   └── speckit_overrides/ 改修につなげる場合のみ: Spec Kit のテンプレートの上書き（spec・plan・tasks）
+│   │   └── speckit_preset/ 改修につなげる場合のみ: Spec Kit のプリセット（spec・plan・tasks のテンプレートと speckit-specify の実行前ガード。更新で消えない）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
 │       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md）

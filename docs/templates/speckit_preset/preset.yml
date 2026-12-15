@@ -1,0 +1,39 @@
+schema_version: "1.0"
+
+preset:
+  id: "strangler-kit-ro"
+  name: "strangler-kit-ro 改修用"
+  version: "0.1.0"
+  description: "現行システムの改修用: specifyの実行前ガードと、spec・plan・tasksのテンプレート"
+  author: "strangler-kit-ro"
+  repository: "(strangler-kit-ro の docs/templates/speckit_preset)"
+  license: "MIT"
+
+requires:
+  speckit_version: ">=1.5.0"
+
+provides:
+  templates:
+    - type: "command"
+      name: "speckit.specify"
+      file: "commands/speckit.specify.md"
+      description: "specifyの前に、改修の対象かを確かめるガードを足す"
+      strategy: "prepend"
+    - type: "template"
+      name: "spec-template"
+      file: "templates/spec-template.md"
+      description: "現行仕様からの変更（変更前 / 変更後）の節を持つspec"
+      replaces: "spec-template"
+    - type: "template"
+      name: "plan-template"
+      file: "templates/plan-template.md"
+      description: "現行アーキテクチャ・正本の改訂を確かめるplan"
+      replaces: "plan-template"
+    - type: "template"
+      name: "tasks-template"
+      file: "templates/tasks-template.md"
+      description: "正本への反映と取り込みのフェーズを持つtasks"
+      replaces: "tasks-template"
+
+tags:
+  - "strangler-kit-ro"

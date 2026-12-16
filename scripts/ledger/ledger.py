@@ -28,7 +28,7 @@
                 (2) 末尾の改訂履歴の表に「承認」の行を足す。**ユーザーが承認したときだけ**実行する（`CLAUDE.md`原則5）。
                 `--file`は複数回指定でき、`01_current_spec.md`と`02_request_spec.md`をまとめて記録できる
   check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行、
-                一覧類の表で列数が見出しと違う行（表の崩れ）、
+                一覧類の表で列数が見出しと違う行（表の崩れ）、表のセルの`\|`が`\ |`に崩れた行（docs/以下の.md）、
                 仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
                 IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印の残り、パターンガイドのテストケースIDがテストに無いもの、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
@@ -326,6 +326,28 @@ def check(a):
                 broken.append(f"{name}:{no}（見出し{n}列・この行{k}列）")
     print("一覧類の表の列数:", "問題なし" if not broken else "")
     for b in broken:
+        print("  ", b)
+    # 表のセルの中のエスケープした縦棒（`\|`）が`\ | `に崩れた行（セルの中の`\|`で区切って書き戻すと、
+    # `\|`が列の区切りになり、セルの文章が別の列にずれる・上書きされる。Kartrisの改修 K-008-5 で見つかった）
+    escaped = []
+    for root, dirs, files in os.walk(a.docs):
+        dirs[:] = sorted(x for x in dirs if x not in ("templates", "rules", "_work"))
+        for fn in sorted(files):
+            if not fn.endswith(".md"):
+                continue
+            path = os.path.join(root, fn)
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            fence = False
+            for no, line in enumerate(lines, 1):
+                if line.lstrip().startswith(("```", "~~~")):
+                    fence = not fence
+                if fence or not line.strip().startswith("|"):
+                    continue
+                if re.search(r"\\ +\|", line):
+                    escaped.append(f"{os.path.relpath(path, a.docs)}:{no}")
+    print("表のセルの崩れた縦棒（`\\ |`。`\\|`の崩れ）:", "なし" if not escaped else "")
+    for b in escaped:
         print("  ", b)
     # 見出しの行と区切りの行の無い表（表の外に置かれた行。改訂履歴の節の無い文書に行だけを足した等）
     sep = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")

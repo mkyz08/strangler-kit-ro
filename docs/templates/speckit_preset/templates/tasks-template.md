@@ -151,6 +151,7 @@ Examples of foundational tasks (adjust based on your project):
 
 **Purpose**: 改修の完了 = 正本の更新まで（constitution・`docs/rules/modification_with_speckit.md` §3 の7〜9）。正本は spec.md の「変更前 / 変更後」の表のとおりに書き換え、その場で作文しない。この Phase はメインのセッションが行う（`implementer`には任せない）
 
+- [ ] TXXX 改修したコードが読むクエリ・入力ごとに、正本の画面仕様書§9（隠れた仕様）とリクエスト仕様書§3（不正値・最終応答の一覧）の行を引き、実機で1回ずつ確かめる（テストの無い組み合わせの退行を見つける。結果を tasks.md の該当タスクに書く。`docs/rules/modification_with_speckit.md` §3.1「実装の確認の範囲」）
 - [ ] TXXX テストの全件実行（`npx playwright test`）。改修の対象でないテストの失敗は意図しない影響として原因を調べる（期待値を直して合格させない）
 - [ ] TXXX spec.md の`<後で書く: …>`（全件の実行の結果等）を埋める
 - [ ] TXXX 実機で確かめる値（基準のデータでの件数・表示等）を確かめ、画像・サンプルを撮り直す（spec.md「影響する現行仕様」の撮り直し）。表と食い違えば spec.md を直し、利用者に報告して承認を受け直す

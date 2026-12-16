@@ -16,10 +16,11 @@
                 仕様単位一覧（`仕様単位一覧.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
   table-use     --table llx_product --unit "SCR-045(UD)" [--column 参照|更新|テスト|備考]
                 テーブル一覧（`テーブル一覧.md`）の行の列の末尾に「・」区切りで追記する（既定は使用単位（参照））
-  checklist-set --file docs/screens/SCR-045_商品一覧/04_checklist.md (--item 10 | --item 9.5 | --finding 3) --status "済（…）"
-                [--by 人間（ユーザー）] [--date YYYY-MM-DD] [--note "..."]
+  checklist-set --file docs/screens/SCR-045_商品一覧/04_checklist.md (--item 10 | --item 9.5 | --finding 3 | --finding 008-1) --status "済（…）"
+                [--section "改修 008-…"] [--by 人間（ユーザー）] [--date YYYY-MM-DD] [--note "..."]
                 完了チェックリストの行を更新する。--itemは項目の表（#）の「状態」「実施者」「完了日」「備考」、
-                --findingは指摘の表（No）の「対応状況」。完了判定承認（人間）の行は、ユーザーの承認を受けたときだけ更新する
+                --findingは指摘の表（No）の「対応状況」。番号は文字列でよい（改修のレビューの`008-1`等）。
+                同じ番号が複数の表（改修ごとに足した節の表等）にあれば止まるので、--sectionで節の見出しの語を指定する。完了判定承認（人間）の行は、ユーザーの承認を受けたときだけ更新する
   approve       --file docs/screens/SCR-045_商品一覧/01_current_spec.md --gate {仕様レビュー,完了判定} --by ユーザー [--date YYYY-MM-DD]
                 [--note "未確定事項の扱い等"] [--recorder オーケストレーター]
                 人間の承認を仕様書に記録する。(1) 冒頭のメタ情報の承認欄（`- 仕様レビュー承認:`／`- 完了判定承認:`。後者が無ければ
@@ -80,7 +81,13 @@ class Doc:
 
     @staticmethod
     def cells(line):
-        return [c.strip() for c in line.strip().strip("|").split("|")]
+        # セルの中の`\|`（エスケープした縦棒）では区切らない（区切ると列がずれ、別の列を書き換える。Kartrisの改修 K-008-5）
+        body = line.strip()
+        if body.startswith("|"):
+            body = body[1:]
+        if body.endswith("|") and not body.endswith("\\|"):
+            body = body[:-1]
+        return [c.strip() for c in re.split(r"(?<!\\)\|", body)]
 
     @staticmethod
     def build(cells):
@@ -183,31 +190,45 @@ def table_use(a):
 def checklist_set(a):
     d = Doc(a.file)
     if a.item is not None:
-        h = d.find_header("| # |", "項目", "状態")
+        hs = d.headers("| # |", "項目", "状態")
         key, num = "状態", a.item
     else:
-        h = d.find_header("| No |", "指摘内容", "対応状況")
+        hs = d.headers("| No |", "指摘内容", "対応状況")
         key, num = "対応状況", a.finding
+    if a.section:
+        # 見出し（#で始まる行）に a.section を含む節の中の表だけを見る（改修ごとのレビューの節等。Kartrisの改修 K-007-10・K-008-5）
+        sec = [i for i, l in enumerate(d.lines) if l.startswith("#") and a.section in l]
+        if not sec:
+            raise SystemExit(f"{d.path.name}: 見出しに「{a.section}」を含む節が見つかりません")
+        start = sec[0]
+        level = len(d.lines[start]) - len(d.lines[start].lstrip("#"))
+        end = next((i for i in range(start + 1, len(d.lines))
+                    if re.match(r"^(#+)\s", d.lines[i]) and len(re.match(r"^(#+)", d.lines[i]).group(1)) <= level), len(d.lines))
+        hs = [h for h in hs if start < h < end]
+    if not hs:
+        raise SystemExit(f"{d.path.name}: 表の見出し行が見つかりません（{'項目の表' if a.item is not None else '指摘の表'}）")
+    # 番号が当たる表を探す（同じ番号が複数の表にあれば --section で節を指定させる。最初の表を黙って書き換えない）
+    found = [(h, i) for h in hs for i in d.table_rows(h) if d.cells(d.lines[i])[0] == str(num)]
+    if len(found) > 1:
+        raise SystemExit(f"{num} の行が{len(found)}つの表にあります（{'・'.join(str(i + 1) + '行目' for _h, i in found)}）。--section で節の見出しの語を指定してください")
+    if not found:
+        raise SystemExit(f"{num} の行が見つかりません")
+    h, i = found[0]
     head = d.cells(d.lines[h])
     col = {x: j for j, x in enumerate(head)}
     def idx(prefix):
         return next(j for x, j in col.items() if x.startswith(prefix))
-    for i in d.table_rows(h):
-        c = d.cells(d.lines[i])
-        if c[0] != str(num):
-            continue
-        c[idx(key)] = clean(a.status)
-        if a.item is not None:
-            if a.by is not None:
-                c[idx("実施者")] = clean(a.by)
-            c[idx("完了日")] = a.date or today()
-            if a.note is not None:
-                c[idx("備考")] = clean(a.note)
-        d.lines[i] = d.build(c)
-        d.save()
-        print(d.lines[i])
-        return
-    raise SystemExit(f"{num} の行が見つかりません")
+    c = d.cells(d.lines[i])
+    c[idx(key)] = clean(a.status)
+    if a.item is not None:
+        if a.by is not None:
+            c[idx("実施者")] = clean(a.by)
+        c[idx("完了日")] = a.date or today()
+        if a.note is not None:
+            c[idx("備考")] = clean(a.note)
+    d.lines[i] = d.build(c)
+    d.save()
+    print(d.lines[i])
 
 
 # ---- approve ----
@@ -482,7 +503,8 @@ def main():
     s = sub.add_parser("checklist-set")
     s.add_argument("--file", required=True)
     g = s.add_mutually_exclusive_group(required=True)
-    g.add_argument("--item", type=str); g.add_argument("--finding", type=int)
+    g.add_argument("--item", type=str); g.add_argument("--finding", type=str)
+    s.add_argument("--section", help="見出しにこの語を含む節の中の表だけを見る（例: \"改修 008-category-product-sort\"）")
     s.add_argument("--status", required=True); s.add_argument("--by"); s.add_argument("--date"); s.add_argument("--note")
     s.set_defaults(f=checklist_set)
 

@@ -67,6 +67,10 @@ spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き�
 
 --before は、`（追加）`の行について、見出しが文書にあり、その後に表があり、足す行のセルの数が表の見出しの列の数と
 同じことも確かめる（無い・合わないときは、書式の準備として節・表を足すか、行を直す）。
+--before は、「影響する現行仕様」の表（最後の列が「変更前 / 変更後」のNo。`1・7`・`17〜30`）の No が変更表にあって文書が合うこと、
+変更表のどの行もどこかの影響の行から引かれていることも確かめる（Kartrisの改修008 K-008-1。変更表に行を足したときにずれた）。
+--search は、複数行の変更後（`（下の文章）`）の中の行と同じ行を、適用の後は表が触れた行とみなす（K-008-2）。
+--citations は、「調べて変えない箇所」の目印に書いた出典（`ProductsBLL.vb:184-201`）を、読み直して変えないと決めたものとして出さない（K-008-3）。
 
 終了コード: 問題なし 0、問題あり 1。
 """
@@ -175,6 +179,64 @@ def parse_keeps(spec: Path) -> list[dict]:
             continue  # 見出しの行・空の行
         keeps.append({"path": pm.group(1), "mark": cells[1]})
     return keeps
+
+
+def parse_affected(spec: Path) -> list[dict] | None:
+    """「影響する現行仕様」の表（文書・箇所・種類・「変更前 / 変更後」のNo）を読む。節が無ければ None。
+    No の列は`1・7`・`17〜30`・`10-15`の組み合わせ。`—`・空は「変更表の行が無い」（撮り直しだけ等）。文書の`同上`は前の行の文書。
+    文書の列に複数の文書を書いてよい（`docs/x/01_current_spec.md`・`02_request_spec.md`。名前だけのものは1つ目と同じフォルダ）。"""
+    text = spec.read_text(encoding="utf-8")
+    m = re.search(r"^#{2,3}\s*影響する現行仕様\s*$", text, re.M)
+    if not m:
+        return None
+    out, prev = [], None
+    for line in text[m.end():].splitlines():
+        if line.startswith("#"):
+            break
+        if not line.startswith("|") or re.fullmatch(r"\|[\s|:-]*", line.strip()):
+            continue
+        cells = split_cells(line)
+        if len(cells) < 4 or cells[0] == "文書":
+            continue
+        # 文書の列に`a/01.md`・`02.md`のように複数の文書を書いたとき、2つ目からの名前だけのものは1つ目と同じフォルダ
+        names = re.findall(r"`([^`]+\.md)`", cells[0])
+        if names:
+            base = names[0].rsplit("/", 1)[0] + "/" if "/" in names[0] else ""
+            paths = {names[0]} | {n if "/" in n else base + n for n in names[1:]}
+        elif cells[0] in ("同上", "〃") and prev:
+            paths = prev
+        else:
+            continue
+        prev = paths
+        nos: set[str] = set()
+        for part in re.split(r"[・、,，\s]+", cells[-1]):
+            rm = re.fullmatch(r"(\d+)\s*[-〜~]\s*(\d+)", part)
+            if rm:
+                nos |= {str(n) for n in range(int(rm.group(1)), int(rm.group(2)) + 1)}
+            elif part.isdigit():
+                nos.add(part)
+        out.append({"paths": paths, "where": cells[1], "nos": nos})
+    return out
+
+
+def check_affected(affected: list[dict], rows: list[dict]) -> list[str]:
+    """影響の表の No が変更表にあり文書が合うこと、変更表のどの行もどこかの影響の行から引かれていること（Kartrisの改修 K-008-1）。"""
+    errors = []
+    by_no = {r["no"]: r for r in rows}
+    cited: set[str] = set()
+    for a in affected:
+        for n in sorted(a["nos"], key=int):
+            cited.add(n)
+            r = by_no.get(n)
+            label = "・".join(sorted(a["paths"]))
+            if r is None:
+                errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の No.{n} が変更表に無い")
+            elif r["path"] not in a["paths"]:
+                errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の No.{n} は変更表では別の文書（{r['path']}）")
+    missing = [r["no"] for r in rows if r["no"] not in cited]
+    if missing:
+        errors.append(f"影響する現行仕様: どの行からも引かれていない変更表の行: No.{'・'.join(missing)}（変更表に行を足したら影響の表の No の列にも足す）")
+    return errors
 
 
 def scoped(text: str, scope: str | None) -> str:
@@ -348,7 +410,7 @@ def map_line(n: int, hunks: list[tuple[int, int, int, int]]) -> int | None:
     return n + delta
 
 
-def check_citations(root: Path, src: str, base: str, rows: list[dict]) -> tuple[list[str], int]:
+def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: list[dict] | None = None) -> tuple[list[str], int]:
     hunks = diff_hunks(root, src, base)
     if not hunks:
         return [], 0
@@ -387,6 +449,8 @@ def check_citations(root: Path, src: str, base: str, rows: list[dict]) -> tuple[
                 hits += 1
                 if any(cite in a for a in afters):
                     continue  # 変更表で書いた（改修後の行番号の）出典
+                if any(k["path"] == rel and k["mark"] != "*" and cite in k["mark"] for k in (keeps or [])):
+                    continue  # 「調べて変えない箇所」に出典を書いた（読み直して変えないと決めた。K-008-3）
                 cands = [p for p in by_name[m.group(2)] if ("/" + p).endswith("/" + pre + m.group(2))]
                 if len(cands) != 1:
                     errors.append(f"出典 {rel}:{i}: {cite} は、改修した同じ名前のファイル（{'・'.join(by_name[m.group(2)])}）のどれか決まらない")
@@ -443,7 +507,7 @@ def main() -> int:
         if not base:
             base = subprocess.run(["git", "-C", str(root), "merge-base", "master", "HEAD"], check=True,
                                   capture_output=True, text=True).stdout.strip()
-        errors, hits = check_citations(root, args.src, base, all_rows)
+        errors, hits = check_citations(root, args.src, base, all_rows, keeps)
         print(f"改修したファイルの出典: {hits}、ずれた・変わった行を指すもの: {len(errors)}（比べた版: {base[:12]}）")
     elif args.search:
         by_path: dict[str, list[dict]] = {}
@@ -468,6 +532,9 @@ def main() -> int:
                 covered = any((r["before"] != ADD and r["before"] in line
                                and (r["scope"] is None or r["scope"] in line))
                               or (r["after"] not in (DELETE, KEEP) and r["after"] in line)
+                              # 複数行の変更後（`（下の文章）`）で足した行は、適用の後はこの変更の行（K-008-2）
+                              or ("\n" in r["after"] and line.strip() != ""
+                                  and line.strip() in {x.strip() for x in r["after"].split("\n")})
                               for r in by_path.get(rel, []))
                 if not covered:
                     covered = any(k["path"] == rel and (k["mark"] == "*" or k["mark"] in line) for k in keeps)
@@ -525,6 +592,10 @@ def main() -> int:
                     print(f"No.{r['no']}: 変更後は No.{superseded[r['no']]} で上書き")
                 elif r["after"] != DELETE and na != 1:
                     errors.append(f"No.{r['no']}: 変更後が正本に{na}回（1回であること）: {r['after'][:80]}")
+        if args.before and not args.only:
+            affected = parse_affected(args.spec)
+            if affected is not None:
+                errors += check_affected(affected, all_rows)
         if (args.before or args.after) and not args.only:
             for k in keeps:
                 path = root / k["path"]

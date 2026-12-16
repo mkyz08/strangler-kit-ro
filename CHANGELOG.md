@@ -1,0 +1,35 @@
+# 変更履歴
+
+現新橋 RO（strangler-kit-ro）の版ごとの変更を記録します。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に倣い、
+版は [セマンティック バージョニング](https://semver.org/lang/ja/) で付けます（上げ方は README の「版とリリース」）。
+
+キットの改善を取り込むときは、同じコミットで「未リリース」の節に1行足します。リリースのときに節を版の番号と日付に改めます。
+
+## [未リリース]
+
+## [1.0.0] - 2026-12-16
+
+最初の版です。それまでの変更（2026-07 からの開発と、PetClinic・Kanboard・SmartStoreNET・Dolibarr・Kartris での検証の知見の反映）は
+`git log` で追えます。
+
+### この版の内容
+
+- **工程（SKILL）**: `kickoff-spec`（棚卸し・規模モード）、`spec-common`（共通機能仕様書・メッセージ一覧・コード値一覧・用語集）、
+  `spec-db`（テーブル定義書・DBオブジェクト仕様書）、`setup-test-env`（現行の実行環境・テスト基盤）、`spec-screen`・`spec-batch`・
+  `spec-report`（単位ごとの仕様書とテスト）、`verify-spec`（テストの再実行）、`handover-spec`（引き継ぎ）。
+- **サブエージェント**: `legacy-analyzer`（仕様書）、`test-engineer`（テスト）、`spec-reviewer`（レビュー）。
+- **テンプレート**: 全体計画書・テスト基盤設計書・画面一覧・帳票一覧・共通機能仕様書・メッセージ一覧・コード値一覧・用語集・
+  テーブル定義書・DBオブジェクト仕様書・外部連携仕様書・画面仕様書・リクエスト仕様書・バッチ仕様書・帳票仕様書・共通部品の仕様書・
+  テスト仕様書・完了チェックリスト・仕様単位一覧・テーブル一覧・課題台帳・パターンガイド・引き継ぎ。
+- **ルール集**: 現行DB固有の挙動（Oracle・SQL Server・PostgreSQL）、言語・フレームワーク固有の挙動（VB.NET・ASP.NET WebForms。叩き台）、
+  ファイル入出力、日本語の文字と日本の業務、技術別の棚卸し（.NET Framework・PHP〈Dolibarr型〉）、規模モード、承認ゲート、CRUD図、
+  人間が読める書き方、テストの実行範囲、現行ソースのグラフ（graphify。試行中）。
+- **スクリプト**: 前提ツールの確認、棚卸し（.NET・PHP〈Dolibarr型〉）、CRUD図・メッセージ一覧・テーブル定義書の骨格の生成
+  （SQL Server・PostgreSQL・MySQLのDDL）、名前に意味を添える、台帳・一覧類の定型の更新と点検（`ledger.py`）。
+- **完成後の改修（GitHub Spec Kit。改修につなげる場合のみ）**: 手順書（`modification_with_speckit.md`）、constitution の案・
+  `spec.md` に足す章（変更前 / 変更後・影響範囲・テストへの影響）・`implementer`・業務判断の記録・CLAUDE.md の節のテンプレート、
+  Spec Kit のプリセット（spec・plan・tasks のテンプレートと実行前ガード）、正本を「変更前 / 変更後」の表のとおりに書き換えて
+  照合する `check_change.py`。Kartris での改修8件で試行済み。
+
+[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/mkyz08/strangler-kit-ro/releases/tag/v1.0.0

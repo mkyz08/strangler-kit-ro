@@ -39,6 +39,8 @@
 ```
 .
 ├── README.md
+├── VERSION                 ← キットの版
+├── CHANGELOG.md            ← 変更履歴（版ごとの変更）
 ├── docs/
 │   ├── templates/          ← テンプレート一式（本ツールの中核）
 │   │   ├── CLAUDE.template.md              新しいプロジェクトの CLAUDE.md の雛形
@@ -163,6 +165,7 @@ flowchart LR
    cp -r strangler-kit-ro/{.claude,scripts} my-project/
    mkdir -p my-project/docs && cp -r strangler-kit-ro/docs/{templates,rules} my-project/docs/
    ```
+   写した版（`VERSION`）は、次の `CLAUDE.md` の「導入したキットの版」に書く。
 2. 次の2つのテンプレートをコピーし、プロジェクト概要・利用目的を埋める（AIに頼んでもよい）。
    - `docs/templates/CLAUDE.template.md` → プロジェクトルートの `CLAUDE.md`
    - `docs/templates/project_plan_template.md` → `docs/00_全体計画書.md`
@@ -247,6 +250,21 @@ tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
   方針は「〜の場合は」という条件付きの一般のルールにします。
 - **READMEも直す**: ファイル・節・スクリプトの機能を足したら、このREADMEの構成の図と手順も同じコミットで直します
   （直さないと、READMEだけが古いまま残ります）。
+- **変更履歴に足す**: 同じコミットで `CHANGELOG.md` の「未リリース」の節に1行足します（追加・変更・修正・削除のどれかに分けて）。
+
+## 版とリリース
+
+キットの版は `VERSION` に書き、リリースのときに Git のタグ（`v1.0.0` の形）と GitHub Release を作ります。変更は `CHANGELOG.md` に記録します。
+案件に導入するときは、写した版を案件の `CLAUDE.md` の「導入したキットの版」に書いてください（後でキットの改善を取り込むとき、差分を追えるように）。
+
+| 版 | 上げるとき |
+|---|---|
+| MAJOR | 案件の成果物の形が変わり、既にある案件で作り直し・移し替えが要る（テンプレートの章立て・ファイル名・テストの規約の変更等） |
+| MINOR | 既にある案件がそのまま使える追加（ルール・スクリプトの機能・SKILLの手順・対応する技術） |
+| PATCH | 誤記・スクリプトのバグの修正 |
+
+リリースの手順: `CHANGELOG.md` の「未リリース」を版の番号と日付に改め、`VERSION` を書き換えてコミットし、タグを付けて push し、
+その版の節を本文にして GitHub Release を作ります。
 
 ## 想定対象システム
 

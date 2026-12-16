@@ -72,7 +72,7 @@
 │   │   ├── speckit_business_decisions_template.md 改修につなげる場合のみ: 業務判断の記録
 │   │   └── speckit_preset/ 改修につなげる場合のみ: Spec Kit のプリセット（spec・plan・tasks のテンプレートと speckit-specify の実行前ガード。更新で消えない）
 │   └── rules/              ← ルール集
-│       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md）
+│       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md / postgresql.md）
 │       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md）
 │       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF・メール。日本語の文字コード・フォント）
 │       ├── japanese_text.md 日本語の文字と日本の業務（テストに入れる日本語のデータ、消費税の端数・インボイス・和暦・締め日）
@@ -205,6 +205,12 @@ flowchart LR
 - 完成後に現行システムの改修へつなげる場合は、GitHub Spec Kit で行い、改修のたびに現行仕様書とテストを更新します
   （`docs/rules/modification_with_speckit.md`。Spec Kit 以外の進め方は本キットでは扱いません）。
   constitution の案は、`handover-spec` で「改修につなげる」と答えたときだけ `docs/speckit_constitution.md` に作ります。
+- 改修1件の流れ: `specify`→`clarify`→`plan`→`tasks`→`analyze`→`implement` を、利用者がコマンドを打たなくてもAIが順に進めます。
+  `spec.md` には、正本（現行仕様書・テスト仕様書・台帳・一覧類）の「変更前 / 変更後」の文章を表で書き、◆ 人間が承認します。
+  実装とテストはサブエージェント `implementer` が行い、正本は `scripts/spec/check_change.py` で表のとおりに書き換えて照合します
+  （その場で作文しません）。改修で決めた設計上の判断は、各仕様書の「設計上の判断（改修）」の節に残します。◆ 完了を人間が承認してから、
+  ソースと正本を一緒に取り込みます。
+- Spec Kit のテンプレートと実行前のガードは、プリセット（`docs/templates/speckit_preset/`）で入れるので、Spec Kit を更新しても消えません。
 
 ### 進めるときのこつ
 
@@ -239,6 +245,8 @@ tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
   挙動のように書きません。例として出すときは「例: <対象>の<名前>」と明記し、ルールの本文は一般の言葉で書きます。
 - **案件の値を入れない**: 接続先・パス・ポート・利用者名・テストデータの値・案件で決めた方針（言語・規模モード等）は入れません。
   方針は「〜の場合は」という条件付きの一般のルールにします。
+- **READMEも直す**: ファイル・節・スクリプトの機能を足したら、このREADMEの構成の図と手順も同じコミットで直します
+  （直さないと、READMEだけが古いまま残ります）。
 
 ## 想定対象システム
 
@@ -248,6 +256,8 @@ tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
 Controller/View/Service（またはModel）といった層構造を`legacy-analyzer`が読み解いて仕様書にします。
 技術別の棚卸しガイドとスクリプトは、C#・VB.NETのASP.NET（WebForms・MVC、.NET Framework）と、PHP（Dolibarr型）に用意しています。
 言語・フレームワーク固有の隠れ仕様のルール集は、VB.NETとASP.NET WebFormsに用意しています（`docs/rules/lang/`。叩き台）。
+現行DB固有の挙動のルール集はOracle・SQL Server・PostgreSQLに（`docs/rules/db/`）、テーブル定義書の骨格の生成スクリプトは
+SQL Server・PostgreSQL（カタログから）とMySQLのDDL（Dolibarr型）に用意しています（`scripts/spec/`）。
 .NET FrameworkのシステムはWindowsでしか動かないため、テストを流す環境はWindows（既存のテスト用サーバー・VM）に用意します。
 
 テストを現行で流すには、現行を動かせる環境（コンテナで再現するか、既存のテスト環境）が必要です。用意できない場合も

@@ -82,14 +82,14 @@
 │       ├── scale_mode.md   規模モード（標準 / 大規模）
 │       ├── approval_gates.md 承認ゲートのまとめ方
 │       ├── crud_matrix.md  CRUD図
-│       ├── writing_style.md 人間が読める書き方（名前に意味を添える・要点・用語集）
+│       ├── writing_style.md 人間が読める書き方（名前に意味を添える・要点・文ごとの改行・用語集）
 │       ├── modification_with_speckit.md 改修につなげる場合のみ: 完成後の改修の進め方（GitHub Spec Kit）
 │       ├── test_execution.md テストの実行範囲（全件は節目の1回）と安定確認（連続実行は不安定になりやすいテストだけ）
 │       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / check_schema / add_findings / annotate_names / check_change（改修の差分を正本に適用・照合））
+│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / check_schema / add_findings / annotate_names / split_sentences / check_change（改修の差分を正本に適用・照合））
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
@@ -219,7 +219,7 @@ flowchart LR
 ### 進めるときのこつ
 
 - **AIは承認ゲートで止まります。** 内容を確かめ、「承認する」か、直してほしい点・未確定事項への回答を返してください。
-- **成果物は人間が読む正本です。** 物理名・IDには意味を添え、各仕様書の冒頭に要点を置きます（`docs/rules/writing_style.md`）。
+- **成果物は人間が読む正本です。** 物理名・IDには意味を添え、各仕様書の冒頭に要点を置き、表示（GitHub・プレビュー）で文ごとに改行されるよう文の区切りに `<br>` を入れます（`docs/rules/writing_style.md`）。
   読みにくい点があれば遠慮なく指摘してください。ルールに足していきます。
 - **長い作業は途中で区切ってよいです。** 状態は一覧類と各単位のチェックリストに残るので、新しいセッションでも続きから再開できます。
 

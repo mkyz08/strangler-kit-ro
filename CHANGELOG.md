@@ -7,6 +7,13 @@
 
 ## [未リリース]
 
+### 追加
+
+- 仕様書を表示（GitHub・VS Codeのプレビュー）で読む前提で、文の区切りに `<br>` を入れる決まり（`writing_style.md` §4。
+  段落・箇条書きは1文を1行に書いて行末に `<br>`、表のセルは文の間に `<br>`）と、点検・修正する `scripts/spec/split_sentences.py` を足した。
+  `legacy-analyzer`・`test-engineer` の制約、`spec-reviewer` の読みやすさの観点、`spec-screen` の仕様レビュー前と手順4.5、
+  CLAUDE.md の雛形・README に反映した（`writing_style.md` の用語集は §5、報告は §6 に繰り下げ）。
+
 ## [1.1.0] - 2026-12-17
 
 ### 変更

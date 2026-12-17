@@ -22,7 +22,7 @@ provides:
     - type: "template"
       name: "spec-template"
       file: "templates/spec-template.md"
-      description: "現行仕様からの変更（変更前 / 変更後）の節を持つspec"
+      description: "人が承認する振る舞いの変更前と変更後（B-xx）を持つspec。正本の書き換えは canon-delta.md"
       replaces: "spec-template"
     - type: "template"
       name: "plan-template"

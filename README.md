@@ -68,7 +68,7 @@
 │   │   ├── glossary_template.md            用語集（業務用語・画面の表示・内部の名前）
 │   │   ├── handover_template.md            引き継ぎドキュメント
 │   │   ├── speckit_constitution_template.md 改修につなげる場合のみ: Spec Kit constitution の案
-│   │   ├── speckit_change_section_template.md 改修につなげる場合のみ: 改修の spec.md に足す章（変更前/変更後・影響範囲・テストへの影響）
+│   │   ├── speckit_canon_delta_template.md 改修につなげる場合のみ: 改修の正本の書き換え canon-delta.md（変更前/変更後・調べて変えない箇所）
 │   │   ├── speckit_claude_section_template.md 改修につなげる場合のみ: CLAUDE.md に足す「改修の工程」の節
 │   │   ├── speckit_implementer_agent_template.md 改修につなげる場合のみ: 実装とテストのサブエージェント implementer
 │   │   ├── speckit_business_decisions_template.md 改修につなげる場合のみ: 業務判断の記録
@@ -209,9 +209,10 @@ flowchart LR
   （`docs/rules/modification_with_speckit.md`。Spec Kit 以外の進め方は本キットでは扱いません）。
   constitution の案は、`handover-spec` で「改修につなげる」と答えたときだけ `docs/speckit_constitution.md` に作ります。
 - 改修1件の流れ: `specify`→`clarify`→`plan`→`tasks`→`analyze`→`implement` を、利用者がコマンドを打たなくてもAIが順に進めます。
-  `spec.md` には、正本（現行仕様書・テスト仕様書・台帳・一覧類）の「変更前 / 変更後」の文章を表で書き、◆ 人間が承認します。
+  `spec.md` には、何がどう変わるかを業務の場面ごとの「振る舞いの変更前と変更後」の表（B-01…）で書き、正本を開かずに ◆ 人間が承認します。
+  正本（現行仕様書・テスト仕様書・台帳・一覧類）の文章の書き換えは、plan で `canon-delta.md` に書いて各行に B-xx を付け、
   実装とテストはサブエージェント `implementer` が行い、正本は `scripts/spec/check_change.py` で表のとおりに書き換えて照合します
-  （その場で作文しません）。改修で決めた設計上の判断は、各仕様書の「設計上の判断（改修）」の節に残します。◆ 完了を人間が承認してから、
+  （その場で作文しません。B-xx に対応しない書き換えはエラーになります）。改修で決めた設計上の判断は、各仕様書の「設計上の判断（改修）」の節に残します。◆ 完了を人間が承認してから、
   ソースと正本を一緒に取り込みます。
 - Spec Kit のテンプレートと実行前のガードは、プリセット（`docs/templates/speckit_preset/`）で入れるので、Spec Kit を更新しても消えません。
 

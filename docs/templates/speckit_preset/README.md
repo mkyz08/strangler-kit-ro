@@ -7,8 +7,8 @@
 | ファイル | 内容 | 方式 |
 |---|---|---|
 | `commands/speckit.specify.md` | `speckit-specify`の実行前ガード（既存の変更の見直し、「完了」でない単位、挙動を変えない作業では新しい`specs/NNN`を作らずに止める） | 本家のコマンドの前に足す（`strategy: prepend`）。本家の本文は持たない |
-| `templates/spec-template.md` | 冒頭に「現行仕様からの変更」の章（`../speckit_change_section_template.md`） | 本家のテンプレートを丸ごと差し替える |
-| `templates/plan-template.md` | 技術的な文脈は現行アーキテクチャとの差分だけ、Constitution Checkの必須の行、改修するソースは`src/` | 同上 |
+| `templates/spec-template.md` | 人が正本を開かずに承認できる章（改修の要点・振る舞いの変更前と変更後 B-xx・画面・データ・テストへの影響・影響範囲）。正本の書き換えは別の`canon-delta.md`（`../speckit_canon_delta_template.md`。plan で作る） | 本家のテンプレートを丸ごと差し替える |
+| `templates/plan-template.md` | 技術的な文脈は現行アーキテクチャとの差分だけ、Constitution Checkの必須の行（canon-delta.md と B-xx の対応を含む）、改修するソースは`src/` | 同上 |
 | `templates/tasks-template.md` | ユーザーストーリーの中の順序と、正本への反映・取り込みのフェーズ | 同上 |
 | `base/*.md` | `templates/`を作ったときの本家のテンプレート（Spec Kit 1.5.0）。本家の変更を取り込むときの共通の祖先 | — |
 | `sync-templates.sh` | Spec Kitの更新後に、本家のテンプレートの変更を`templates/`に取り込む（`git merge-file`による3者の突き合わせ） | — |

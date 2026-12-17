@@ -7,6 +7,14 @@
 
 ## [未リリース]
 
+### 変更
+
+- 改修の `spec.md` を、人が正本を開かずにレビュー・承認できる形にした。中心は「振る舞いの変更前と変更後」（B-01…。業務の場面ごとに
+  今／改修後／理由／出典）で、正本の文章の書き換え（影響する現行仕様・変更前 / 変更後・調べて変えない箇所）は plan で作る
+  `canon-delta.md` に分けた（`speckit_change_section_template.md` を `speckit_canon_delta_template.md` に改名）。
+  `check_change.py --before` は、`canon-delta.md` の各行が `spec.md` の B-xx を指すこと（エラー）と、どの B-xx も書き換えられていること（警告）を確かめる。
+  表を `spec.md` に書いた従来の形も、`spec.md` を渡せばそのまま扱える（Kartrisの改修010 K-010-6）。
+
 ## [1.0.0] - 2026-12-16
 
 最初の版です。それまでの変更（2026-07 からの開発と、PetClinic・Kanboard・SmartStoreNET・Dolibarr・Kartris での検証の知見の反映）は

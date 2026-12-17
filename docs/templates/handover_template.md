@@ -87,7 +87,7 @@
 仕様書とテストを更新する。
 
 - constitutionの案（`docs/speckit_constitution.md`）と、`.specify/memory/constitution.md`への反映の手順:
-- 変更仕様（`spec.md`）に足す章（`docs/templates/speckit_change_section_template.md`）:
+- 変更仕様（`spec.md`。プリセットの spec のテンプレート）と正本の書き換え（`canon-delta.md`。`docs/templates/speckit_canon_delta_template.md`）:
 - 影響範囲の調べ方（この案件で特に依存が多いテーブル・共通機能・コード値）:
 - 改修の前に確定させておくべき未確定事項（§5の残った未確定事項のうち、改修の予定がある単位に関わるもの）:
 - 改修の予定がある単位で、`@legacy-bug`・課題台帳の項目が関わるもの:

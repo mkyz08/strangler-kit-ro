@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""改修の変更仕様（Spec Kit の spec.md）の「変更前 / 変更後」の表を、正本（現行仕様書）と照合し、正本に適用する。
+"""改修の正本の書き換え（`specs/NNN-<変更名>/canon-delta.md`）の「変更前 / 変更後」の表を、正本（現行仕様書）と照合し、正本に適用する。
 
-改修では`docs/`の現行仕様書が正本で、`specs/NNN-<変更名>/spec.md`は差分である（`docs/rules/modification_with_speckit.md`）。
-spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き換えそのものとして書く。そうすれば、承認された差分と正本に入る文章が
+改修では`docs/`の現行仕様書が正本である（`docs/rules/modification_with_speckit.md`）。同じフォルダの spec.md は人が承認する
+「何をどう変えるか」（振る舞いの変更前と変更後 B-xx）で、canon-delta.md はそれを正本の文章に落とした差分である
+（Kartrisの改修010 K-010-6。差分の表を spec.md に書いていたころは、人が正本と見比べないと spec.md を読めなかった）。
+canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の置き換えそのものとして書く。そうすれば、承認された変化と正本に入る文章が
 食い違わない（Kartrisの検証 C-128。要約で書いた「変更後」は、改訂のときに作文し直すことになり、承認したものと一致しなかった）。
+表を spec.md に書いた古い形の変更（Kartrisの001〜009）も、spec.md を渡せばそのまま扱える。
 
 表の形（列の順は固定。セルの中の`|`は`\\|`と書く。正本の中の`\\|`（エスケープした縦棒）そのものは`\\\\|`と書く）:
 
@@ -43,13 +46,13 @@ spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き�
 
 使い方（プロジェクトのルートで）:
 
-  python3 -I scripts/spec/check_change.py <spec.md> --before
+  python3 -I scripts/spec/check_change.py <canon-delta.md> --before
       改訂の前: 変更前が正本にちょうど1回あり、変更後がまだ無いこと
-  python3 -I scripts/spec/check_change.py <spec.md> --apply
+  python3 -I scripts/spec/check_change.py <canon-delta.md> --apply
       変更前を変更後に置き換える（`<後で書く: …>`の行は飛ばす）
-  python3 -I scripts/spec/check_change.py <spec.md> --after
+  python3 -I scripts/spec/check_change.py <canon-delta.md> --after
       改訂の後: 変更前が残っておらず、変更後がちょうど1回あること
-  python3 -I scripts/spec/check_change.py <spec.md> --search 語 [語 ...] [--scope affected]
+  python3 -I scripts/spec/check_change.py <canon-delta.md> --search 語 [語 ...] [--scope affected]
       `docs/`の中で語を含む行のうち、表のどの行も触れていない行を「未対応」として出す。
       影響する現行仕様の洗い出しの漏れを見つける（語は台帳ID・旧い文言・変わる前の値・直すバグの言い回し等）。
       `--scope affected`は、表（と「調べて変えない箇所」）の「文書」の列に挙がった文書だけを調べ、その文書の行がすべて`（行: 語）`のとき（台帳・一覧）は
@@ -58,7 +61,7 @@ spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き�
   --only 1,5,12 または 50-78（--before・--apply・--after と一緒に。範囲とカンマを混ぜてよい）
       指定した行だけを扱う。適用の後で表の行を直したとき、直した行だけを適用する
       （`--apply`をもう一度全体に流すと`（追加）`の行が二重に入る）
-  python3 -I scripts/spec/check_change.py <spec.md> --citations --src <改修するソースのディレクトリ> [--base master]
+  python3 -I scripts/spec/check_change.py <canon-delta.md> --citations --src <改修するソースのディレクトリ> [--base master]
       正本の出典の行番号（`<ファイル名>:<行>`・`:<行>-<行>`）のうち、改修で行がずれた・変わった行を指すものを出す（K-007-4）。
       `--base`（既定: master と今のブランチの分かれ目）から作業中のファイルまでの`git diff`で、改修したファイルの行の対応を作る。
       表のどれかの行の変更後に書いた出典（改修後の行番号）と、変更前で置き換える行にある出典は出さない。
@@ -71,6 +74,9 @@ spec.md の「### 変更前 / 変更後」の表を、正本の文章の置き�
 変更表のどの行もどこかの影響の行から引かれていることも確かめる（Kartrisの改修008 K-008-1。変更表に行を足したときにずれた）。
 --search は、複数行の変更後（`（下の文章）`）の中の行と同じ行を、適用の後は表が触れた行とみなす（K-008-2）。
 --citations は、「調べて変えない箇所」の目印に書いた出典（`ProductsBLL.vb:184-201`）を、読み直して変えないと決めたものとして出さない（K-008-3）。
+--before は、「影響する現行仕様」の表に「振る舞い（spec.md）」の列があり、同じフォルダの spec.md に「振る舞いの変更前と変更後」の表があれば、
+各行の振る舞い（`B-01・B-03`・`B-03〜B-06`。記録だけの行は`—（記録）`）が spec.md の B-xx を指すこと（エラー）と、
+spec.md のどの B-xx もどこかの行から指されていること（警告）も確かめる（K-010-6）。
 
 終了コード: 問題なし 0、問題あり 1。
 """
@@ -189,14 +195,17 @@ def parse_affected(spec: Path) -> list[dict] | None:
     m = re.search(r"^#{2,3}\s*影響する現行仕様\s*$", text, re.M)
     if not m:
         return None
-    out, prev = [], None
+    out, prev, beh_col = [], None, None
     for line in text[m.end():].splitlines():
         if line.startswith("#"):
             break
         if not line.startswith("|") or re.fullmatch(r"\|[\s|:-]*", line.strip()):
             continue
         cells = split_cells(line)
-        if len(cells) < 4 or cells[0] == "文書":
+        if cells and cells[0] == "文書":
+            beh_col = next((i for i, c in enumerate(cells) if c.startswith("振る舞い")), None)
+            continue
+        if len(cells) < 4:
             continue
         # 文書の列に`a/01.md`・`02.md`のように複数の文書を書いたとき、2つ目からの名前だけのものは1つ目と同じフォルダ
         names = re.findall(r"`([^`]+\.md)`", cells[0])
@@ -215,8 +224,71 @@ def parse_affected(spec: Path) -> list[dict] | None:
                 nos |= {str(n) for n in range(int(rm.group(1)), int(rm.group(2)) + 1)}
             elif part.isdigit():
                 nos.add(part)
-        out.append({"paths": paths, "where": cells[1], "nos": nos})
+        beh = cells[beh_col] if beh_col is not None and beh_col < len(cells) - 1 else None
+        out.append({"paths": paths, "where": cells[1], "nos": nos, "beh": beh})
     return out
+
+
+BEH_ID = re.compile(r"B-(\d+)")
+BEH_RECORD = "—（記録）"
+
+
+def parse_behaviors(spec: Path) -> list[str] | None:
+    """承認する仕様（canon-delta.md と同じフォルダの spec.md）の「振る舞いの変更前と変更後」の表の B-xx を読む。
+    本書が spec.md そのもの（変更表を spec.md に書いた古い形）か、表が無ければ None。"""
+    if spec.name == "spec.md":
+        return None
+    sp = spec.with_name("spec.md")
+    if not sp.exists():
+        return None
+    text = sp.read_text(encoding="utf-8")
+    m = re.search(r"^#{2,3}\s*振る舞いの変更前と変更後", text, re.M)
+    if not m:
+        return None
+    ids = []
+    for line in text[m.end():].splitlines():
+        if line.startswith("#"):
+            break
+        if line.startswith("|"):
+            cells = split_cells(line)
+            if cells and re.fullmatch(r"B-\d+", cells[0]):
+                ids.append(cells[0])
+    return ids or None
+
+
+def expand_behaviors(cell: str) -> set[str]:
+    """`B-01・B-03`・`B-03〜B-06`（`B-03〜06`も可）を B-xx の集合にする。"""
+    out: set[str] = set()
+    for a, b in re.findall(r"B-(\d+)\s*[〜~-]\s*(?:B-)?(\d+)", cell):
+        w = len(a)
+        out |= {f"B-{n:0{w}d}" for n in range(int(a), int(b) + 1)}
+    cell = re.sub(r"B-\d+\s*[〜~-]\s*(?:B-)?\d+", "", cell)
+    out |= {f"B-{n}" for n in BEH_ID.findall(cell)}
+    return out
+
+
+def check_behaviors(affected: list[dict], ids: list[str]) -> tuple[list[str], list[str]]:
+    """影響の表の「振る舞い」の列が spec.md の B-xx を指すこと（エラー）、spec.md のどの B-xx もどこかで使われること（警告）。
+    承認していない変更が正本に入るのと、承認した変化の正本の改訂漏れを見つける（Kartrisの改修010 K-010-6）。"""
+    errors, warns, used = [], [], set()
+    known = set(ids)
+    if any(a["beh"] is None for a in affected):
+        return ["影響する現行仕様: 「振る舞い（spec.md）」の列が無い（spec.md に「振る舞いの変更前と変更後」がある変更では、各行に B-xx を書く）"], []
+    for a in affected:
+        label = "・".join(sorted(a["paths"]))
+        cell = a["beh"].strip()
+        if cell == BEH_RECORD:
+            continue
+        refs = expand_behaviors(cell)
+        if not refs:
+            errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の振る舞いが B-xx でも{BEH_RECORD}でもない: {cell or '（空）'}")
+        for b in sorted(refs - known):
+            errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の {b} が spec.md に無い")
+        used |= refs
+    for b in ids:
+        if b not in used:
+            warns.append(f"警告: spec.md の {b} を指す書き換えが無い（正本の改訂漏れか、正本を変えない振る舞いかを確かめる）")
+    return errors, warns
 
 
 def check_affected(affected: list[dict], rows: list[dict]) -> list[str]:
@@ -596,6 +668,13 @@ def main() -> int:
             affected = parse_affected(args.spec)
             if affected is not None:
                 errors += check_affected(affected, all_rows)
+                ids = parse_behaviors(args.spec)
+                if ids is not None:
+                    errs, warns = check_behaviors(affected, ids)
+                    errors += errs
+                    for w in warns:
+                        print(w)
+                    print(f"振る舞い（spec.md）: {len(ids)}")
         if (args.before or args.after) and not args.only:
             for k in keeps:
                 path = root / k["path"]

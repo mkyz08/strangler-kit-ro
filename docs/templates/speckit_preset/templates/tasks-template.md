@@ -149,16 +149,17 @@ Examples of foundational tasks (adjust based on your project):
 
 ## Phase N-1: 正本（現行仕様書・テスト・台帳・一覧類）への反映（本プロジェクトの規約。省略しない）
 
-**Purpose**: 改修の完了 = 正本の更新まで（constitution・`docs/rules/modification_with_speckit.md` §3 の7〜9）。正本は spec.md の「変更前 / 変更後」の表のとおりに書き換え、その場で作文しない。この Phase はメインのセッションが行う（`implementer`には任せない）
+**Purpose**: 改修の完了 = 正本の更新まで（constitution・`docs/rules/modification_with_speckit.md` §3 の7〜9）。正本は canon-delta.md の「変更前 / 変更後」の表のとおりに書き換え、その場で作文しない。この Phase はメインのセッションが行う（`implementer`には任せない）
 
 - [ ] TXXX 改修したコードが読むクエリ・入力ごとに、正本の画面仕様書§9（隠れた仕様）とリクエスト仕様書§3（不正値・最終応答の一覧）の行を引き、実機で1回ずつ確かめる（テストの無い組み合わせの退行を見つける。結果を tasks.md の該当タスクに書く。`docs/rules/modification_with_speckit.md` §3.1「実装の確認の範囲」）
 - [ ] TXXX テストの全件実行（`npx playwright test`）。改修の対象でないテストの失敗は意図しない影響として原因を調べる（期待値を直して合格させない）
-- [ ] TXXX spec.md の`<後で書く: …>`（全件の実行の結果等）を埋める
-- [ ] TXXX 実機で確かめる値（基準のデータでの件数・表示等）を確かめ、画像・サンプルを撮り直す（spec.md「影響する現行仕様」の撮り直し）。表と食い違えば spec.md を直し、利用者に報告して承認を受け直す
-- [ ] TXXX 改修で行がずれた正本の出典を洗い出す: `python3 -I scripts/spec/check_change.py specs/<変更>/spec.md --citations --src src/<名前>`。出たものは spec.md に訂正の行を足す（範囲の中で行が増減したものは、ソースを読んで範囲を決める）
-- [ ] TXXX research.md の判断を、単位の仕様書の「設計上の判断（改修）」に足す行が spec.md にあることを確かめる（無ければ足す）
-- [ ] TXXX 正本に適用する: `python3 -I scripts/spec/check_change.py specs/<変更>/spec.md --before` → `--apply` → `--after`（すべて「問題なし」）
-- [ ] TXXX 洗い出しの漏れが無いことを確かめる: spec.md「影響する現行仕様」の語で`--search`し、「未対応 0」
+- [ ] TXXX canon-delta.md の`<後で書く: …>`（全件の実行の結果等）を埋める
+- [ ] TXXX 実機で確かめる値（基準のデータでの件数・表示等）を確かめ、画像・サンプルを撮り直す（canon-delta.md「影響する現行仕様」の撮り直し。spec.md「画面の変更前と変更後」の画像も差し替える）。実機と spec.md の振る舞い（B-xx）が食い違えば spec.md を直し、利用者に報告して承認を受け直す
+- [ ] TXXX 改修で行がずれた正本の出典を洗い出す: `python3 -I scripts/spec/check_change.py specs/<変更>/canon-delta.md --citations --src src/<名前>`。出たものは canon-delta.md に訂正の行を足す（範囲の中で行が増減したものは、ソースを読んで範囲を決める）
+- [ ] TXXX research.md の判断を、単位の仕様書の「設計上の判断（改修）」に足す行が canon-delta.md にあり、spec.md の B-xx の「理由・決めたこと」と食い違わないことを確かめる（無ければ足す）
+- [ ] TXXX 正本に適用する: `python3 -I scripts/spec/check_change.py specs/<変更>/canon-delta.md --before` → `--apply` → `--after`（すべて「問題なし」。`--before`の B-xx の警告が残れば理由を tasks.md に書く）
+- [ ] TXXX spec.md「正本への影響（要約）」に、canon-delta.md の文書ごとの件数と主な中身（B-xx）を書く
+- [ ] TXXX 洗い出しの漏れが無いことを確かめる: canon-delta.md「影響する現行仕様」の語で`--search`し、「未対応 0」
 - [ ] TXXX 改訂した正本のレビュー: `spec-reviewer` に、改訂した単位の仕様書・テスト仕様書・テストと改修後のソースの整合を確かめさせ、`04_checklist.md` に「改修 <変更ID> の確認」の節を足させる
 
 ---

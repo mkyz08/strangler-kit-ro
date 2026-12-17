@@ -28,7 +28,9 @@
 - 改修の対象は`docs/仕様単位一覧.md`で「完了」の単位に限る。
 - 正本（`docs/`）は、同じコミットの`src/<…>`を説明する。正本の出典の行は`src/<…>`からの相対パスとして読む（改修していないファイルは
   `legacy/<…>`と同じ）。グラフは`legacy/<…>`（改修前）のものなので、改修したファイルはソースを直接読む。
-- 正本の書き換えは、`spec.md`の「変更前 / 変更後」の表を`scripts/spec/check_change.py`で適用する（その場で作文しない）。
+- `spec.md`は利用者が正本を開かずに承認する文書（振る舞いの変更前と変更後 B-xx）。正本の書き換えは、承認の後に plan で`canon-delta.md`
+  （`docs/templates/speckit_canon_delta_template.md`）に書き、各行に B-xx を付け、`scripts/spec/check_change.py`で適用する（その場で作文しない）。
+  `spec.md`に無い変化に気づいたら、`canon-delta.md`だけに書かず、`spec.md`に B-xx を足して承認を受け直す。
 
 ### Spec Kitの使い方
 
@@ -38,8 +40,8 @@
   - 新しい改修: `specify`から順に。`specify`の実行前ガード（プリセットで`speckit-specify`の先頭に入る。元は`docs/templates/speckit_preset/commands/speckit.specify.md`）に当てはまれば止める。
   - 既存の変更（`specs/NNN-*`）の見直し: `spec.md`を直接更新し、影響する`plan.md`・`tasks.md`を更新したうえで、
     実装の前に`analyze`を実行する。`analyze`は読み取り専用なので、指摘の修正は利用者の承認を得てから反映する。
-  - `analyze`は標準では現行仕様書を読まないため、`spec.md`の「影響する現行仕様」に挙がった現行仕様書とテスト仕様書も読み、
-    「変更前」の引用が現行仕様書と一致するか、改訂のタスクの漏れが無いかを指摘に含める。
+  - `analyze`は標準では現行仕様書と`canon-delta.md`を読まないため、それらと影響する単位のテスト仕様書も読み、`spec.md`の「今」が
+    現行仕様書と合うか、`canon-delta.md`の変更後が B-xx の「改修後」と合うか、B-xx に対応しない書き換え・改訂のタスクの漏れが無いかを指摘に含める。
   - 意味を変えない誤記・表記の修正だけは、`tasks`・`analyze`を省略してよい（変更内容は報告する）。
 - **`.specify/feature.json`は、指示がなくても、作業する変更に必ず切り替える。** 新しい改修を始めるとき、別の変更に移るときに、
   `feature_directory`を対象の`specs/NNN-*`に更新し、切り替えたことを報告に1行書く。このファイルはコミットしない（`.gitignore`）。

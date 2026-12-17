@@ -14,6 +14,10 @@
   `legacy-analyzer`・`test-engineer` の制約、`spec-reviewer` の読みやすさの観点、`spec-screen` の仕様レビュー前と手順4.5、
   CLAUDE.md の雛形・README に反映した（`writing_style.md` の用語集は §5、報告は §6 に繰り下げ）。
 
+- 画面仕様書のイベント定義（§5）を「操作→処理→結果」で読めるようにした。「サーバー側の処理（要約）」の列と「画面遷移」の表を足し、
+  結果の列は見える結果と残るデータだけにする。リクエスト仕様書に「全リクエストで動く処理」の節、改訂履歴の種類「様式」、
+  `aspnet_webforms.md` WF-60、`writing_style.md` §3、`legacy-analyzer`・`spec-reviewer`の手順に反映した（Kartrisの検証、ユーザーの指摘）。
+
 ## [1.1.0] - 2026-12-17
 
 ### 変更

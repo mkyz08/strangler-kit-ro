@@ -7,6 +7,8 @@
 
 ## [未リリース]
 
+## [1.1.0] - 2026-12-17
+
 ### 変更
 
 - 改修の `spec.md` を、人が正本を開かずにレビュー・承認できる形にした。中心は「振る舞いの変更前と変更後」（B-01…。業務の場面ごとに
@@ -39,5 +41,6 @@
   Spec Kit のプリセット（spec・plan・tasks のテンプレートと実行前ガード）、正本を「変更前 / 変更後」の表のとおりに書き換えて
   照合する `check_change.py`。Kartris での改修8件で試行済み。
 
-[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.0.0...HEAD
+[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/mkyz08/strangler-kit-ro/releases/tag/v1.0.0

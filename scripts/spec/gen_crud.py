@@ -81,7 +81,7 @@ os.makedirs(OUT, exist_ok=True)
 today = datetime.date.today().isoformat()
 done = lambda k: units.get(k, {}).get("status") == "完了"
 HEAD = (f"<!-- 生成: scripts/spec/gen_crud.py（{today}）。手で編集しない。正本は docs/テーブル一覧.md の使用単位の2列 -->\n")
-LEGEND = ("C=登録、R=参照、U=更新、D=削除。単位のIDの後の`*`は、その単位がまだ「完了」でない（棚卸し・共通部品の調査からの"
+LEGEND = ("C=登録、R=参照、U=更新、D=削除。<br>\n単位のIDの後の`*`は、その単位がまだ「完了」でない（棚卸し・共通部品の調査からの"
           "**仮の値**で、単位の仕様化で変わりうる）ことを示す。\n")
 
 summary = []

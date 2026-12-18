@@ -84,13 +84,13 @@ async function main() {
         const x = b.x + scroll.x, y = b.y + scroll.y;
         const frame = document.createElement('div');
         frame.style.cssText = `position:absolute;left:${x - 2}px;top:${y - 2}px;width:${b.width + 4}px;height:${b.height + 4}px;` +
-          'border:2px solid #d0021b;border-radius:3px;z-index:99998;pointer-events:none;box-sizing:border-box';
+          'border:2px solid #d0021b;border-radius:3px;z-index:2147483646;pointer-events:none;box-sizing:border-box';
         const tag = document.createElement('div');
         tag.textContent = String(b.no);
         const tx = b.side === 'right' ? x + b.width + 4 : x - 12, ty = b.side === 'right' ? y + b.height / 2 - 10 : y - 14;
         tag.style.cssText = `position:absolute;left:${tx}px;top:${ty}px;min-width:20px;height:20px;padding:0 4px;` +
           'border-radius:10px;background:#d0021b;color:#fff;font:bold 12px/20px sans-serif;text-align:center;' +
-          'z-index:99999;pointer-events:none;box-sizing:border-box';
+          'z-index:2147483647;pointer-events:none;box-sizing:border-box';
         document.body.append(frame, tag);
       }
     }, { boxes, scroll });

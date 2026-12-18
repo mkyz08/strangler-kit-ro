@@ -12,7 +12,7 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
 
   | No | 文書 | 変更前（正本の文章） | 変更後（書き換え後の文章） |
   |---|---|---|---|
-  | 1 | `docs/screens/SCR-036_顧客一覧/01_current_spec.md` | 旧い文章 | 新しい文章（改訂 YYYY-MM-DD: NNN-<変更名>） |
+  | 1 | `docs/screens/SCR-036_顧客一覧/01_current_spec.md` | 旧い文章 | 新しい文章〔改修NNN〕 |
   | 2 | `docs/課題台帳.md`（行: FND-SCR-036-01） | 旧い文章 | 新しい文章 |
   | 3 | `docs/screens/.../01_current_spec.md` | 消す文章 | （削除） |
   | 4 | `docs/screens/.../01_current_spec.md`（表の末尾: ## 改訂履歴） | （追加） | 足す行 |

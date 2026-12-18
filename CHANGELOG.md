@@ -9,6 +9,7 @@
 
 ### 変更
 
+- 本文の改訂の注記を短い形「〔改修NNN〕」（変更IDの番号）にした（旧: 「（改訂 YYYY-MM-DD: <変更ID>）」）。日付と変更の名前は文書の改訂履歴で引く。改修が重なった文書で長い括弧が文を切り、読みにくかったため（Kartrisの SCR-036 で 1 文書に約50か所）。テンプレート15本・`gen_tables*.py`・`modification_with_speckit.md`・`speckit_canon_delta_template.md`。既に作った文書は置き換えてよい（様式の変更。`check_change.py --after`は終わった改修では通らなくなる）。
 - `numbered_screenshot.cjs`: 採取の前の操作に `goto`（別のURLへ移る）・`select`（選択肢を選ぶ）・`wait`（アニメーションの終わりを待つ）を足し、番号と枠を最前面にした（モーダルの上でも隠れない）。Kartrisの完了6単位を新しい様式に直したときの不足。
 
 ## [1.3.0] - 2026-12-18

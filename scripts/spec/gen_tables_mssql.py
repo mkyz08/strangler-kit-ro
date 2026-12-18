@@ -635,7 +635,9 @@ C = ["# ストアドプロシージャ一覧", "",
      f"{DETAIL}行以下のものは本表が仕様の索引で、処理内容は使う単位の仕様化（リクエスト仕様書）で必要に応じて書く（spec-dbの範囲の決定）。",
      *([f"名前が`{SIDE.split(':')[0]}`で始まるものは{SIDE.split(':')[1]}、それ以外は{SIDE.split(':')[2]}から呼ばれる（命名規則による推定。呼び出し元は各単位の仕様化で確かめる）。"] if SIDE else []),
      "書き込むテーブルはSQL文の正規表現による推定（C=INSERT、U=UPDATE・MERGE、D=DELETE）、読むテーブル・呼び出すものは",
-     "`sys.sql_expression_dependencies`による。動的SQLの中は判定できない。", "",
+     "`sys.sql_expression_dependencies`による。動的SQLの中は判定できない。",
+     "行数はDBに登録された定義（`sys.sql_modules.definition`）の行数で、定義箇所の行の範囲（`CREATE`から`GO`の前まで）とは、",
+     "前後の空行・コメントの扱いで違うことがある。改修で行数を保つかを確かめるときは、定義箇所の範囲で数える（Kartrisの改修012 K-012-3）。", "",
      "| 名前 |" + (" 側 |" if SIDE else "") + " 行数 | 引数 | 書き込むテーブル | 読むテーブル | 呼び出す関数等 | トランザクション | 動的SQL | 仕様書 | 定義箇所 |",
      "|---|" + ("---|" if SIDE else "") + "---|---|---|---|---|---|---|---|---|"]
 side = lambda n: (f" {SIDE.split(':')[1] if n.startswith(SIDE.split(':')[0]) else SIDE.split(':')[2]} |" if SIDE else "")

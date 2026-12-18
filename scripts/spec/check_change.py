@@ -75,8 +75,9 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
 --search は、複数行の変更後（`（下の文章）`）の中の行と同じ行を、適用の後は表が触れた行とみなす（K-008-2）。
 --citations は、「調べて変えない箇所」の目印に書いた出典（`ProductsBLL.vb:184-201`）を、読み直して変えないと決めたものとして出さない（K-008-3）。
 --before は、「影響する現行仕様」の表に「振る舞い（spec.md）」の列があり、同じフォルダの spec.md に「振る舞いの変更前と変更後」の表があれば、
-各行の振る舞い（`B-01・B-03`・`B-03〜B-06`。記録だけの行は`—（記録）`）が spec.md の B-xx を指すこと（エラー）と、
-spec.md のどの B-xx もどこかの行から指されていること（警告）も確かめる（K-010-6）。
+各行の振る舞い（`B-01・B-03`・`B-03〜B-06`。記録だけの行は`—（記録）`、改修の途中で見つけた正本の訂正は`—（訂正）`〈K-012-2〉）が
+spec.md の B-xx を指すこと（エラー）と、spec.md のどの B-xx もどこかの行から指されていること（警告）も確かめる（K-010-6）。
+正本を変えない振る舞い（「変えないこと」の B-xx）は、「調べて変えない箇所」の理由に B-xx を書けば指されたとみなす（K-012-1）。
 
 終了コード: 問題なし 0、問題あり 1。
 """
@@ -183,7 +184,7 @@ def parse_keeps(spec: Path) -> list[dict]:
         pm = re.fullmatch(r"`([^`]+)`", cells[0]) if cells else None
         if not pm or len(cells) < 2 or not cells[1]:
             continue  # 見出しの行・空の行
-        keeps.append({"path": pm.group(1), "mark": cells[1]})
+        keeps.append({"path": pm.group(1), "mark": cells[1], "reason": cells[2] if len(cells) > 2 else ""})
     return keeps
 
 
@@ -231,6 +232,8 @@ def parse_affected(spec: Path) -> list[dict] | None:
 
 BEH_ID = re.compile(r"B-(\d+)")
 BEH_RECORD = "—（記録）"
+# 振る舞いに当たらない行: 記録だけ・改修の途中で見つけた正本の訂正（古い出典等。Kartrisの改修012 K-012-2）
+BEH_NONE = (BEH_RECORD, "—（訂正）")
 
 
 def parse_behaviors(spec: Path) -> list[str] | None:
@@ -267,9 +270,10 @@ def expand_behaviors(cell: str) -> set[str]:
     return out
 
 
-def check_behaviors(affected: list[dict], ids: list[str]) -> tuple[list[str], list[str]]:
+def check_behaviors(affected: list[dict], ids: list[str], keeps: list[dict] | None = None) -> tuple[list[str], list[str]]:
     """影響の表の「振る舞い」の列が spec.md の B-xx を指すこと（エラー）、spec.md のどの B-xx もどこかで使われること（警告）。
-    承認していない変更が正本に入るのと、承認した変化の正本の改訂漏れを見つける（Kartrisの改修010 K-010-6）。"""
+    承認していない変更が正本に入るのと、承認した変化の正本の改訂漏れを見つける（Kartrisの改修010 K-010-6）。
+    正本を変えない振る舞い（「変えないこと」の B-xx）は、「調べて変えない箇所」の理由に B-xx を書くと使われたとみなす（K-012-1）。"""
     errors, warns, used = [], [], set()
     known = set(ids)
     if any(a["beh"] is None for a in affected):
@@ -277,17 +281,19 @@ def check_behaviors(affected: list[dict], ids: list[str]) -> tuple[list[str], li
     for a in affected:
         label = "・".join(sorted(a["paths"]))
         cell = a["beh"].strip()
-        if cell == BEH_RECORD:
+        if cell in BEH_NONE:
             continue
         refs = expand_behaviors(cell)
         if not refs:
-            errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の振る舞いが B-xx でも{BEH_RECORD}でもない: {cell or '（空）'}")
+            errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の振る舞いが B-xx でも{"・".join(BEH_NONE)}でもない: {cell or '（空）'}")
         for b in sorted(refs - known):
             errors.append(f"影響する現行仕様: {label}（{a['where'][:30]}）の {b} が spec.md に無い")
         used |= refs
+    for k in keeps or []:
+        used |= expand_behaviors(k["reason"]) & known
     for b in ids:
         if b not in used:
-            warns.append(f"警告: spec.md の {b} を指す書き換えが無い（正本の改訂漏れか、正本を変えない振る舞いかを確かめる）")
+            warns.append(f"警告: spec.md の {b} を指す書き換えが無い（正本の改訂漏れか、正本を変えない振る舞いかを確かめる。変えない振る舞いなら、「調べて変えない箇所」の理由に B-xx を書く）")
     return errors, warns
 
 
@@ -670,7 +676,7 @@ def main() -> int:
                 errors += check_affected(affected, all_rows)
                 ids = parse_behaviors(args.spec)
                 if ids is not None:
-                    errs, warns = check_behaviors(affected, ids)
+                    errs, warns = check_behaviors(affected, ids, keeps)
                     errors += errs
                     for w in warns:
                         print(w)

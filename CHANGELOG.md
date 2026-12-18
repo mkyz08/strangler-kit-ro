@@ -7,6 +7,8 @@
 
 ## [未リリース]
 
+## [1.2.0] - 2026-12-18
+
 ### 追加
 
 - 仕様書を表示（GitHub・VS Codeのプレビュー）で読む前提で、文の区切りに `<br>` を入れる決まり（`writing_style.md` §4。
@@ -66,6 +68,7 @@
   Spec Kit のプリセット（spec・plan・tasks のテンプレートと実行前ガード）、正本を「変更前 / 変更後」の表のとおりに書き換えて
   照合する `check_change.py`。Kartris での改修8件で試行済み。
 
-[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.1.0...HEAD
+[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/mkyz08/strangler-kit-ro/releases/tag/v1.0.0

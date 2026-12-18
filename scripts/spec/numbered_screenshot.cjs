@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/*
+ * 画面イメージに、画面仕様書の項目定義（§4）の番号を描き込んで採取する。
+ * 仕様書の本文に埋め込んだ画像で「No.19 は画面のどこか」が一目で分かるようにする（writing_style.md §2）。
+ *
+ * 使い方（tests/ で実行する。Playwright は tests/node_modules のものを使う）:
+ *   cd tests && node ../scripts/spec/numbered_screenshot.cjs ../docs/screens/<ID>_<名前>/images/<名前>.marks.json
+ *
+ * 設定（JSON。画像と同じフォルダに置き、採取し直せるようにする）:
+ *   {
+ *     "path": "Admin/_CustomersList.aspx",      // TARGET_BASE_URL からの相対
+ *     "login": {                                // 省略するとログインしない
+ *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル・ボタンの名前
+ *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
+ *     },
+ *     "out": "SCR-036_numbered.png",            // 設定と同じフォルダに書く
+ *     "viewport": [1280, 900],
+ *     "before": [{ "check": "input[name=chkBulkCustomer]" }, { "fill": ["#id", "値"] }, { "click": "#id" }],
+ *     "marks": [{ "no": 1, "sel": "h1" }, { "no": 20, "sel": "input[name=chkBulkCustomer]", "nth": 0, "side": "right" }],
+ *                                                // side: 番号の位置。"left"（左上。既定）か "right"（右。小さい部品が並ぶとき）
+ *     "padding": 24                              // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
+ *   }
+ *
+ * 接続先・ログインの値は環境変数、無ければ tests/.env から読む（値は表示しない）。
+ * ログインすると現行のDBにセッションの行が残る（テスト用の環境に限って使う）。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+function loadEnv() {
+  const f = path.join(process.cwd(), '.env');
+  if (!fs.existsSync(f)) return;
+  for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+  }
+}
+
+async function main() {
+  const cfgPath = process.argv[2];
+  if (!cfgPath) { console.error('使い方: node numbered_screenshot.cjs <設定.json>'); process.exit(2); }
+  loadEnv();
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  const base = process.env.TARGET_BASE_URL;
+  if (!base) { console.error('TARGET_BASE_URL がない'); process.exit(2); }
+  const { chromium } = require(path.join(process.cwd(), 'node_modules', '@playwright', 'test'));
+  const [w, h] = cfg.viewport || [1280, 900];
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ locale: 'en-GB', timezoneId: 'Asia/Tokyo', viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    const lg = cfg.login;
+    if (lg) {
+      await page.goto(new URL(lg.path, base).href);
+      await page.getByLabel(lg.user).fill(process.env[lg.userEnv] || '');
+      await page.getByLabel(lg.password).fill(process.env[lg.passwordEnv] || '');
+      await page.getByRole('button', { name: lg.submit }).click();
+      await page.waitForLoadState();
+    }
+    await page.goto(new URL(cfg.path, base).href);
+    await page.waitForLoadState('networkidle');
+    for (const a of cfg.before || []) {
+      if (a.check) await page.locator(a.check).first().check();
+      if (a.fill) await page.locator(a.fill[0]).first().fill(a.fill[1]);
+      if (a.click) { await page.locator(a.click).first().click(); await page.waitForLoadState('networkidle'); }
+    }
+    const missing = [];
+    const boxes = [];
+    for (const m of cfg.marks) {
+      const loc = page.locator(m.sel).nth(m.nth || 0);
+      if (await loc.count() === 0) { missing.push(m.no); continue; }
+      const bb = await loc.boundingBox();
+      if (!bb) { missing.push(m.no); continue; }
+      boxes.push({ no: m.no, side: m.side || 'left', ...bb });
+    }
+    const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+    await page.evaluate(({ boxes, scroll }) => {
+      for (const b of boxes) {
+        const x = b.x + scroll.x, y = b.y + scroll.y;
+        const frame = document.createElement('div');
+        frame.style.cssText = `position:absolute;left:${x - 2}px;top:${y - 2}px;width:${b.width + 4}px;height:${b.height + 4}px;` +
+          'border:2px solid #d0021b;border-radius:3px;z-index:99998;pointer-events:none;box-sizing:border-box';
+        const tag = document.createElement('div');
+        tag.textContent = String(b.no);
+        const tx = b.side === 'right' ? x + b.width + 4 : x - 12, ty = b.side === 'right' ? y + b.height / 2 - 10 : y - 14;
+        tag.style.cssText = `position:absolute;left:${tx}px;top:${ty}px;min-width:20px;height:20px;padding:0 4px;` +
+          'border-radius:10px;background:#d0021b;color:#fff;font:bold 12px/20px sans-serif;text-align:center;' +
+          'z-index:99999;pointer-events:none;box-sizing:border-box';
+        document.body.append(frame, tag);
+      }
+    }, { boxes, scroll });
+    const out = path.join(path.dirname(cfgPath), cfg.out);
+    if (cfg.padding !== undefined && boxes.length) {
+      const p = cfg.padding;
+      const x1 = Math.max(0, Math.min(...boxes.map(b => b.x + scroll.x)) - p);
+      const y1 = Math.max(0, Math.min(...boxes.map(b => b.y + scroll.y)) - p);
+      const x2 = Math.max(...boxes.map(b => b.x + scroll.x + b.width + (b.side === 'right' ? 30 : 0))) + p;
+      const y2 = Math.max(...boxes.map(b => b.y + scroll.y + b.height)) + p;
+      await page.screenshot({ path: out, fullPage: true, clip: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 } });
+    } else {
+      await page.screenshot({ path: out, fullPage: true });
+    }
+    console.log(`書いた: ${out}（印 ${boxes.length} 個）`);
+    if (missing.length) console.log(`見つからない項目の番号: ${missing.join(', ')}（この状態の画面に出ない項目か、セレクタの誤り）`);
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(e => { console.error(e.message); process.exit(1); });

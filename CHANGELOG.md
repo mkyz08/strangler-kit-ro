@@ -7,6 +7,13 @@
 
 ## [未リリース]
 
+### 追加
+
+- 人が読みやすい仕様書の様式（Kartrisの SCR-036 での試行）: 画面仕様書の要点（§0）を開いた画面に収まる「できること・気をつける癖・どこから読むか」にし、
+  詳細を`<details>`に折りたたむ。§2 に§4 のNoを描いた番号入りの画像を埋め込む（`scripts/spec/numbered_screenshot.cjs`）。
+  §5 の画面遷移と、リクエスト仕様書§4 の分岐の多い処理を Mermaid の図にする（`scripts/spec/check_mermaid.cjs`で描けるかを確かめる）。
+  テンプレート・`writing_style.md` §2・`spec-screen`の手順1.5と4.5に反映し、`modification_with_speckit.md`に「`--after`は取り込むまでの確認」を書いた。
+
 ## [1.2.0] - 2026-12-18
 
 ### 追加

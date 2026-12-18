@@ -104,7 +104,7 @@
 │   └── expected/<ID>/           ← 期待する出力ファイル（現行の出力から採取したもの。採取元を記録する）
 ├── scripts/
 │   ├── inventory/               ← 技術別の棚卸しスクリプト（本ツールの一部）
-│   ├── spec/                    ← 一覧類の生成（CRUD図`gen_crud.py`・メッセージ一覧の機械抽出`gen_messages.py`・テーブル定義書の骨格`gen_tables.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
+│   ├── spec/                    ← 一覧類の生成（CRUD図`gen_crud.py`・メッセージ一覧の機械抽出`gen_messages.py`・テーブル定義書の骨格`gen_tables.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・番号入りの画面イメージ`numbered_screenshot.cjs`・図の点検`check_mermaid.cjs`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
 │   └── ledger/                  ← 台帳・一覧類の定型の追記・更新（`ledger.py`: 課題の採番・単位のステータスとテスト件数・テーブル一覧の使用単位・点検。本ツールの一部）
 └── .claude/
     ├── agents/                  ← サブエージェント定義（本ツールの一部）

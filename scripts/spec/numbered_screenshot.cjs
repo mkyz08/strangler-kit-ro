@@ -10,14 +10,15 @@
  *   {
  *     "path": "Admin/_CustomersList.aspx",      // TARGET_BASE_URL からの相対
  *     "login": {                                // 省略するとログインしない
- *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル・ボタンの名前
+ *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル（無ければプレースホルダー）・ボタンの名前
  *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
  *     },
  *     "out": "SCR-036_numbered.png",            // 設定と同じフォルダに書く
- *     "viewport": [1280, 900],
+ *     "viewport": [1280, 900],                 // 縦に長い画面は高さをページ全体が入る値にする（足りないと下の部品が描かれないことがある）
  *     "before": [{ "check": "input[name=chkBulkCustomer]" }, { "fill": ["#id", "値"] }, { "click": "#id" }],
  *                                                // ほかに { "goto": "相対URL" }・{ "select": ["#id", "値"] }・{ "wait": ミリ秒 }（アニメーションの終わりを待つ）。上から順に行う
  *     "marks": [{ "no": 1, "sel": "h1" }, { "no": 20, "sel": "input[name=chkBulkCustomer]", "nth": 0, "side": "right" }],
+ *                                                // no は文字列でもよい（"C-10"・"列2"）。sel は見た目の部品を指す（select2 等で包まれるかは画面ごとに確かめ、決め打ちしない）
  *                                                // side: 番号の位置。"left"（左上。既定）か "right"（右。小さい部品が並ぶとき）
  *     "padding": 24                              // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
  *   }
@@ -54,8 +55,8 @@ async function main() {
     const lg = cfg.login;
     if (lg) {
       await page.goto(new URL(lg.path, base).href);
-      await page.getByLabel(lg.user).fill(process.env[lg.userEnv] || '');
-      await page.getByLabel(lg.password).fill(process.env[lg.passwordEnv] || '');
+      await page.getByLabel(lg.user).or(page.getByPlaceholder(lg.user)).first().fill(process.env[lg.userEnv] || '');
+      await page.getByLabel(lg.password).or(page.getByPlaceholder(lg.password)).first().fill(process.env[lg.passwordEnv] || '');
       await page.getByRole('button', { name: lg.submit }).click();
       await page.waitForLoadState();
     }

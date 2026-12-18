@@ -3,7 +3,7 @@
 
 使い方: python3 -I scripts/spec/split_sentences.py [--fix] [--min-len N] <ファイルまたはディレクトリ...>
   既定は点検だけ（直すべき行を「ファイル:行番号」で出し、1件でもあれば終了コード1）。--fix で書き換える。
-  ディレクトリを渡すと、その下の *.md をすべて対象にする。
+  ディレクトリを渡すと、その下の *.md をすべて対象にする（docs/templates・docs/rules はキットの部品なので除く）。
 文の区切り: 括弧（（）「」『』()[]【】）とバッククォートの外にある「。」の後ろ。
 直すところ:
   - 段落・箇条書き・引用の行: 1行に詰まった文を文ごとの行に分け、行末に <br> を付ける
@@ -166,7 +166,9 @@ def main(argv):
     files = []
     for a in args:
         if os.path.isdir(a):
-            for root, _, names in os.walk(a):
+            for root, dirs, names in os.walk(a):
+                # キットの部品（テンプレート・ルール集）は成果物ではないので、ディレクトリ指定では対象にしない
+                dirs[:] = [d for d in dirs if not (os.path.basename(root.rstrip("/")) == "docs" and d in ("templates", "rules"))]
                 files += [os.path.join(root, n) for n in sorted(names) if n.endswith(".md")]
         elif os.path.isfile(a):
             files.append(a)

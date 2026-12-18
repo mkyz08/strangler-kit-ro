@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""仕様書の読みやすさを点検する（docs/rules/writing_style.md §2。読みやすい様式が改修・訂正で崩れないように）。
+
+使い方: python3 -I scripts/spec/check_readability.py [--cell N] [--list] <ファイルまたはディレクトリ...>
+  ディレクトリを渡すと、その下の 01_current_spec.md・02_request_spec.md を対象にする。
+  「警告」は様式が崩れている箇所（1件でもあれば終了コード1）、「参考」は人が見て直すか決める箇所（終了コードに数えない）。
+  --list で長い表のセルの位置も1か所ずつ出す。
+
+警告（画面・バッチ・帳票の 01_current_spec.md。様式は docs/templates/current_spec_template.md）:
+  - §0 要点に折りたたみ（<details>）が無い。折りたたみの外の短い要点が長い（30行・2,000字を超える）。
+  - 画面仕様書の §2 に番号入りの画面イメージ（images/<ID>_numbered.png）が無い。§5 に画面遷移の図（mermaid）が無い。
+  - 本文に古い形の改訂の注記「（改訂 YYYY-MM-DD: …）」が残っている（今の形は「〔改修NNN〕」。全文書）。
+参考:
+  - リクエスト仕様書で、チェックと処理の表の行が合わせて --branches 行（既定12）以上あるのに、処理の流れの図（mermaid）が無いリクエスト
+    （分岐が多ければ図にする。表の行が多くても一本道なら図は要らない）。
+  - 表のセルが --cell 字（既定200。<br>・バッククォートを除いた字数）を超える。文書ごとの件数と最長を出す。
+対象外: 改訂履歴の節、コードブロックの中。
+"""
+import argparse
+import os
+import re
+import sys
+
+OLD_NOTE = re.compile(r"[（〈(]改訂[ 　]?\d{4}-\d{2}-\d{2}")
+SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+
+
+def targets(paths):
+    for p in paths:
+        if os.path.isdir(p):
+            for root, _, files in os.walk(p):
+                for f in sorted(files):
+                    if f in ("01_current_spec.md", "02_request_spec.md"):
+                        yield os.path.join(root, f)
+        else:
+            yield p
+
+
+def body_lines(text):
+    """改訂履歴より前の行を、コードブロックの中かどうかと一緒に返す。"""
+    out, code = [], False
+    for i, line in enumerate(text.split("\n"), 1):
+        if line.startswith("## 改訂履歴"):
+            break
+        if line.lstrip().startswith("```"):
+            code = not code
+            out.append((i, line, True))
+            continue
+        out.append((i, line, code))
+    return out
+
+
+def section(lines, start_pat, level="## "):
+    """見出しが start_pat に合う節の行（見出しを除く）を返す。"""
+    res, inside = [], False
+    for i, line, code in lines:
+        if not code and line.startswith(level):
+            if inside:
+                break
+            inside = bool(re.match(start_pat, line))
+            continue
+        if inside:
+            res.append((i, line, code))
+    return res
+
+
+def cells(line):
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    return re.split(r"(?<!\\)\|", s)
+
+
+def visible_len(cell):
+    return len(re.sub(r"<br\s*/?>|`", "", cell).strip())
+
+
+def check(path, args):
+    text = open(path, encoding="utf-8").read()
+    lines = body_lines(text)
+    warns = []
+    name = os.path.basename(path)
+
+    unit01 = name == "01_current_spec.md" and re.search(r"/(screens|batches|reports)/", path.replace(os.sep, "/"))
+    zero = section(lines, r"## 0\.") if unit01 else []
+    if zero:
+        short = []
+        for i, line, code in zero:
+            if line.strip() == "<details>":
+                break
+            short.append(line)
+        if not any(l.strip() == "<details>" for _, l, _ in zero):
+            warns.append("§0 要点に折りたたみ（<details>）が無い（短い要点と、詳細の折りたたみに分ける）")
+        else:
+            n_lines = sum(1 for l in short if l.strip())
+            n_chars = sum(len(l) for l in short)
+            if n_lines > 30 or n_chars > 2000:
+                warns.append(f"§0 の折りたたみの外が長い（{n_lines}行・{n_chars}字。目安30行・2,000字）")
+
+    if name == "01_current_spec.md" and "/screens/" in path.replace(os.sep, "/"):
+        s2 = section(lines, r"## 2\.")
+        if not any("_numbered.png" in l for _, l, _ in s2):
+            warns.append("§2 に番号入りの画面イメージ（images/<ID>_numbered.png）が無い（scripts/spec/numbered_screenshot.cjs）")
+        s5 = section(lines, r"## 5\.")
+        if not any(l.strip().startswith("```mermaid") for _, l, _ in s5):
+            warns.append("§5 に画面遷移の図（mermaid）が無い")
+
+    if name == "02_request_spec.md":
+        req, rows, has_fig = None, 0, False
+        sub = None
+
+        def flush():
+            if req and rows >= args.branches and not has_fig:
+                warns.append(f"参考: {req}: チェックと処理の表が{rows}行あるが、処理の流れの図（mermaid）が無い")
+
+        for i, line, code in lines:
+            if not code and line.startswith("## "):
+                flush()
+                m = re.match(r"## (REQ-[A-Z]+-\d+-\d+)", line)
+                req, rows, has_fig, sub = (m.group(1) if m else None), 0, False, None
+                continue
+            if req is None:
+                continue
+            if line.strip().startswith("```mermaid"):
+                has_fig = True
+            if not code and line.startswith("### "):
+                sub = line
+                continue
+            if sub and re.match(r"### [34]\.", sub) and line.startswith("|") and not SEP.match(line):
+                rows += 1
+        flush()
+        # 見出し行を数えないよう、表ごとに1行引く代わりに目安を高めにしている（--branches）。
+
+    long_cells = []
+    for i, line, code in lines:
+        if code or not line.lstrip().startswith("|") or SEP.match(line):
+            continue
+        for c in cells(line):
+            n = visible_len(c)
+            if n > args.cell:
+                long_cells.append((i, n))
+    if long_cells:
+        top = max(long_cells, key=lambda x: x[1])
+        warns.append(f"参考: 表のセルが{args.cell}字を超える: {len(long_cells)}か所（最長 {top[1]}字・{top[0]}行。表の下の注に出すか、行を分ける）")
+        if args.list:
+            for i, n in long_cells:
+                warns.append(f"  {i}行: {n}字")
+
+    old = [i for i, line, code in lines if not code and OLD_NOTE.search(line)]
+    if old:
+        warns.append(f"古い形の改訂の注記: {len(old)}行（{', '.join(map(str, old[:5]))}{' …' if len(old) > 5 else ''}。今の形は「〔改修NNN〕」）")
+    return warns
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("paths", nargs="+")
+    ap.add_argument("--cell", type=int, default=200, help="表のセルの字数の目安（既定200）")
+    ap.add_argument("--branches", type=int, default=12, help="図を求めるチェックと処理の表の行数（既定12）")
+    ap.add_argument("--list", action="store_true", help="長い表のセルを1か所ずつ出す")
+    args = ap.parse_args()
+    total = notes = files = 0
+    for path in targets(args.paths):
+        w = check(path, args)
+        if w:
+            files += 1
+            for x in w:
+                if x.startswith("  "):
+                    print(f"    {x.strip()}")
+                    continue
+                if x.startswith("参考: "):
+                    notes += 1
+                else:
+                    total += 1
+                    x = "警告: " + x
+                print(f"{path}: {x}")
+    print(f"警告: {total}件、参考: {notes}件（{files}文書）")
+    return 1 if total else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

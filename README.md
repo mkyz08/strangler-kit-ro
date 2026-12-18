@@ -87,9 +87,9 @@
 │       ├── test_execution.md テストの実行範囲（全件は節目の1回）と安定確認（連続実行は不安定になりやすいテストだけ）
 │       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
-│   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）
+│   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）、案件の写しとキットの照合（check_kit_sync.py）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / check_schema / add_findings / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
+│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / check_schema / add_findings / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_readability（読みやすさの点検） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
@@ -257,6 +257,9 @@ tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
 
 キットの版は `VERSION` に書き、リリースのときに Git のタグ（`v1.0.0` の形）と GitHub Release を作ります。変更は `CHANGELOG.md` に記録します。
 案件に導入するときは、写した版を案件の `CLAUDE.md` の「導入したキットの版」に書いてください（後でキットの改善を取り込むとき、差分を追えるように）。
+キットの新しい版を案件に写した後は、案件のルートで
+`python3 -I <キット>/scripts/setup/check_kit_sync.py --kit <キット>` を流し、部品ごとに「同じ・取り込み漏れ（キットの古い版のまま）・
+写しで変えた・写しに無い」を確かめてから、案件の `CLAUDE.md` の版を書き換えます。
 
 | 版 | 上げるとき |
 |---|---|

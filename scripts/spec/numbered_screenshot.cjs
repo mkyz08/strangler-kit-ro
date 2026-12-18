@@ -16,7 +16,7 @@
  *     "out": "SCR-036_numbered.png",            // 設定と同じフォルダに書く
  *     "viewport": [1280, 900],
  *     "before": [{ "check": "input[name=chkBulkCustomer]" }, { "fill": ["#id", "値"] }, { "click": "#id" }],
- *                                                // ほかに { "goto": "相対URL" }・{ "select": ["#id", "値"] }。上から順に行う
+ *                                                // ほかに { "goto": "相対URL" }・{ "select": ["#id", "値"] }・{ "wait": ミリ秒 }（アニメーションの終わりを待つ）。上から順に行う
  *     "marks": [{ "no": 1, "sel": "h1" }, { "no": 20, "sel": "input[name=chkBulkCustomer]", "nth": 0, "side": "right" }],
  *                                                // side: 番号の位置。"left"（左上。既定）か "right"（右。小さい部品が並ぶとき）
  *     "padding": 24                              // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
@@ -67,6 +67,7 @@ async function main() {
       if (a.check) await page.locator(a.check).first().check();
       if (a.fill) await page.locator(a.fill[0]).first().fill(a.fill[1]);
       if (a.click) { await page.locator(a.click).first().click(); await page.waitForLoadState('networkidle'); }
+      if (a.wait) await page.waitForTimeout(a.wait);
     }
     const missing = [];
     const boxes = [];

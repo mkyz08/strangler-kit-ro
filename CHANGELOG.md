@@ -24,6 +24,7 @@
 - `numbered_screenshot.cjs`: ログイン欄にラベルが無い現行（Dolibarr）ではプレースホルダーで探す。縦に長い画面の viewport の高さ、番号に文字列（`C-10`・`列2`）、select2 を決め打ちしない旨を使い方に足した。
 - `split_sentences.py`: ディレクトリ指定では `docs/templates`・`docs/rules`（キットの部品）を対象にしない（`docs` を渡すと部品の671か所が出ていた）。
 - `ledger.py`: 冒頭の説明文を raw 文字列にした（`\|` の SyntaxWarning）。
+- `spec-batch`の手順3にCLIスクリプトの起動と干渉の避け方。`current_spec_batch_template.md` §2: コマンドラインのスクリプトの「CLIスクリプト共通」の表（実行環境の検査・引数の検査と使い方・認証・終了コード・標準出力・試行モード・環境変数等）。`test_foundation_template.md`: `TARGET_SCRIPT_CMD`（置換子`{script}`・`{args}`・`{env}`）。`pattern_guide_template.md` §2: 後に続く単位ごとに確かめること（任意）。`php_dolibarr.md` §3: `dol_now('tzserver')`と`idate()`で時差が二重に掛かる（Dolibarrの検証 BAT-008）。
 - `writing_style.md` §2: 残る未確定事項の数は未チェックの数と合わせ、一部だけ未確認が残る項目は分ける。§4 の節をまたいで No が重なるときの番号入り画像の描き方（Dolibarr の検証）。
 
 ## [1.3.0] - 2026-12-18

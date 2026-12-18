@@ -49,6 +49,7 @@
 | `TARGET_DB_CLIENT` | DBドライバ（`pg`・`mssql`・`oracledb`・`mysql2`） | |
 | `TARGET_DB_HOST`・`TARGET_DB_PORT`・`TARGET_DB_NAME`・`TARGET_DB_USER`・`TARGET_DB_PASSWORD` | DB接続 | |
 | `TARGET_BATCH_CMD` | バッチを起動するコマンドの雛形。差し込む値は置換子で書く（例: `{jobid}`（ジョブ名・ID）、`{user}`（実行利用者。既定はテスト用の管理者）、`{args}`（引数））。置換は`tests/lib/`が行い、テストのコードはコマンドの文字列を直接書き換えない | |
+| `TARGET_SCRIPT_CMD` | ジョブスケジューラを通らないコマンドラインのスクリプトを起動するコマンドの雛形（バッチがそうした作りの場合だけ）。置換子は`{script}`（スクリプトのパス）・`{args}`（引数。`tests/lib/`が配列で1つずつ渡し、シェルで解釈させない）・`{env}`（スクリプトに渡す環境変数。例: `docker compose exec -e NAME=値`。環境変数で挙動が変わるスクリプトをテストするため） | |
 | `TARGET_FILES_DIR` | バッチ・帳票の入出力ファイルを受け渡すディレクトリ | |
 | `TARGET_MAIL_API` | 送信されたメールを確認するAPI（メールの受け口） | |
 

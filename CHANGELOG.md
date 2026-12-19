@@ -18,6 +18,7 @@
   `speckit_implementer_agent_template.md`の`model: sonnet`の固定を外した（案件で決めたときに足す）。雛形（画面・バッチ・帳票の仕様書、`canon-delta.md`、implementer）の本文と、`check_change.py`・`gen_tables_mssql.py`・`numbered_screenshot.cjs`の使い方の例から Kartris の名前を除いた。
 - `gen_tables.py` を `gen_tables_dolibarr.py` に改名した（中身はDolibarr型のDDL〈`llx_*.sql`〉専用で、名前が汎用に見えたため）。
 - Dolibarrの検証 SCR-001（ログイン）から: `request_spec_template.md`「全リクエストで動く処理」に「ページ側の条件」の列（ページの定数・設定で共通の処理の結果が変わるもの）、`spec-screen` 1.5 の実機の観察で確かめた要素のセレクタを記録させる、`test_execution.md`の時間帯をまたぐ実行を画面（有効期間・期限の判定）にも広げた。
+- Dolibarrの検証 BAT-009（未払い請求書の通知メール（営業担当宛））から: 仕様書のテンプレートの改訂履歴の種類に「承認」（`ledger.py approve`が書く）を足し、仕様レビュー前の書き足しは「初版」に含めると明記した。`spec-batch`の共通処理の切り出しのあと、パターンガイドの「2件目で切り出す候補」の表をオーケストレーターが更新する。`spec-screen`の台帳の追記で、同じ原因の欠陥が別の単位にもあるときは単位ごとに別IDで登録し元のIDを書く。
 - 本文の改訂の注記を短い形「〔改修NNN〕」（変更IDの番号）にした（旧: 「（改訂 YYYY-MM-DD: <変更ID>）」）。日付と変更の名前は文書の改訂履歴で引く。改修が重なった文書で長い括弧が文を切り、読みにくかったため（Kartrisの SCR-036 で 1 文書に約50か所）。テンプレート15本・`gen_tables*.py`・`modification_with_speckit.md`・`speckit_canon_delta_template.md`。既に作った文書は置き換えてよい（様式の変更。`check_change.py --after`は終わった改修では通らなくなる）。
 - `numbered_screenshot.cjs`: 採取の前の操作に `goto`（別のURLへ移る）・`select`（選択肢を選ぶ）・`wait`（アニメーションの終わりを待つ）を足し、番号と枠を最前面にした（モーダルの上でも隠れない）。Kartrisの完了6単位を新しい様式に直したときの不足。
 - `check_change.py`: 「影響する現行仕様」の振る舞いの列に`—（訂正）`（改修の途中で見つけた正本の訂正）を書けるようにした。<br>

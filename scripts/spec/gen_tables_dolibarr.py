@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """テーブル定義書の骨格（DDLから機械的に書ける部分）を生成する。Dolibarr型（install/mysql/tables/llx_*.sql と *.key.sql、
 install/pgsql/functions/*.sql）向け。
-使い方: python3 -I scripts/spec/gen_tables.py <installのディレクトリ> <docsのディレクトリ> [--force] [テーブル名…]
+使い方: python3 -I scripts/spec/gen_tables_dolibarr.py <installのディレクトリ> <docsのディレクトリ> [--force] [テーブル名…]
 - 既にある定義書は上書きしない（--force で上書き）。サブエージェントが書いた部分を消さないため。
 - 機械的に書くもの: §1の論理名・種類・利用単位（docs/テーブル一覧.md から）、§2の列名・型・NULL・PK・FK・既定値・DDLのコメント、
   §3の制約・索引、§4のFKによるリレーション（参照する側・される側）、§5のPostgreSQLのトリガー。
@@ -100,7 +100,7 @@ for t, d in sorted(tables.items()):
     for name, kind, c, target, ref in keys.get(t, []):
         if kind == "FK": fkcol[c] = target
     L = [f"# テーブル定義書: {t}（{lname}）", "",
-         f"- 作成: SKILL `spec-db`（骨格: `scripts/spec/gen_tables.py`、{today}。値の設定元・コード種別・§5の確認・§6: `legacy-analyzer`）",
+         f"- 作成: SKILL `spec-db`（骨格: `scripts/spec/gen_tables_dolibarr.py`、{today}。値の設定元・コード種別・§5の確認・§6: `legacy-analyzer`）",
          f"- 作成日: {today}",
          f"- 定義元: `{rel(d['file'])}:{d['line']}`（MySQLの構文のDDL）、索引・制約は`*.key.sql`、トリガーは`htdocs/install/pgsql/functions/`",
          "", "現行DBのテーブルの定義と使われ方を記述する。定義の正本は現行のDDL（または現行DB）であり、本書はその読み取りと、",
@@ -148,6 +148,6 @@ for t, d in sorted(tables.items()):
           "「（訂正 YYYY-MM-DD: TC-…で判明。旧: …）」「〔改修NNN〕」（NNN は下の表の変更IDの番号。日付と変更の名前は表で引く。改訂の旧い記述は本文に残さない。その変更の`spec.md`の「変更前」とgitに残る）と注記する",
           "（改修の進め方は`docs/rules/modification_with_speckit.md`）。", "",
           "| 日付 | 種類（初版/訂正/改訂） | 変更ID（改訂の場合。Spec Kitの`specs/NNN-<変更名>/`等） | 内容（章・項目） | 関連するテストケース | 記入者 |",
-          "|---|---|---|---|---|---|", f"| {today} | 初版 | | 骨格（DDLから生成） | | `scripts/spec/gen_tables.py` |", ""]
+          "|---|---|---|---|---|---|", f"| {today} | 初版 | | 骨格（DDLから生成） | | `scripts/spec/gen_tables_dolibarr.py` |", ""]
     open(path, "w", encoding="utf-8").write("\n".join(L)); made += 1
 print(f"tables={len(tables)} made={made} skipped={skipped} out={OUT}")

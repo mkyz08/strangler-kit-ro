@@ -12,8 +12,8 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
 
   | No | 文書 | 変更前（正本の文章） | 変更後（書き換え後の文章） |
   |---|---|---|---|
-  | 1 | `docs/screens/SCR-036_顧客一覧/01_current_spec.md` | 旧い文章 | 新しい文章〔改修NNN〕 |
-  | 2 | `docs/課題台帳.md`（行: FND-SCR-036-01） | 旧い文章 | 新しい文章 |
+  | 1 | `docs/screens/SCR-001_<画面名>/01_current_spec.md` | 旧い文章 | 新しい文章〔改修NNN〕 |
+  | 2 | `docs/課題台帳.md`（行: FND-SCR-001-01） | 旧い文章 | 新しい文章 |
   | 3 | `docs/screens/.../01_current_spec.md` | 消す文章 | （削除） |
   | 4 | `docs/screens/.../01_current_spec.md`（表の末尾: ## 改訂履歴） | （追加） | 足す行 |
   | 5 | `docs/screens/.../03_test_spec.md` | 見たが変えない文章 | （変更なし） |
@@ -30,8 +30,8 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
 
   | 文書 | 行の目印（その行に含まれる語。`*`は文書全体） | 変えない理由 |
   |---|---|---|
-  | `docs/screens/SCR-023_<画面名>/01_current_spec.md` | §0 未確定事項の件数 | 件数は変わらない |
-  | `docs/tables/tblKartrisReviews_レビュー.md` | * | 別のテーブルの切り詰め |
+  | `docs/screens/SCR-002_<画面名>/01_current_spec.md` | §0 未確定事項の件数 | 件数は変わらない |
+  | `docs/tables/<テーブル物理名>_<論理名>.md` | * | 別のテーブルの切り詰め |
 - 変更後に`<後で書く: …>`があれば、まだ書けない行（実機の結果・コミットID等）。`--apply`しない。`--after`では誤り。
 
 複数行の文章・新しい節（Kartrisの改修007 K-007-1。表のセルは1行に限られる）:

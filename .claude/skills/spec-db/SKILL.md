@@ -21,7 +21,7 @@ description: Phase 1.3として、現行DBのテーブル定義書（docs/tables
 2. **テーブル定義書**: 2段に分けて作る（DDLの書き写しをサブエージェントにさせないため）。
    - **2a. 骨格の生成（オーケストレーター）**: DDLから機械的に書ける部分を、スクリプトで`docs/tables/<テーブル物理名>_<論理名>.md`に
      生成する（列名・型・NULL・PK・FK・既定値・DDLのコメント、制約・索引、FKによるリレーション、DB内のトリガー、§1の利用単位）。
-     Dolibarr型（`install/mysql/tables/`）は`python3 -I scripts/spec/gen_tables.py <installのディレクトリ> docs`。既にある定義書は
+     Dolibarr型（`install/mysql/tables/`）は`python3 -I scripts/spec/gen_tables_dolibarr.py <installのディレクトリ> docs`。既にある定義書は
      上書きしない。SQL Serverは現行DBのカタログから作る（`sqlcmd … -y 0 -i scripts/spec/mssql_catalog.sql`の出力の見出し行を除いてJSONにし、
      `python3 -I scripts/spec/gen_tables_mssql.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム>`。`--src`を付けると、アプリのソースに埋め込まれた書き込みのSQL（行番号つき）とDBオブジェクトの呼び出し元を骨格に出す（付けなければソースは調べない）。プロシージャの名前の接頭辞で呼び出し側が分かれる命名規則があれば`--side <接頭辞>:<その側>:<それ以外の側>`を付ける。DBオブジェクト仕様書の骨格と
      ストアドプロシージャ一覧（`docs/db_objects/ストアドプロシージャ一覧.md`）も作る）。PostgreSQLも現行DBのカタログから作る（`psql "<接続文字列>" -X -At -v ON_ERROR_STOP=1 -f scripts/spec/pg_catalog.sql > catalog.json`の後、`python3 -I scripts/spec/gen_tables_pg.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム> --src-ext <ソースの拡張子>`。オプションはSQL Server版と同じ（`--side`は無い）。関数・プロシージャ一覧（`docs/db_objects/関数・プロシージャ一覧.md`。シーケンスの一覧を含む）を作る。同じ名前の関数〈オーバーロード〉は1つの文書にまとめる。DBの設定〈照合順序・タイムゾーン等〉は`docs/rules/db/postgresql.md` §0で確かめる）。他の技術ではDDLの形式に合わせたスクリプトを用意する（無ければ2bで全部を書かせる）。

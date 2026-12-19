@@ -14,6 +14,9 @@
 
 ### 変更
 
+- 案件固有の記述をキットから除いた: `numbered_screenshot.cjs`の言語・時刻を固定の`en-GB`から、設定の`locale`・`timezoneId`→`tests/playwright.config.ts`の値→`ja-JP`・`Asia/Tokyo`の順に取るようにした。<br>
+  `speckit_implementer_agent_template.md`の`model: sonnet`の固定を外した（案件で決めたときに足す）。雛形（画面・バッチ・帳票の仕様書、`canon-delta.md`、implementer）の本文と、`check_change.py`・`gen_tables_mssql.py`・`numbered_screenshot.cjs`の使い方の例から Kartris の名前を除いた。
+- `gen_tables.py` を `gen_tables_dolibarr.py` に改名した（中身はDolibarr型のDDL〈`llx_*.sql`〉専用で、名前が汎用に見えたため）。
 - Dolibarrの検証 SCR-001（ログイン）から: `request_spec_template.md`「全リクエストで動く処理」に「ページ側の条件」の列（ページの定数・設定で共通の処理の結果が変わるもの）、`spec-screen` 1.5 の実機の観察で確かめた要素のセレクタを記録させる、`test_execution.md`の時間帯をまたぐ実行を画面（有効期間・期限の判定）にも広げた。
 - 本文の改訂の注記を短い形「〔改修NNN〕」（変更IDの番号）にした（旧: 「（改訂 YYYY-MM-DD: <変更ID>）」）。日付と変更の名前は文書の改訂履歴で引く。改修が重なった文書で長い括弧が文を切り、読みにくかったため（Kartrisの SCR-036 で 1 文書に約50か所）。テンプレート15本・`gen_tables*.py`・`modification_with_speckit.md`・`speckit_canon_delta_template.md`。既に作った文書は置き換えてよい（様式の変更。`check_change.py --after`は終わった改修では通らなくなる）。
 - `numbered_screenshot.cjs`: 採取の前の操作に `goto`（別のURLへ移る）・`select`（選択肢を選ぶ）・`wait`（アニメーションの終わりを待つ）を足し、番号と枠を最前面にした（モーダルの上でも隠れない）。Kartrisの完了6単位を新しい様式に直したときの不足。
@@ -27,6 +30,10 @@
 - `ledger.py`: 冒頭の説明文を raw 文字列にした（`\|` の SyntaxWarning）。
 - `spec-batch`の手順3にCLIスクリプトの起動と干渉の避け方。`current_spec_batch_template.md` §2: コマンドラインのスクリプトの「CLIスクリプト共通」の表（実行環境の検査・引数の検査と使い方・認証・終了コード・標準出力・試行モード・環境変数等）。`test_foundation_template.md`: `TARGET_SCRIPT_CMD`（置換子`{script}`・`{args}`・`{env}`）。`pattern_guide_template.md` §2: 後に続く単位ごとに確かめること（任意）。`php_dolibarr.md` §3: `dol_now('tzserver')`と`idate()`で時差が二重に掛かる（Dolibarrの検証 BAT-008）。
 - `writing_style.md` §2: 残る未確定事項の数は未チェックの数と合わせ、一部だけ未確認が残る項目は分ける。§4 の節をまたいで No が重なるときの番号入り画像の描き方（Dolibarr の検証）。
+
+### 削除
+
+- `scripts/spec/add_findings.py`: `ledger.py finding-add`と役割が重なり、SKILLから使われていなかった。
 
 ## [1.3.0] - 2026-12-18
 

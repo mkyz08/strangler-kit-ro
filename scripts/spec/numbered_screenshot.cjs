@@ -8,19 +8,20 @@
  *
  * 設定（JSON。画像と同じフォルダに置き、採取し直せるようにする）:
  *   {
- *     "path": "Admin/_CustomersList.aspx",      // TARGET_BASE_URL からの相対
+ *     "path": "admin/customers.aspx",           // TARGET_BASE_URL からの相対
  *     "login": {                                // 省略するとログインしない
  *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル（無ければプレースホルダー）・ボタンの名前
  *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
  *     },
- *     "out": "SCR-036_numbered.png",            // 設定と同じフォルダに書く
+ *     "out": "SCR-001_numbered.png",            // 設定と同じフォルダに書く
  *     "viewport": [1280, 900],                 // 縦に長い画面は高さをページ全体が入る値にする（足りないと下の部品が描かれないことがある）
- *     "before": [{ "check": "input[name=chkBulkCustomer]" }, { "fill": ["#id", "値"] }, { "click": "#id" }],
+ *     "before": [{ "check": "input[name=chkSelect]" }, { "fill": ["#id", "値"] }, { "click": "#id" }],
  *                                                // ほかに { "goto": "相対URL" }・{ "select": ["#id", "値"] }・{ "wait": ミリ秒 }（アニメーションの終わりを待つ）。上から順に行う
- *     "marks": [{ "no": 1, "sel": "h1" }, { "no": 20, "sel": "input[name=chkBulkCustomer]", "nth": 0, "side": "right" }],
+ *     "marks": [{ "no": 1, "sel": "h1" }, { "no": 20, "sel": "input[name=chkSelect]", "nth": 0, "side": "right" }],
  *                                                // no は文字列でもよい（"C-10"・"列2"）。sel は見た目の部品を指す（select2 等で包まれるかは画面ごとに確かめ、決め打ちしない）
  *                                                // side: 番号の位置。"left"（左上。既定）か "right"（右。小さい部品が並ぶとき）
- *     "padding": 24                              // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
+ *     "padding": 24,                             // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
+ *     "locale": "ja-JP", "timezoneId": "Asia/Tokyo"   // 省略時は tests/playwright.config.ts の値（テストと同じ表示にする）。そこにも無ければ ja-JP・Asia/Tokyo
  *   }
  *
  * 接続先・ログインの値は環境変数、無ければ tests/.env から読む（値は表示しない）。
@@ -39,6 +40,14 @@ function loadEnv() {
   }
 }
 
+// tests/playwright.config.ts の use の locale・timezoneId を読む（テストと同じ言語・時刻で採取するため）
+function fromConfig(key) {
+  const f = path.join(process.cwd(), 'playwright.config.ts');
+  if (!fs.existsSync(f)) return undefined;
+  const m = fs.readFileSync(f, 'utf8').match(new RegExp(key + "\\s*:\\s*['\"]([^'\"]+)['\"]"));
+  return m ? m[1] : undefined;
+}
+
 async function main() {
   const cfgPath = process.argv[2];
   if (!cfgPath) { console.error('使い方: node numbered_screenshot.cjs <設定.json>'); process.exit(2); }
@@ -50,7 +59,8 @@ async function main() {
   const [w, h] = cfg.viewport || [1280, 900];
   const browser = await chromium.launch();
   try {
-    const ctx = await browser.newContext({ locale: 'en-GB', timezoneId: 'Asia/Tokyo', viewport: { width: w, height: h } });
+    const ctx = await browser.newContext({ locale: cfg.locale || fromConfig('locale') || 'ja-JP',
+      timezoneId: cfg.timezoneId || fromConfig('timezoneId') || 'Asia/Tokyo', viewport: { width: w, height: h } });
     const page = await ctx.newPage();
     const lg = cfg.login;
     if (lg) {

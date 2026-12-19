@@ -2,7 +2,7 @@
 """仕様書の読みやすさを点検する（docs/rules/writing_style.md §2。読みやすい様式が改修・訂正で崩れないように）。
 
 使い方: python3 -I scripts/spec/check_readability.py [--cell N] [--list] <ファイルまたはディレクトリ...>
-  ディレクトリを渡すと、その下の 01_current_spec.md・02_request_spec.md を対象にする。
+  ディレクトリを渡すと、その下の 01_current_spec.md・02_request_spec.md・03_test_spec.md を対象にする（03 は下の「テスト仕様書」の点検だけ）。
   「警告」は様式が崩れている箇所（1件でもあれば終了コード1）、「参考」は人が見て直すか決める箇所（終了コードに数えない）。
   --list で長い表のセルの位置も1か所ずつ出す。
 
@@ -10,6 +10,8 @@
   - §0 要点に折りたたみ（<details>）が無い。折りたたみの外の短い要点が長い（30行・2,000字を超える）。
   - 画面仕様書の §2 に番号入りの画面イメージ（images/<ID>_numbered.png）が無い。§5 に画面遷移の図（mermaid）が無い。
   - 本文に古い形の改訂の注記「（改訂 YYYY-MM-DD: …）」が残っている（今の形は「〔改修NNN〕」。全文書）。
+  - テスト仕様書（03_test_spec.md）のテストケースの表で、「前提条件」「操作」の列が全行同じ文（5行以上。ケースごとの前提・手順を
+    書かずに定型文で埋めている。Dolibarrの検証 SCR-057 でレビューまで気づかなかった）。
 参考:
   - リクエスト仕様書で、チェックと処理の表の行が合わせて --branches 行（既定12）以上あるのに、処理の流れの図（mermaid）が無いリクエスト
     （分岐が多ければ図にする。表の行が多くても一本道なら図は要らない）。
@@ -30,7 +32,7 @@ def targets(paths):
         if os.path.isdir(p):
             for root, _, files in os.walk(p):
                 for f in sorted(files):
-                    if f in ("01_current_spec.md", "02_request_spec.md"):
+                    if f in ("01_current_spec.md", "02_request_spec.md", "03_test_spec.md"):
                         yield os.path.join(root, f)
         else:
             yield p
@@ -77,11 +79,37 @@ def visible_len(cell):
     return len(re.sub(r"<br\s*/?>|`", "", cell).strip())
 
 
+def same_text_columns(lines, names=("前提", "操作"), min_rows=5):
+    """表のうち、見出しが names で始まる列が全行同じ文のものを返す（テスト仕様書の定型文の埋め草）。"""
+    out, i = [], 0
+    rows = [(n, l) for n, l, code in lines if not code]
+    while i < len(rows):
+        n, line = rows[i]
+        if line.lstrip().startswith("|") and i + 1 < len(rows) and SEP.match(rows[i + 1][1]):
+            head = [c.strip() for c in cells(line)]
+            body, j = [], i + 2
+            while j < len(rows) and rows[j][1].lstrip().startswith("|"):
+                body.append(cells(rows[j][1]))
+                j += 1
+            for k, h in enumerate(head):
+                if not h.startswith(names) or len(body) < min_rows:
+                    continue
+                vals = {re.sub(r"\s+", "", b[k]) for b in body if k < len(b)}
+                if len(vals) == 1 and next(iter(vals)):
+                    out.append(f"テスト仕様書の表（{n}行目から）の「{h}」列が全{len(body)}行同じ文（ケースごとの前提・手順を書く）")
+            i = j
+            continue
+        i += 1
+    return out
+
+
 def check(path, args):
     text = open(path, encoding="utf-8").read()
     lines = body_lines(text)
     warns = []
     name = os.path.basename(path)
+    if name == "03_test_spec.md":
+        return same_text_columns(lines)
 
     unit01 = name == "01_current_spec.md" and re.search(r"/(screens|batches|reports)/", path.replace(os.sep, "/"))
     zero = section(lines, r"## 0\.") if unit01 else []

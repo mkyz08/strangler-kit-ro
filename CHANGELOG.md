@@ -14,6 +14,9 @@
 
 ### 変更
 
+- `scripts/spec/check_change.py`: `--apply`は適用済みの行を飛ばす（もう一度全体に流しても`（追加）`の行が二重に入らない）。`--citations`は同じファイルの2つ目以降の範囲（`:265,1584-1607`・`` `:1133`・`:1145` ``）も調べ、`--alias 略称=ファイル名`で略した名前の出典（`cyan:812`）も調べる（Dolibarrの改修001）
+- `docs/rules/modification_with_speckit.md`: 適用の後の`split_sentences.py --fix`・`annotate_names.py`で`canon-delta.md`の変更後と食い違ったときの順番、撮り直しの行を済ませてから適用、`--alias`（Dolibarrの改修001）
+- `docs/templates/spec_checklist_template.md`: 9.6「改修で改訂したときは撮り直しの行を済ませた」を追加（Dolibarrの改修001）
 - 案件固有の記述をキットから除いた: `numbered_screenshot.cjs`の言語・時刻を固定の`en-GB`から、設定の`locale`・`timezoneId`→`tests/playwright.config.ts`の値→`ja-JP`・`Asia/Tokyo`の順に取るようにした。<br>
   `speckit_implementer_agent_template.md`の`model: sonnet`の固定を外した（案件で決めたときに足す）。雛形（画面・バッチ・帳票の仕様書、`canon-delta.md`、implementer）の本文と、`check_change.py`・`gen_tables_mssql.py`・`numbered_screenshot.cjs`の使い方の例から Kartris の名前を除いた。
 - `gen_tables.py` を `gen_tables_dolibarr.py` に改名した（中身はDolibarr型のDDL〈`llx_*.sql`〉専用で、名前が汎用に見えたため）。

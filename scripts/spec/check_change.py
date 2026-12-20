@@ -60,13 +60,17 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
       まず範囲を絞らずに流し、他の単位の行を見てから絞る）
   --only 1,5,12 または 50-78（--before・--apply・--after と一緒に。範囲とカンマを混ぜてよい）
       指定した行だけを扱う。適用の後で表の行を直したとき、直した行だけを適用する
-      （`--apply`をもう一度全体に流すと`（追加）`の行が二重に入る）
+      （`--apply`は適用済みの行〈変更後がもうあり、変更前が無い・`（追加）`の行が既にある〉を「適用済みのため飛ばす」と出して飛ばすので、
+      もう一度全体に流しても二重には入らない。Dolibarrの改修001で`（追加）`の24行が二重に入った）
   python3 -I scripts/spec/check_change.py <canon-delta.md> --citations --src <改修するソースのディレクトリ> [--base master]
       正本の出典の行番号（`<ファイル名>:<行>`・`:<行>-<行>`）のうち、改修で行がずれた・変わった行を指すものを出す（K-007-4）。
       `--base`（既定: master と今のブランチの分かれ目）から作業中のファイルまでの`git diff`で、改修したファイルの行の対応を作る。
       表のどれかの行の変更後に書いた出典（改修後の行番号）と、変更前で置き換える行にある出典は出さない。
       ずれた出典は「改修後は :<行>」、変わった行の出典は「改修で変わった行（読み直す）」と出すので、変更表に訂正の行を足す。
       実装の後、変更表を`--before`で確かめる前に流す（`--after`の前にももう一度流す）。
+      同じファイルの2つ目以降の範囲（`:265,1584-1607`・`` `:1133`・`:1145` ``）も調べる。
+      正本で略した名前で書いた出典（`cyan:812`）は`--alias cyan=pdf_cyan.modules.php`で調べる（何度でも指定できる。
+      Dolibarrの改修001で、略した出典とカンマの後の範囲を見ず、ずれた出典を手で洗い出した）
 
 --before は、`（追加）`の行について、見出しが文書にあり、その後に表があり、足す行のセルの数が表の見出しの列の数と
 同じことも確かめる（無い・合わないときは、書式の準備として節・表を足すか、行を直す）。
@@ -488,7 +492,8 @@ def map_line(n: int, hunks: list[tuple[int, int, int, int]]) -> int | None:
     return n + delta
 
 
-def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: list[dict] | None = None) -> tuple[list[str], int]:
+def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: list[dict] | None = None,
+                    aliases: dict[str, str] | None = None) -> tuple[list[str], int]:
     hunks = diff_hunks(root, src, base)
     if not hunks:
         return [], 0
@@ -501,8 +506,12 @@ def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: li
         by_name.setdefault(p.rsplit("/", 1)[-1], []).append(p)
     afters = [r["after"] for r in rows if r["after"] not in (DELETE, KEEP)]
     befores = [r for r in rows if r["before"] != ADD]
-    pat = re.compile(r"((?:[\w.-]+/)*)(" + "|".join(re.escape(n) for n in sorted(by_name, key=len, reverse=True))
+    aliases = {k: v for k, v in (aliases or {}).items() if v in by_name}
+    names = sorted(set(by_name) | set(aliases), key=len, reverse=True)
+    pat = re.compile(r"((?:[\w.-]+/)*)(" + "|".join(re.escape(n) for n in names)
                      + r"):(\d+)(?:\s*[-–〜]\s*(\d+))?")
+    # 続きの範囲: `:265,1584-1607`・`:1133`・`:1145`・`:12、:30`（同じファイルの2つ目以降の範囲）
+    cont = re.compile(r"`?(?:,\s*|[・、]\s*`?:)(\d+)(?:\s*[-–〜]\s*(\d+))?")
     errors, hits = [], 0
     for f in sorted((root / "docs").rglob("*.md")):
         rel = f.relative_to(root).as_posix()
@@ -517,34 +526,39 @@ def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: li
             for m in pat.finditer(line):
                 if m.start() > 0 and (line[m.start() - 1].isalnum() or line[m.start() - 1] in "_."):
                     continue  # 長い名前の一部（例: X_CustomersList.ascx.vb）
-                cite = m.group(0)
+                name = aliases.get(m.group(2), m.group(2))
                 pre = m.group(1)
                 if pre.startswith(src.rstrip("/") + "/"):
                     pre = pre[len(src.rstrip("/")) + 1:]
                 elif re.match(r"(?:legacy|[\w.-]+)/", pre) and not any(p.startswith(pre) or ("/" + pre) in ("/" + p)
-                                                                      for p in by_name[m.group(2)]):
+                                                                      for p in by_name[name]):
                     continue  # 改修するソースの外（参照専用の元のソース legacy/… 等）を指す出典
-                hits += 1
-                if any(cite in a for a in afters):
-                    continue  # 変更表で書いた（改修後の行番号の）出典
-                if any(k["path"] == rel and k["mark"] != "*" and cite in k["mark"] for k in (keeps or [])):
-                    continue  # 「調べて変えない箇所」に出典を書いた（読み直して変えないと決めた。K-008-3）
-                cands = [p for p in by_name[m.group(2)] if ("/" + p).endswith("/" + pre + m.group(2))]
-                if len(cands) != 1:
-                    errors.append(f"出典 {rel}:{i}: {cite} は、改修した同じ名前のファイル（{'・'.join(by_name[m.group(2)])}）のどれか決まらない")
-                    continue
-                h = hunks[cands[0]]
-                a = int(m.group(3))
-                b = int(m.group(4)) if m.group(4) else None
-                na = map_line(a, h)
-                nb = map_line(b, h) if b else None
-                if na is None or (b and nb is None):
-                    errors.append(f"出典 {rel}:{i}: {cite} の端の行が改修で変わった（読み直す）")
-                elif b and touches(a, b, h) and nb - na != b - a:
-                    errors.append(f"出典 {rel}:{i}: {cite} の範囲の中で行が増減した。改修後は :{na}-{nb}（範囲が合うか読み直す）")
-                elif na != a or (b and nb != b):
-                    new = f":{na}" + (f"-{nb}" if b else "")
-                    errors.append(f"出典 {rel}:{i}: {cite} は改修前の行。改修後は {new}")
+                spans = [(m.group(0), int(m.group(3)), int(m.group(4)) if m.group(4) else None)]
+                pos = m.end()
+                while (c := cont.match(line, pos)):
+                    spans.append((line[m.start():c.end()], int(c.group(1)), int(c.group(2)) if c.group(2) else None))
+                    pos = c.end()
+                for cite, a, b in spans:
+                    hits += 1
+                    if any(cite in x for x in afters):
+                        continue  # 変更表で書いた（改修後の行番号の）出典
+                    if any(k["path"] == rel and k["mark"] != "*" and cite in k["mark"] for k in (keeps or [])):
+                        continue  # 「調べて変えない箇所」に出典を書いた（読み直して変えないと決めた。K-008-3）
+                    cands = [p for p in by_name[name] if ("/" + p).endswith("/" + pre + name)]
+                    if len(cands) != 1:
+                        errors.append(f"出典 {rel}:{i}: {cite} は、改修した同じ名前のファイル（{'・'.join(by_name[name])}）のどれか決まらない")
+                        continue
+                    h = hunks[cands[0]]
+                    na = map_line(a, h)
+                    nb = map_line(b, h) if b else None
+                    where = f":{a}" + (f"-{b}" if b else "")
+                    if na is None or (b and nb is None):
+                        errors.append(f"出典 {rel}:{i}: {cite}（{where}）の端の行が改修で変わった（読み直す）")
+                    elif b and touches(a, b, h) and nb - na != b - a:
+                        errors.append(f"出典 {rel}:{i}: {cite}（{where}）の範囲の中で行が増減した。改修後は :{na}-{nb}（範囲が合うか読み直す）")
+                    elif na != a or (b and nb != b):
+                        new = f":{na}" + (f"-{nb}" if b else "")
+                        errors.append(f"出典 {rel}:{i}: {cite}（{where}）は改修前の行。改修後は {new}")
     return errors, hits
 
 
@@ -560,6 +574,8 @@ def main() -> int:
     ap.add_argument("--only", metavar="No", help="扱う行の番号（カンマ区切り・範囲 50-78。--before・--apply・--after）")
     ap.add_argument("--src", help="--citations: 改修するソースのディレクトリ（ルートからの相対。正本の出典はここからの相対）")
     ap.add_argument("--base", help="--citations: 改修前の版（git の参照。既定: master と HEAD の分かれ目）")
+    ap.add_argument("--alias", action="append", default=[], metavar="略称=ファイル名",
+                    help="--citations: 正本で略した出典の名前（例: cyan=pdf_cyan.modules.php。`cyan:812`を見る）。何度でも")
     ap.add_argument("--scope", choices=["affected"], help="--search の範囲を表の「文書」の列の文書に絞る")
     ap.add_argument("--root", type=Path, default=Path("."), help="プロジェクトのルート（既定: 今のディレクトリ）")
     args = ap.parse_args()
@@ -585,7 +601,8 @@ def main() -> int:
         if not base:
             base = subprocess.run(["git", "-C", str(root), "merge-base", "master", "HEAD"], check=True,
                                   capture_output=True, text=True).stdout.strip()
-        errors, hits = check_citations(root, args.src, base, all_rows, keeps)
+        aliases = dict(a.split("=", 1) for a in args.alias)
+        errors, hits = check_citations(root, args.src, base, all_rows, keeps, aliases)
         print(f"改修したファイルの出典: {hits}、ずれた・変わった行を指すもの: {len(errors)}（比べた版: {base[:12]}）")
     elif args.search:
         by_path: dict[str, list[dict]] = {}
@@ -649,6 +666,10 @@ def main() -> int:
                         errors.append(f"No.{r['no']}: {err}")
             elif args.apply:
                 if r["after"] == KEEP or LATER.search(r["after"]):
+                    continue
+                # 適用済みの行は飛ばす（もう一度全体に流しても二重に入れない。Dolibarrの改修001で`（追加）`の24行が二重に入った）
+                if r["after"] != DELETE and na >= 1 and (r["before"] == ADD or nb == 0 or r["before"] in r["after"] and nb == na):
+                    print(f"No.{r['no']}: 適用済みのため飛ばす")
                     continue
                 if r["before"] != ADD and nb != 1:
                     errors.append(f"No.{r['no']}: 変更前が{nb}回のため適用しない: {r['before'][:80]}")

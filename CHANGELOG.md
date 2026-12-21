@@ -14,6 +14,8 @@
 
 ### 変更
 
+- `scripts/spec/check_change.py`: `--citations`に`--default`（ファイル名を略した出典と総行数も調べる）と`--emit`（行がずれただけの出典の訂正を変更表の形で別ファイルに書く）を追加。変更表に行の一部だけがある行でも、残りの出典を調べる（Dolibarrの改修002）
+- `docs/templates/spec_checklist_template.md`: 「改修 <変更ID> の確認」の節の様式を追加。`modification_with_speckit.md`: 出典の訂正を別ファイルに分ける手順と、作った表の確かめ方（Dolibarrの改修002）
 - `scripts/spec/check_change.py`: `--apply`は適用済みの行を飛ばす（もう一度全体に流しても`（追加）`の行が二重に入らない）。`--citations`は同じファイルの2つ目以降の範囲（`:265,1584-1607`・`` `:1133`・`:1145` ``）も調べ、`--alias 略称=ファイル名`で略した名前の出典（`cyan:812`）も調べる（Dolibarrの改修001）
 - `docs/rules/modification_with_speckit.md`: 適用の後の`split_sentences.py --fix`・`annotate_names.py`で`canon-delta.md`の変更後と食い違ったときの順番、撮り直しの行を済ませてから適用、`--alias`（Dolibarrの改修001）
 - `docs/templates/spec_checklist_template.md`: 9.6「改修で改訂したときは撮り直しの行を済ませた」を追加（Dolibarrの改修001）

@@ -71,6 +71,12 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
       同じファイルの2つ目以降の範囲（`:265,1584-1607`・`` `:1133`・`:1145` ``）も調べる。
       正本で略した名前で書いた出典（`cyan:812`）は`--alias cyan=pdf_cyan.modules.php`で調べる（何度でも指定できる。
       Dolibarrの改修001で、略した出典とカンマの後の範囲を見ず、ずれた出典を手で洗い出した）
+      `--default SCR-057_=htdocs/commande/card.php`（何度でも）を付けると、パスにその語を含む文書の、ファイル名を略した出典（`:45`・
+      作成フォーム:1050-2151）も調べる。同じ語で何度も書くと候補が増える（最初のものを優先）。同じ行のファイル名と候補のうち、
+      改修前の該当行と文書の行に共通する語が多いものを指すとみなし、決め手が無いものは「どのソースか確かめる」と出す。
+      ファイルの総行数（`card.php`（4,105行））も調べる。みなした先が違うことがあるので、抜き取りでソースと照らす。
+      `--emit <canon-delta-citations.md>`を付けると、行がずれただけの出典の訂正を変更表の形で書き出す（「読み直す」「どのソースか確かめる」と出たものは
+      書かないので、ソースを読んで手で足す）。ずれた出典が多いときに使う（Dolibarrの改修002では1,157行）
 
 --before は、`（追加）`の行について、見出しが文書にあり、その後に表があり、足す行のセルの数が表の見出しの列の数と
 同じことも確かめる（無い・合わないときは、書式の準備として節・表を足すか、行を直す）。
@@ -96,6 +102,16 @@ from pathlib import Path
 LATER = re.compile(r"<後で書く[:：][^>]*>")
 ADD, DELETE, KEEP = "（追加）", "（削除）", "（変更なし）"
 BLOCK = "（下の文章）"
+EMIT_HEAD = """# 正本の書き換え: 行がずれた出典の訂正
+
+改修でソースの行が増減し、正本が引く出典の行番号がずれたものの訂正だけを集めた表（振る舞いの変化は含まない。振る舞いの変化は`canon-delta.md`）。<br>
+`check_change.py --citations --emit`で作った。`canon-delta.md`より先に`--before`→`--apply`→`--after`する。
+
+### 変更前 / 変更後
+
+| No | 文書 | 変更前（正本の文章） | 変更後（書き換え後の文章） |
+|---|---|---|---|
+"""
 
 
 def split_cells(line: str) -> list[str]:
@@ -492,11 +508,17 @@ def map_line(n: int, hunks: list[tuple[int, int, int, int]]) -> int | None:
     return n + delta
 
 
+def idents(s: str) -> set[str]:
+    return set(re.findall(r"[A-Za-z_][A-Za-z_0-9]{4,}", s))
+
+
 def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: list[dict] | None = None,
-                    aliases: dict[str, str] | None = None) -> tuple[list[str], int]:
-    hunks = diff_hunks(root, src, base)
+                    aliases: dict[str, str] | None = None, defaults: list[tuple[str, str]] | None = None,
+                    ) -> tuple[list[str], int, list[tuple[str, int, str, list[tuple[int, int, str]], list[tuple[int, int]]]]]:
+    """ずれた出典を調べる。返す値: 問題の一覧、調べた出典の数、機械的に直せる行（文書・行・行の文章・置き換え・変更表が触れる範囲）。"""
+    hunks = {p: h for p, h in diff_hunks(root, src, base).items() if h}
     if not hunks:
-        return [], 0
+        return [], 0, []
     # 正本のうち base の後に足した・変えた行は、改修後の行番号で書いたものとみなして調べない
     new_doc_lines: dict[str, set[int]] = {}
     for path, hs in diff_hunks(root, "docs", base).items():
@@ -508,58 +530,196 @@ def check_citations(root: Path, src: str, base: str, rows: list[dict], keeps: li
     befores = [r for r in rows if r["before"] != ADD]
     aliases = {k: v for k, v in (aliases or {}).items() if v in by_name}
     names = sorted(set(by_name) | set(aliases), key=len, reverse=True)
-    pat = re.compile(r"((?:[\w.-]+/)*)(" + "|".join(re.escape(n) for n in names)
-                     + r"):(\d+)(?:\s*[-–〜]\s*(\d+))?")
+    num = r"(\d+)(?:\s*[-–〜]\s*(\d+))?"
+    pat = re.compile(r"((?:[\w.-]+/)*)(" + "|".join(re.escape(n) for n in names) + r"):" + num)
     # 続きの範囲: `:265,1584-1607`・`:1133`・`:1145`・`:12、:30`（同じファイルの2つ目以降の範囲）
-    cont = re.compile(r"`?(?:,\s*|[・、]\s*`?:)(\d+)(?:\s*[-–〜]\s*(\d+))?")
-    errors, hits = [], 0
+    cont = re.compile(r"`?(?:,\s*|[・、]\s*`?:)" + num)
+    # ファイル名を略した出典（`:45`・作成フォーム:1050-2151）。時刻（05:26）・URLのポートは数字・英字の後なので当たらない
+    short = re.compile(r"(?<![A-Za-z0-9_.:/\]]):" + num + r"(?![\d:])")
+    anyfile = re.compile(r"((?:[\w.-]+/)*)([A-Za-z_][\w-]*(?:\.[\w-]+)*\.[A-Za-z]{1,5})(?![\w.])", re.ASCII)
+    total = re.compile(r"((?:[\w.-]+/)*)(" + "|".join(re.escape(n) for n in by_name) + r")`?\s*[（(](?:約|全)?\s*([\d,]+)行")
+    listed = subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=false", "ls-files", src], check=True, capture_output=True,
+                            text=True, encoding="utf-8").stdout.splitlines()
+    old_cache: dict[str, list[str]] = {}
+
+    def old(path: str) -> list[str]:
+        """改修前のファイルの行（無いときは空）。"""
+        if path not in old_cache:
+            o = subprocess.run(["git", "-C", str(root), "show", f"{base}:{src.rstrip('/')}/{path}"], capture_output=True)
+            old_cache[path] = o.stdout.decode("utf-8", "replace").split("\n") if o.returncode == 0 else []
+        return old_cache[path]
+
+    def total_of(path: str) -> tuple[int, int]:
+        f = root / src / path
+        return len(old(path)) - 1, f.read_bytes().count(b"\n") if f.exists() else -1
+
+    def resolve(pre: str, name: str) -> list[str] | None:
+        if pre.startswith(src.rstrip("/") + "/"):
+            pre = pre[len(src.rstrip("/")) + 1:]
+        elif re.match(r"(?:legacy|[\w.-]+)/", pre) and not any(p.startswith(pre) or ("/" + pre) in ("/" + p) for p in by_name[name]):
+            return None  # 改修するソースの外（参照専用の元のソース legacy/… 等）を指す出典
+        cands = [p for p in by_name[name] if ("/" + p).endswith("/" + pre + name)]
+        if len(cands) != 1:
+            mine = [d for d in dflt if ("/" + d).endswith("/" + pre + name)]
+            if mine:  # 名前だけでは決まらないとき、その文書の --default と同じ名前ならそれ（改修していないソースなら調べない）
+                return [mine[0]] if mine[0] in hunks else None
+            if not cands and any(p.endswith("/" + pre + name) for p in listed):
+                return None  # 改修していない別のファイル
+        return cands
+
+    def pick(cite_from: int, cite_to: int, line: str, first: str | None) -> tuple[str | None, bool]:
+        """略した出典が指すソースと、確からしいか。出典の行と文書の行に共通する語の数で選ぶ（同じ行のファイル名は2点、先に書いた --default は1点の下駄）。"""
+        cand = {p: 1 if k == 0 else 0 for k, p in enumerate(dflt)}
+        if first:
+            cand[first] = 2
+        w = idents(line)
+        sc = {p: (len(idents("\n".join(old(p)[max(0, cite_from - 2):cite_to + 1])) & w), b)
+              for p, b in cand.items() if len(old(p)) > cite_to}
+        if not sc:
+            return first, False
+        best = sorted(sc, key=lambda p: (sum(sc[p]), sc[p][1]), reverse=True)
+        tie = len(best) > 1 and sum(sc[best[0]]) == sum(sc[best[1]])
+        return best[0], (len(cand) == 1 and not first) or sc[best[0]][0] > 0 and not tie
+
+    errors, hits, fixes = [], 0, []
     for f in sorted((root / "docs").rglob("*.md")):
         rel = f.relative_to(root).as_posix()
         if "/_work/" in rel or rel.startswith(("docs/templates/", "docs/rules/")) or rel == "docs/検証記録.md":
             continue
         fresh = new_doc_lines.get(rel, set())
+        dflt = [v for k, v in (defaults or []) if k in rel]
         for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
             if i in fresh:
                 continue
-            if any(r["before"] in line and r["path"] == rel and (r["scope"] is None or r["scope"] in line) for r in befores):
-                continue  # 変更表で置き換える行
+            # 変更表で置き換える範囲。行の全体ではなく、変更前の文章の範囲だけを除く（同じ行の残りの出典を見落とさない）
+            cov = []
+            for r in befores:
+                if r["path"] == rel and r["before"] in line and (r["scope"] is None or r["scope"] in line):
+                    k = line.find(r["before"])
+                    cov.append((k, k + len(r["before"])))
+            found = []  # (出典の文字, 数字の始め, 終わり, 行, 行の終わり, 候補のファイル, 略した出典か)
+            used: list[tuple[int, int]] = []
+
+            def spans(m: re.Match, g: int, start: int) -> list[tuple[str, int, int, int, int | None]]:
+                out = [(line[start:m.end()], m.start(g), m.end(), int(m.group(g)), int(m.group(g + 1)) if m.group(g + 1) else None)]
+                pos = m.end()
+                while (c := cont.match(line, pos)):
+                    out.append((line[start:c.end()], c.start(1), c.end(), int(c.group(1)), int(c.group(2)) if c.group(2) else None))
+                    pos = c.end()
+                used.append((start, pos))
+                return out
+
             for m in pat.finditer(line):
                 if m.start() > 0 and (line[m.start() - 1].isalnum() or line[m.start() - 1] in "_."):
                     continue  # 長い名前の一部（例: X_CustomersList.ascx.vb）
-                name = aliases.get(m.group(2), m.group(2))
-                pre = m.group(1)
-                if pre.startswith(src.rstrip("/") + "/"):
-                    pre = pre[len(src.rstrip("/")) + 1:]
-                elif re.match(r"(?:legacy|[\w.-]+)/", pre) and not any(p.startswith(pre) or ("/" + pre) in ("/" + p)
-                                                                      for p in by_name[name]):
-                    continue  # 改修するソースの外（参照専用の元のソース legacy/… 等）を指す出典
-                spans = [(m.group(0), int(m.group(3)), int(m.group(4)) if m.group(4) else None)]
-                pos = m.end()
-                while (c := cont.match(line, pos)):
-                    spans.append((line[m.start():c.end()], int(c.group(1)), int(c.group(2)) if c.group(2) else None))
-                    pos = c.end()
-                for cite, a, b in spans:
-                    hits += 1
-                    if any(cite in x for x in afters):
-                        continue  # 変更表で書いた（改修後の行番号の）出典
-                    if any(k["path"] == rel and k["mark"] != "*" and cite in k["mark"] for k in (keeps or [])):
-                        continue  # 「調べて変えない箇所」に出典を書いた（読み直して変えないと決めた。K-008-3）
-                    cands = [p for p in by_name[name] if ("/" + p).endswith("/" + pre + name)]
-                    if len(cands) != 1:
-                        errors.append(f"出典 {rel}:{i}: {cite} は、改修した同じ名前のファイル（{'・'.join(by_name[name])}）のどれか決まらない")
+                sp = spans(m, 3, m.start())
+                cands = resolve(m.group(1), aliases.get(m.group(2), m.group(2)))
+                if cands is not None:
+                    found += [(*x, cands, "") for x in sp]
+            if defaults:
+                for m in short.finditer(line):
+                    if any(s <= m.start() < e for s, e in used):
                         continue
-                    h = hunks[cands[0]]
-                    na = map_line(a, h)
-                    nb = map_line(b, h) if b else None
-                    where = f":{a}" + (f"-{b}" if b else "")
-                    if na is None or (b and nb is None):
-                        errors.append(f"出典 {rel}:{i}: {cite}（{where}）の端の行が改修で変わった（読み直す）")
-                    elif b and touches(a, b, h) and nb - na != b - a:
-                        errors.append(f"出典 {rel}:{i}: {cite}（{where}）の範囲の中で行が増減した。改修後は :{na}-{nb}（範囲が合うか読み直す）")
-                    elif na != a or (b and nb != b):
-                        new = f":{na}" + (f"-{nb}" if b else "")
-                        errors.append(f"出典 {rel}:{i}: {cite}（{where}）は改修前の行。改修後は {new}")
-    return errors, hits
+                    sp = spans(m, 1, m.start())
+                    # 出典の付かない別の名前（URLの`list.php?…`・SQLの`u.email`等）は数えない
+                    files = [x for x in anyfile.finditer(line, 0, m.start())
+                             if x.group(2) in by_name and not line.startswith("?", x.end()) or re.match(r":\d", line[x.end():])]
+                    first = None
+                    if files:  # 同じ行の直前のファイル名
+                        pre, name = files[-1].groups()
+                        c = resolve(pre, name) if name in by_name else None
+                        if c is None or len(c) != 1:
+                            continue
+                        first = c[0]
+                    elif not dflt:
+                        continue
+                    for x in sp:
+                        p, sure = pick(x[3], x[4] or x[3], line, first)
+                        if p in hunks:
+                            found.append((*x, [p], "略" if sure else "?"))
+            edits = []
+            for m in total.finditer(line):
+                cands = resolve(m.group(1), m.group(2)) if defaults else None
+                if not cands:
+                    continue
+                if len(cands) == 1 and not any(x <= m.start(3) < y for x, y in cov):
+                    was, now = total_of(cands[0])
+                    if was != now and abs(int(m.group(3).replace(",", "") or 0) - was) <= 1:  # 数え方で1行違うことがある
+                        n = f"{now:,}" if "," in m.group(3) else str(now)
+                        errors.append(f"出典 {rel}:{i}: {m.group(2)} の行数 {m.group(3)}行 は改修前。改修後は {n}行")
+                        edits.append((m.start(3), m.end(3), n))
+            for cite, s, e, a, b, cands, short_kind in found:
+                hits += 1
+                if any(x <= s and e <= y for x, y in cov):
+                    continue  # 変更表で置き換える範囲
+                if not short_kind and any(cite in x for x in afters):
+                    continue  # 変更表で書いた（改修後の行番号の）出典
+                if any(k["path"] == rel and k["mark"] != "*" and cite in k["mark"] for k in (keeps or [])):
+                    continue  # 「調べて変えない箇所」に出典を書いた（読み直して変えないと決めた。K-008-3）
+                if len(cands) != 1:
+                    errors.append(f"出典 {rel}:{i}: {cite} は、改修した同じ名前のファイル（{'・'.join(cands or ['候補なし'])}）のどれか決まらない")
+                    continue
+                h = hunks[cands[0]]
+                na = map_line(a, h)
+                nb = map_line(b, h) if b else None
+                where = f":{a}" + (f"-{b}" if b else "")
+                if short_kind:
+                    where += f"、{cands[0].rsplit('/', 1)[-1]}とみなした"
+                if na is None or (b and nb is None):
+                    errors.append(f"出典 {rel}:{i}: {cite}（{where}）の端の行が改修で変わった（読み直す）")
+                elif b and touches(a, b, h) and nb - na != b - a:
+                    errors.append(f"出典 {rel}:{i}: {cite}（{where}）の範囲の中で行が増減した。改修後は :{na}-{nb}（範囲が合うか読み直す）")
+                elif na != a or (b and nb != b):
+                    n = f"{na}" + (f"-{nb}" if b else "")
+                    unsure = "（どのソースか確かめる）" if short_kind == "?" else ""
+                    errors.append(f"出典 {rel}:{i}: {cite}（{where}）は改修前の行。改修後は :{n}{unsure}")
+                    if not unsure:
+                        edits.append((s, e, n))
+            if edits:
+                fixes.append((rel, i, line, sorted(edits), cov))
+    return errors, hits, fixes
+
+
+def citation_rows(root: Path, fixes: list) -> tuple[list[str], list[str]]:
+    """機械的に直せる出典の、変更表の行（前後の文章を足して、変更前が文書に1回だけ現れるようにする）と、作れなかった行。"""
+    out, failed = [], []
+    texts: dict[str, str] = {}
+    for rel, i, line, edits, cov in fixes:
+        text = texts.setdefault(rel, (root / rel).read_text(encoding="utf-8"))
+        # 変更表が触れる範囲をまたがないように分ける（またぐと、もう一方を適用した後に変更後が合わなくなる）
+        groups: dict[tuple[int, int], list] = {}
+        for ed in edits:
+            lo = max([y for _x, y in cov if y <= ed[0]], default=0)
+            hi = min([x for x, _y in cov if x >= ed[1]], default=len(line))
+            groups.setdefault((lo, hi), []).append(ed)
+        for (lo, hi), eds in groups.items():
+            a, b = max(lo, eds[0][0] - 20), min(hi, eds[-1][1] + 8)
+            while True:
+                while a < eds[0][0] and line[a].isspace():
+                    a += 1
+                while b > eds[-1][1] and line[b - 1].isspace():
+                    b -= 1
+                before = line[a:b]
+                if text.count(before) == 1 or (a <= lo and b >= hi):
+                    break
+                na, nb = max(lo, a - 10), min(hi, b + 10)
+                if (na, nb) == (a, b):
+                    break
+                a, b = na, nb
+                if line[a].isspace() and a > lo:
+                    a -= 1
+            after, pos = "", a
+            for s, e, n in eds:
+                after += line[pos:s] + n
+                pos = e
+            after += line[pos:b]
+            row = f"`{rel}` | {before.replace('|', chr(92) + '|')} | {after.replace('|', chr(92) + '|')} |"
+            cells = split_cells("| 0 | " + row)
+            if text.count(before) != 1 or cells[2:4] != [before, after]:
+                failed.append(f"{rel}:{i}: {before[:80]}")
+            else:
+                out.append(row)
+    return out, failed
 
 
 def main() -> int:
@@ -576,6 +736,9 @@ def main() -> int:
     ap.add_argument("--base", help="--citations: 改修前の版（git の参照。既定: master と HEAD の分かれ目）")
     ap.add_argument("--alias", action="append", default=[], metavar="略称=ファイル名",
                     help="--citations: 正本で略した出典の名前（例: cyan=pdf_cyan.modules.php。`cyan:812`を見る）。何度でも")
+    ap.add_argument("--default", action="append", default=[], metavar="文書のパスの一部=ソースのパス",
+                    help="--citations: ファイル名を略した出典（`:45`）が指すソース（例: SCR-057_=htdocs/commande/card.php。--src からの相対）。何度でも")
+    ap.add_argument("--emit", type=Path, metavar="ファイル", help="--citations: 行がずれただけの出典の訂正を、変更表の形で新しいファイルに書く")
     ap.add_argument("--scope", choices=["affected"], help="--search の範囲を表の「文書」の列の文書に絞る")
     ap.add_argument("--root", type=Path, default=Path("."), help="プロジェクトのルート（既定: 今のディレクトリ）")
     args = ap.parse_args()
@@ -602,7 +765,16 @@ def main() -> int:
             base = subprocess.run(["git", "-C", str(root), "merge-base", "master", "HEAD"], check=True,
                                   capture_output=True, text=True).stdout.strip()
         aliases = dict(a.split("=", 1) for a in args.alias)
-        errors, hits = check_citations(root, args.src, base, all_rows, keeps, aliases)
+        defaults = [tuple(a.split("=", 1)) for a in args.default]
+        if args.emit and args.emit.exists():
+            sys.exit(f"--emit: もうある（上書きしない）: {args.emit}")
+        errors, hits, fixes = check_citations(root, args.src, base, all_rows, keeps, aliases, defaults)
+        if args.emit:
+            made, failed = citation_rows(root, fixes)
+            args.emit.write_text(EMIT_HEAD + "".join(f"| {n} | {x}\n" for n, x in enumerate(made, 1)), encoding="utf-8")
+            print(f"訂正の行を作った: {len(made)}（{args.emit}）、作れなかった: {len(failed)}")
+            for x in failed:
+                print(f"手で直す {x}")
         print(f"改修したファイルの出典: {hits}、ずれた・変わった行を指すもの: {len(errors)}（比べた版: {base[:12]}）")
     elif args.search:
         by_path: dict[str, list[dict]] = {}

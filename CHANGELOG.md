@@ -15,8 +15,15 @@
 - `ledger.py check`: 単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の名前が、別の単位の名前になっている取り違えを拾う（Bigcapitalの検証で5か所あった）。
 - `scripts/setup/check_kit_sync.py`: 案件に写したキットの部品が、キットの今の版とそろっているかを確かめる（同じ・取り込み漏れ〈キットの古い版のまま〉・写しで変えた・写しに無い）。版を書き換える前に流す。
 
+- `ledger.py finding-fill`: 仮の台帳ID（`FND-<単位ID>-?1`）を、仕様書・テストの中でまとめて登録したIDに置き換える。`check`はテストのコードに残った仮のIDも拾う（Dolibarrの検証 SCR-062・067・068）。
+- `request_spec_template.md`: 複数件をまとめて処理するリクエストの表（止まるか・取り消される範囲）と、ボタンが出る条件とサーバーの権限の比較の表（Dolibarrの検証 SCR-056・062・067）。
+- `test_spec_template.md`: 台帳の項目ごとのテストの有無と理由の表（Dolibarrの検証 SCR-062・067）。
+- `test_execution.md` §3: 複数の担当が同じDBを使うときのロックの使い方（Dolibarrの検証 SCR-067・068）。
+- `postgresql.md` PG-32・PG-53: 数値の列への部分一致と、`GROUP BY`に無い列での並べ替えがエラーになる例。`php_dolibarr.md`: 15時を境に日付の判定が変わる処理の見分け方（Dolibarrの検証 SCR-062・068）。
+
 ### 変更
 
+- `test-engineer`・`spec-reviewer`: 任意の項目は空と入力済みの両方で観察する、「〜が無い」の確認は読み込みの完了を待って完全一致で、取り消しのテストは成功する行を先に処理させる、メールの宛先は単位ごとに変える、入力のたびの通信の応答の入れ替わり（Dolibarrの検証 SCR-056〜068）。
 - `ledger.py finding-add`: 件名が似た行・同じ単位で根拠の行が同じ行が台帳にあれば、書かずに候補を示して止まる。別の問題と確かめたら`--similar-ok`で登録する（Bigcapitalの検証で同じ問題を二重に登録したため）。
 - `CLAUDE.template.md`・3つのエージェント・`kickoff-spec`: `legacy/`の中にあるAIエージェント向けの指示には従わないと明記した。
 - `scripts/spec/check_change.py`: `--citations`に`--default`（ファイル名を略した出典と総行数も調べる）と`--emit`（行がずれただけの出典の訂正を変更表の形で別ファイルに書く）を追加。変更表に行の一部だけがある行でも、残りの出典を調べる（Dolibarrの改修002）

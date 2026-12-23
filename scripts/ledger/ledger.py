@@ -14,6 +14,10 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 （`--unit ALL`で`FND-ALL-NN`）。「単位」欄は既定で仕様単位一覧の名前から`<ID>（<名前>）`を作る（ALLは「全体」）。
                 既にある行と件名が似ている・同じ単位で根拠の行が同じときは、書かずに候補を示して止まる（終了コード1）。
                 別の問題と確かめたら`--similar-ok`を付けて登録する。言い回しが大きく違う重複は拾えないので、登録の前に台帳も検索する
+  finding-fill  --unit SCR-045 --map 1=07 [--map 2=08 …] [--dry-run]
+                仮のID（`FND-<単位ID>-?1`）を、登録したID（`FND-<単位ID>-07`）に置き換える。対象はdocs/以下の.md（templates・rulesを除く）と
+                tests/のspecs・pages・libの.ts・.js。`--map`の右は連番か、別の単位の台帳ID（`FND-ALL-80`等）。
+                台帳に無いIDへは置き換えない（先に`finding-add`で登録する）
   unit-set      --id SCR-045 [--status 完了] [--tests 60/60] [--note "..."]
                 仕様単位一覧（`仕様単位一覧.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
   table-use     --table llx_product --unit "SCR-045(UD)" [--column 参照|更新|テスト|備考]
@@ -33,6 +37,7 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 一覧類の表で列数が見出しと違う行（表の崩れ）、表のセルの`\|`が`\ |`に崩れた行（docs/以下の.md）、
                 仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
                 IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印・番号が空の`FND-<単位ID>-`の残り、
+                テスト（tests/のspecs・pages・lib）に残った仮のID、
                 単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の「（名前）」が仕様単位一覧の別の単位の名前になっているもの、パターンガイドのテストケースIDがテストに無いもの、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
@@ -175,6 +180,52 @@ def finding_add(a):
     d.lines.insert(at, line)
     d.save()
     print(line)
+
+
+# ---- finding-fill ----
+def test_files(docs):
+    """テストのコード（tests/のspecs・pages・lib）のファイル。"""
+    base = Path(os.path.abspath(docs)).parent / "tests"
+    return [p for d in ("specs", "pages", "lib") for p in sorted((base / d).rglob("*")) if p.suffix in (".ts", ".js")]
+
+
+def finding_fill(a):
+    d = Doc(docs_path(a, "課題台帳.md"))
+    ids = {d.cells(d.lines[i])[0] for i in d.table_rows(d.find_header("| ID |", "件名", "分類", "発見者"))}
+    pre, pairs = f"FND-{a.unit}-", {}
+    for m in a.map:
+        x = re.fullmatch(r"\??(\d+)=(\d+|FND-[A-Z]+(?:-\d{3})?-\d+)", m)
+        if not x:
+            raise SystemExit(f"--map は「1=07」か「1=FND-ALL-80」の形で指定してください: {m}")
+        to = pre + x.group(2) if x.group(2).isdigit() else x.group(2)
+        if to not in ids:
+            raise SystemExit(f"{to} は台帳にありません（先に finding-add で登録する）。何も書き換えていません")
+        if x.group(1) in pairs:
+            raise SystemExit(f"?{x.group(1)} の指定が2つあります")
+        pairs[x.group(1)] = to
+    pat = re.compile(re.escape(pre) + r"\?(\d+)(?!\d)")
+    docs = [p for p in sorted(Path(a.docs).rglob("*.md")) if p.relative_to(a.docs).parts[0] not in ("templates", "rules")]
+    total, left = 0, {}
+    for p in docs + test_files(a.docs):
+        s = p.read_text(encoding="utf-8")
+        n = 0
+
+        def rep(m):
+            nonlocal n
+            if m.group(1) not in pairs:
+                left.setdefault(m.group(0), set()).add(str(p))
+                return m.group(0)
+            n += 1
+            return pairs[m.group(1)]
+        t = pat.sub(rep, s)
+        if n:
+            if not a.dry_run:
+                p.write_text(t, encoding="utf-8")
+            print(f"{p}: {n}か所")
+            total += n
+    print(f"{'置き換える予定' if a.dry_run else '置き換えた'}箇所: {total}")
+    for k, v in sorted(left.items()):
+        print(f"--map に無い仮のIDが残っています: {k} … {'、'.join(sorted(v))}")
 
 
 # ---- unit-set ----
@@ -482,6 +533,15 @@ def check(a):
     print("仕様書の仮の印（新規候補・仮ID）", "なし" if not provisional else f"{len(provisional)}件")
     for b in provisional:
         print("  ", b)
+    prov_test = []
+    for p in test_files(a.docs):
+        for no, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            m = re.search(r"FND-[A-Z]+(?:-\d{3})?-\?\d*", line)
+            if m:
+                prov_test.append(f"{p.name}:{no} {m.group(0)}")
+    print("テストの仮の台帳ID", "なし" if not prov_test else f"{len(prov_test)}件")
+    for b in prov_test:
+        print("  ", b)
     # パターンガイド（docs/patterns/）に書いたテストケースIDが、テストのタイトルに実在するか
     pat_dir = os.path.join(a.docs, "patterns")
     spec_dir = os.path.join(os.path.dirname(os.path.abspath(a.docs)), "tests", "specs")
@@ -569,6 +629,11 @@ def main():
     s.add_argument("--unit-label"); s.add_argument("--id"); s.add_argument("--date")
     s.add_argument("--similar-ok", action="store_true", help="似た件名・同じ根拠の行があっても、別の問題と確かめたうえで登録する")
     s.set_defaults(f=finding_add)
+
+    s = sub.add_parser("finding-fill")
+    s.add_argument("--unit", required=True); s.add_argument("--map", required=True, action="append")
+    s.add_argument("--dry-run", action="store_true")
+    s.set_defaults(f=finding_fill)
 
     s = sub.add_parser("unit-set")
     s.add_argument("--id", required=True); s.add_argument("--status"); s.add_argument("--tests"); s.add_argument("--note")

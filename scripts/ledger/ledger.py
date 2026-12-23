@@ -9,9 +9,11 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
 
   finding-add   --unit SCR-045 --title "件名" --kind 不自然な仕様 --reporter spec-reviewer
                 --summary "内容" --handling "仕様書・テストでの扱い" [--info "移行・改修する人への情報"] [--ref パス]
-                [--unit-label "SCR-045（商品一覧）"] [--id FND-ALL-80] [--date YYYY-MM-DD]
+                [--unit-label "SCR-045（商品一覧）"] [--id FND-ALL-80] [--date YYYY-MM-DD] [--similar-ok]
                 課題台帳（`課題台帳.md`）に1行追加する。IDは`FND-<unit>-<2桁連番>`を自動採番
-                （`--unit ALL`で`FND-ALL-NN`）。「単位」欄は既定で仕様単位一覧の名前から`<ID>（<名前>）`を作る（ALLは「全体」）
+                （`--unit ALL`で`FND-ALL-NN`）。「単位」欄は既定で仕様単位一覧の名前から`<ID>（<名前>）`を作る（ALLは「全体」）。
+                既にある行と件名が似ている・同じ単位で根拠の行が同じときは、書かずに候補を示して止まる（終了コード1）。
+                別の問題と確かめたら`--similar-ok`を付けて登録する。言い回しが大きく違う重複は拾えないので、登録の前に台帳も検索する
   unit-set      --id SCR-045 [--status 完了] [--tests 60/60] [--note "..."]
                 仕様単位一覧（`仕様単位一覧.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
   table-use     --table llx_product --unit "SCR-045(UD)" [--column 参照|更新|テスト|備考]
@@ -30,7 +32,8 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
   check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行、
                 一覧類の表で列数が見出しと違う行（表の崩れ）、表のセルの`\|`が`\ |`に崩れた行（docs/以下の.md）、
                 仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
-                IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印・番号が空の`FND-<単位ID>-`の残り、パターンガイドのテストケースIDがテストに無いもの、
+                IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印・番号が空の`FND-<単位ID>-`の残り、
+                単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の「（名前）」が仕様単位一覧の別の単位の名前になっているもの、パターンガイドのテストケースIDがテストに無いもの、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
@@ -115,6 +118,36 @@ def unit_name(a, unit_id):
     raise SystemExit(f"{unit_id} が仕様単位一覧にありません（--unit-labelで指定してください）")
 
 
+def bigrams(s):
+    s = norm_title(s)
+    return {s[i:i + 2] for i in range(len(s) - 1)}
+
+
+def ref_keys(s):
+    """根拠の欄の`ファイル:行`を（ファイル名, 最初の行）の組にする。"""
+    return {(os.path.basename(m.group(1)), m.group(2)) for m in re.finditer(r"([\w./@-]+\.\w+):(\d+)", s or "")}
+
+
+def similar_findings(rows, unit, title, ref):
+    """既にある行のうち、同じ問題らしいもの。件名の2文字ずつの一致率か、同じ単位での根拠の行の一致で見る。"""
+    out, bg, rk = [], bigrams(title), ref_keys(ref)
+    for c in rows:
+        b = bigrams(c[1])
+        sim = 2 * len(bg & b) / ((len(bg) + len(b)) or 1)
+        same_unit = c[0].startswith(f"FND-{unit}-")
+        why = []
+        if sim >= (SIM_SAME_UNIT if same_unit else SIM_OTHER_UNIT):
+            why.append(f"件名の一致 {sim:.0%}")
+        if same_unit and rk & ref_keys(c[-1]):
+            why.append("根拠の行が同じ")
+        if why:
+            out.append((c[0], c[1], "・".join(why)))
+    return out
+
+
+SIM_SAME_UNIT, SIM_OTHER_UNIT = 0.4, 0.6
+
+
 # ---- finding-add ----
 def finding_add(a):
     d = Doc(docs_path(a, "課題台帳.md"))
@@ -122,6 +155,10 @@ def finding_add(a):
     rows = d.table_rows(h)
     ids = [d.cells(d.lines[i])[0] for i in rows]
     pre = f"FND-{a.unit}-"
+    sim = similar_findings([d.cells(d.lines[i]) for i in rows], a.unit, a.title, a.ref)
+    if sim and not a.similar_ok:
+        raise SystemExit("書き込みませんでした。同じ問題らしい行があります（別の問題と確かめたら --similar-ok を付ける）:\n"
+                         + "\n".join(f"  {i}（{t}） … {w}" for i, t, w in sim))
     if a.id:
         new_id = a.id
         if new_id in ids:
@@ -377,6 +414,14 @@ def check(a):
     # 仕様書（docs/以下の.md）に書かれた台帳IDの照合: 台帳に無いID、IDの直後の件名の食い違い、仮の印の残り
     titles = {c[0]: (c[1] if len(c) > 1 else "") for c in rows}
     missing, mismatch, provisional, unset_appr = [], [], [], []
+    unit_names, unit_mis = {}, []
+    for h in u.headers("| ID |", "名前"):
+        head = u.cells(u.lines[h])
+        for i in u.table_rows(h):
+            c = u.cells(u.lines[i])
+            if UNIT_RE.fullmatch(c[0]):
+                unit_names[c[0]] = c[head.index("名前")]
+    by_name = {norm_title(n): i for i, n in unit_names.items()}
     skip = {"課題台帳.md", "検証記録.md"}
     for root, dirs, files in os.walk(a.docs):
         dirs[:] = [x for x in dirs if x not in ("templates", "rules", "_work")]
@@ -395,6 +440,13 @@ def check(a):
             for no, line in enumerate(all_lines, 1):
                 if re.match(r"\|\s*\d{4}-\d{2}-\d{2}\s*\|", line):
                     continue  # 改訂履歴の行（訂正前のIDを記録していることがある）
+                for m in UNIT_RE.finditer(line):
+                    # 直後の括弧の中が、一覧の「別の単位」の名前と同じなら取り違え（略称・説明は対象にしない）
+                    p = re.match(r"`?\s*[（(]([^（）()]+(?:[（(][^（）()]*[）)][^（）()]*)?)[）)]", line[m.end():])
+                    if p and m.group(0) in unit_names:
+                        o = by_name.get(norm_title(p.group(1)))
+                        if o and o != m.group(0) and norm_title(unit_names[m.group(0)]) != norm_title(p.group(1)):
+                            unit_mis.append(f"{rel}:{no} {m.group(0)}（{p.group(1)}） … {o} の名前。正しくは「{unit_names[m.group(0)]}」")
                 for m in FND_RE.finditer(line):
                     fid = m.group(0)
                     if fid not in titles:
@@ -423,6 +475,9 @@ def check(a):
         print("  ", b)
     print("仕様書の台帳ID: 件名の食い違い（目視で確認）", "なし" if not mismatch else f"{len(mismatch)}件")
     for b in mismatch:
+        print("  ", b)
+    print("単位・共通部品のIDと名前の取り違え", "なし" if not unit_mis else f"{len(unit_mis)}件")
+    for b in unit_mis:
         print("  ", b)
     print("仕様書の仮の印（新規候補・仮ID）", "なし" if not provisional else f"{len(provisional)}件")
     for b in provisional:
@@ -470,6 +525,7 @@ def norm_title(s):
 
 
 TC_RE = re.compile(r"TC-[A-Z]+-\d{3}-\d{2}(?!\d)")
+UNIT_RE = re.compile(r"(?<![A-Z0-9-])(?:SCR|BAT|RPT|IF|CMN)-\d{3}(?![\d-])")
 FND_RE = re.compile(r"FND-[A-Z]+(?:-\d{3})?-\d{2}(?![\d-])")
 PROVISIONAL_RE = re.compile(r"（新規候補）|台帳候補（仮|仮ID ?FND-|FND-[A-Z]+-[A-Z]-\d{2}|FND-[A-Z]+(?:-\d{3})?-\?\d*|FND-[A-Z]+-\d{3}-(?![\d?？A-Za-z])|[・、]\?\d+(?![\d.])")
 LIST_DOCS = ["課題台帳.md", "仕様単位一覧.md", "画面一覧.md", "帳票一覧.md",
@@ -511,6 +567,7 @@ def main():
     s.add_argument("--summary", required=True); s.add_argument("--handling", required=True)
     s.add_argument("--info", default=""); s.add_argument("--ref", default="")
     s.add_argument("--unit-label"); s.add_argument("--id"); s.add_argument("--date")
+    s.add_argument("--similar-ok", action="store_true", help="似た件名・同じ根拠の行があっても、別の問題と確かめたうえで登録する")
     s.set_defaults(f=finding_add)
 
     s = sub.add_parser("unit-set")

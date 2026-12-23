@@ -14,6 +14,11 @@ description: Phase 1.3として、現行DBのテーブル定義書（docs/tables
    ORMのエンティティ定義、現行DBへの接続）を確認する。DDLが`legacy/`に無い場合は、現行DBから定義を取得できるか
    （`setup-test-env`で作る環境、または既存のテスト環境のDB。辞書ビュー・`pg_dump --schema-only`・SSMSのスクリプト生成等）を
    ユーザーに確認する。取得できない場合は、SQL・エンティティから推定し、推定であることを各文書に明記する。
+   - **DDLの1つのファイルが無く、マイグレーションだけがある場合**: マイグレーションの写しを作業用の場所に置き、現行と同じ製品・版の使い捨てのコンテナで
+     最初から全件流して、できたDBからカタログを取る（読んで最終形を推定するより確か）。`legacy/`は変えず、`legacy/`の中にファイルも作らせない。
+     本番・共有のDBには流さない。流す前に、マイグレーションが外部に接続しないか・何を読み込むか（初期データのフォルダ・共通の関数）を確かめ、
+     接続の設定（文字コード・名前の変換）は現行のアプリと合わせる。適用した本数がファイルの数と同じことを確かめ、表の数を`docs/テーブル一覧.md`と突き合わせる。
+     定義書には「マイグレーションから作った。本番の定義とは未照合」と書く。
 
 1. **範囲と分け方の確認**: テーブル・DBオブジェクトの数をユーザーに示し、範囲（全テーブルか、使用単位があるものだけか）を確認する。
    システム系のテーブル（フレームワークの管理テーブル等）は浅くてよい。
@@ -24,7 +29,9 @@ description: Phase 1.3として、現行DBのテーブル定義書（docs/tables
      Dolibarr型（`install/mysql/tables/`）は`python3 -I scripts/spec/gen_tables_dolibarr.py <installのディレクトリ> docs`。既にある定義書は
      上書きしない。SQL Serverは現行DBのカタログから作る（`sqlcmd … -y 0 -i scripts/spec/mssql_catalog.sql`の出力の見出し行を除いてJSONにし、
      `python3 -I scripts/spec/gen_tables_mssql.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム>`。`--src`を付けると、アプリのソースに埋め込まれた書き込みのSQL（行番号つき）とDBオブジェクトの呼び出し元を骨格に出す（付けなければソースは調べない）。プロシージャの名前の接頭辞で呼び出し側が分かれる命名規則があれば`--side <接頭辞>:<その側>:<それ以外の側>`を付ける。DBオブジェクト仕様書の骨格と
-     ストアドプロシージャ一覧（`docs/db_objects/ストアドプロシージャ一覧.md`）も作る）。PostgreSQLも現行DBのカタログから作る（`psql "<接続文字列>" -X -At -v ON_ERROR_STOP=1 -f scripts/spec/pg_catalog.sql > catalog.json`の後、`python3 -I scripts/spec/gen_tables_pg.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム> --src-ext <ソースの拡張子>`。オプションはSQL Server版と同じ（`--side`は無い）。関数・プロシージャ一覧（`docs/db_objects/関数・プロシージャ一覧.md`。シーケンスの一覧を含む）を作る。同じ名前の関数〈オーバーロード〉は1つの文書にまとめる。DBの設定〈照合順序・タイムゾーン等〉は`docs/rules/db/postgresql.md` §0で確かめる）。他の技術ではDDLの形式に合わせたスクリプトを用意する（無ければ2bで全部を書かせる）。
+     ストアドプロシージャ一覧（`docs/db_objects/ストアドプロシージャ一覧.md`）も作る）。PostgreSQLも現行DBのカタログから作る（`psql "<接続文字列>" -X -At -v ON_ERROR_STOP=1 -f scripts/spec/pg_catalog.sql > catalog.json`の後、`python3 -I scripts/spec/gen_tables_pg.py <catalog.json> docs --ddl <DDLのSQL> --src legacy/<システム> --src-ext <ソースの拡張子>`。オプションはSQL Server版と同じ（`--side`は無い）。関数・プロシージャ一覧（`docs/db_objects/関数・プロシージャ一覧.md`。シーケンスの一覧を含む）を作る。同じ名前の関数〈オーバーロード〉は1つの文書にまとめる。DBの設定〈照合順序・タイムゾーン等〉は`docs/rules/db/postgresql.md` §0で確かめる）。MySQL・MariaDBもカタログから作る（`mysql … -N -B --raw --default-character-set=utf8mb4 <DB名> < scripts/spec/mysql_catalog.sql > <DB名>.jsonl`の後、
+     `python3 -I scripts/spec/gen_tables_mysql.py docs --db <DB名>.jsonl`。DBが複数なら`--db`を繰り返す。ORMがObjection.jsなら`--models <ソース>`でFK制約の無い結合とソースに名前の無い列の候補を、
+     `--migrations`で列を足したマイグレーションを出す。DBオブジェクト仕様書の骨格とCHECK制約は出さない）。他の技術ではDDLの形式に合わせたスクリプトを用意する（無ければ2bで全部を書かせる）。
      DDLが現行DB製品の構文でない場合（DolibarrはMySQLの構文でPostgreSQLに実行時変換）は、骨格の型は「DDL上の型」と明記し、
      実際の型は`setup-test-env`の後に現行DBの定義（`pg_dump --schema-only`等）と突き合わせる。
    - **2b. 読み取りの部分（`legacy-analyzer`）**: テーブルを業務のまとまり（サブシステム・主要なエンティティの周辺）ごとに分け、
@@ -58,7 +65,7 @@ description: Phase 1.3として、現行DBのテーブル定義書（docs/tables
 
 4. **集約**: 完了報告をもとに、オーケストレーターが`docs/テーブル一覧.md`（種類・使用単位・定義書へのリンク）と`docs/コード値一覧.md`
    （列とコード種別の対応）を更新し、CRUD図を生成し直す（`python3 -I scripts/spec/gen_crud.py docs`）。台帳候補（列の使われ方の食い違い、トリガー内のバグ等）は、件名が出典の行の処理と合っているかを確かめてから、`python3 -I scripts/ledger/ledger.py finding-add`で
-   `docs/課題台帳.md`に追記する（手で表を書き換えない。追記の後に`ledger.py check`で、仕様書の台帳IDと仮の印を点検する）。
+   `docs/課題台帳.md`に追記する（似た行があって止まったら、同じ問題かを読み比べる。別の問題と確かめたときだけ`--similar-ok`を付ける。手で表を書き換えない。追記の後に`ledger.py check`で、仕様書の台帳IDと仮の印を点検する）。
    共通機能仕様書（`docs/02_共通機能仕様書.md`）のデータ更新の共通処理・採番・DBの設定の節と未確定事項のうち「spec-dbの後」としたものを、
    DBオブジェクト仕様書（トリガー・採番のプロシージャ・既定値の制約）への参照と確かめた結果で補う（共通機能仕様書を書いた時点では
    DBオブジェクト仕様書が無いため）。

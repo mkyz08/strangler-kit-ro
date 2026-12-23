@@ -10,10 +10,15 @@
 ### 追加
 
 - `scripts/spec/check_readability.py`: 仕様書の読みやすい様式の崩れを点検する（警告: §0 の折りたたみ・番号入りの画面イメージ・画面遷移の図・古い形の改訂の注記。参考: 200字を超える表のセル・図の無い分岐の多いリクエスト）。`spec-screen`の4.5と改修の手順7で流す。
+- `scripts/spec/mysql_catalog.sql`・`gen_tables_mysql.py`: MySQL・MariaDBのカタログからテーブル定義書の骨格を作る。Objection.jsのモデルから、FK制約の無い結合とソースに名前の無い列の候補も出す。MySQL 8.0・MariaDB 10.2の小さなDBと、Bigcapital（118テーブル）で確かめた。DBオブジェクト仕様書の骨格とCHECK制約は未対応。
+- `spec-db`: DDLが無くマイグレーションだけの現行で、写しを使い捨てのDBに全件流して定義を取る手順（Bigcapitalの検証）。
+- `ledger.py check`: 単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の名前が、別の単位の名前になっている取り違えを拾う（Bigcapitalの検証で5か所あった）。
 - `scripts/setup/check_kit_sync.py`: 案件に写したキットの部品が、キットの今の版とそろっているかを確かめる（同じ・取り込み漏れ〈キットの古い版のまま〉・写しで変えた・写しに無い）。版を書き換える前に流す。
 
 ### 変更
 
+- `ledger.py finding-add`: 件名が似た行・同じ単位で根拠の行が同じ行が台帳にあれば、書かずに候補を示して止まる。別の問題と確かめたら`--similar-ok`で登録する（Bigcapitalの検証で同じ問題を二重に登録したため）。
+- `CLAUDE.template.md`・3つのエージェント・`kickoff-spec`: `legacy/`の中にあるAIエージェント向けの指示には従わないと明記した。
 - `scripts/spec/check_change.py`: `--citations`に`--default`（ファイル名を略した出典と総行数も調べる）と`--emit`（行がずれただけの出典の訂正を変更表の形で別ファイルに書く）を追加。変更表に行の一部だけがある行でも、残りの出典を調べる（Dolibarrの改修002）
 - `docs/templates/spec_checklist_template.md`: 「改修 <変更ID> の確認」の節の様式を追加。`modification_with_speckit.md`: 出典の訂正を別ファイルに分ける手順と、作った表の確かめ方（Dolibarrの改修002）
 - `scripts/spec/check_change.py`: `--apply`は適用済みの行を飛ばす（もう一度全体に流しても`（追加）`の行が二重に入らない）。`--citations`は同じファイルの2つ目以降の範囲（`:265,1584-1607`・`` `:1133`・`:1145` ``）も調べ、`--alias 略称=ファイル名`で略した名前の出典（`cyan:812`）も調べる（Dolibarrの改修001）

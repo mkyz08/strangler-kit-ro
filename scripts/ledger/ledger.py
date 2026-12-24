@@ -46,6 +46,7 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 テスト（tests/のspecs・pages・lib）に残った仮のID、
                 単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の「（名前）」が仕様単位一覧の別の単位の名前になっているもの、パターンガイドのテストケースIDがテスト（とテスト仕様書§3）に無いもの、切り出し候補の補助関数の名前がtests/に無いもの、
                 テスト仕様書（03_test_spec.md）§3のテストケースのうち、§2の対応表に出てこないもの（参考。省略した書き方「TC-SCR-001-03・05」「03〜05」も読む）、
+                「セキュリティ上の懸念点」の節の箇条書きで台帳IDの無いもの（参考）、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
@@ -593,6 +594,15 @@ def check(a):
     print("仕様書の仮の印（新規候補・仮ID）", "なし" if not provisional else f"{len(provisional)}件")
     for b in provisional:
         print("  ", b)
+    sec = security_without_id(a.docs)
+    print("（参考）セキュリティ上の懸念点に台帳IDの無い行（懸念なら登録してIDを書く。安全だと確かめた記述ならそのままでよい）",
+          "なし" if not sec else f"{len(sec)}件")
+    common = [b for b in sec if not b.startswith(("screens/", "batches/", "reports/", "interfaces/"))]
+    for b in sec:
+        if b not in common:
+            print("  ", b)
+    if common:  # 共通の仕様書は作りの説明が多いので、件数だけ出す
+        print(f"   ほかに共通の仕様書など {len(common)}件（", "、".join(sorted({b.split(':')[0].split('/')[1] if '/' in b else b.split(':')[0] for b in common})), "）", sep="")
     prov_test = []
     for p in test_files(a.docs):
         for no, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
@@ -741,6 +751,35 @@ def helpers_check(pat_dir, tests_dir):
     print(f"パターンガイドの補助関数（{seen}個）: tests/に無いもの", "なし" if not missing else f"{len(missing)}件")
     for b in missing:
         print("  ", b)
+
+
+def security_without_id(docs):
+    """仕様書の「セキュリティ上の懸念点」の節の箇条書きのうち、台帳IDの無いもの（続きの字下げの行も1件に含める）。"""
+    out = []
+    for root, dirs, files in os.walk(docs):
+        dirs[:] = sorted(x for x in dirs if x not in ("templates", "rules", "_work"))
+        for fn in sorted(files):
+            if not fn.endswith(".md") or fn.startswith(("03_", "04_")):
+                continue
+            path = os.path.join(root, fn)
+            items, level = [], 0
+            with open(path, encoding="utf-8") as f:
+                for no, line in enumerate(f.read().splitlines(), 1):
+                    m = re.match(r"(#+) ", line)
+                    if m:
+                        if "セキュリティ上の懸念" in line:
+                            level = len(m.group(1))
+                        elif len(m.group(1)) <= level:
+                            level = 0
+                    elif level and line.startswith("- "):
+                        items.append([no, line])
+                    elif level and items and line.startswith("  "):
+                        items[-1][1] += line
+            for no, text in items:
+                if not FND_RE.search(text) and not re.match(r"- (なし|無し|該当なし|特になし)", text) \
+                        and not re.fullmatch(r"- .{0,20}`0\d_[a-z_]+\.md`[ 　]*§?[\d.]*(を参照)?。?", text):
+                    out.append(f"{os.path.relpath(path, docs)}:{no} {text[2:62]}")
+    return out
 
 
 def char_overlap(head, title):

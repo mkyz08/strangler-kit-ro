@@ -63,6 +63,9 @@
 
 ### 変更
 
+- `test_request_template.md`「流す前の点検」: 空振りの型を4つ追加（文字コードの違う「無い」の確認、列の取り違え、期間の片側だけの対象外、出ない要素の操作）（EC-CUBE 2の検証）。
+- `shared_env.py baseline-check`: 複数行の結果は違う行だけを出す。ログインで必ず増える表は照合から除くよう、説明・`setup-test-env`・`test_foundation_template.md`に書いた（EC-CUBE 2の検証）。
+- `ledger.py check`: 仕様書の「セキュリティ上の懸念点」で台帳IDの無い行を参考として出す（EC-CUBE 2の検証）。
 - `numbered_screenshot.cjs`: ログインの後、URLが変わるまで待つ（SPAでログイン前の画面を撮っていた）（Bigcapitalの検証）。
 - `ledger.py`: 仮の台帳IDに接頭辞（`?A1`・`?B1`）を使える。`approve`は、冒頭に承認欄の無い文書の完了判定では改訂履歴の行だけを足す（Bigcapitalの検証）。
 - `gen_tables_mysql.py`: 種別の列があるのに条件の無い結合と、モデルの宣言にしか名前の無い列を候補に出す。知らないオプションを表の名前と読まずに止まる（Bigcapitalの検証）。

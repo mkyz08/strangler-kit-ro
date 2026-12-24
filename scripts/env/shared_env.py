@@ -16,11 +16,14 @@
 - --queries: 1行に「名前<TAB>SQL」。件数だけでなく、テストで変える設定の値、採番の現在値、目印の残り（0件）も入れる。`#`の行は飛ばす。
   パスワード・ハッシュ・キーの列は選ばない（控えに値が残る）。結果の行の順が決まらないSQLには ORDER BY を付ける。
 - 控えは --queries と同じ場所の `<名前>.expected.json`。既にあれば上書きしない（基準を作り直したときだけ --force）。
-- baseline-check: 違うものを「基準」「今」で出し、1つでも違えば終了コード1。復元の**前**に流す（戻した後では後始末の漏れが見えない）。
+- baseline-check: 違うものを「基準」「今」で出し（複数行の結果は違う行だけ）、1つでも違えば終了コード1。復元の**前**に流す（戻した後では後始末の漏れが見えない）。
+- 問い合わせには、テストを流すと必ず増える表（ログインのセッション・アクセスの記録等）を入れない（入れるなら`WHERE`で除く）。
+  毎回「違う」と出ると、本当の後始末の漏れを見落とす。除いた表は`baseline.tsv`に`#`の行で理由と一緒に書く。
 - --sql-cmd の例: `docker compose -f env/legacy/compose.yaml exec -T db psql -X -qAt -v ON_ERROR_STOP=1 -U <利用者> -d <DB>`。
   SQLのエラーで0以外を返す設定にする（psqlは`ON_ERROR_STOP=1`）。パスワードはコマンドの文字列に書かず、環境変数や設定ファイルで渡す。
 """
 import argparse
+import difflib
 import datetime
 import fcntl
 import hashlib
@@ -152,6 +155,20 @@ def baseline_save(a):
     return 0
 
 
+def show_diff(exp, now):
+    """複数行の結果は違う行だけを出す（全部の行を2回出すと、違いを目で探すことになる）。"""
+    e, n = exp.splitlines(), now.splitlines()
+    if len(e) <= 1 and len(n) <= 1:
+        return f"  基準: {exp}\n  今:   {now}"
+    out, same = [], 0
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, e, n, autojunk=False).get_opcodes():
+        if tag == "equal":
+            same += i2 - i1
+            continue
+        out += [f"  基準: {x}" for x in e[i1:i2]] + [f"  今:   {x}" for x in n[j1:j2]]
+    return "\n".join(out + [f"  （ほかの{same}行は同じ）"])
+
+
 def baseline_check(a):
     p = expected_path(a)
     if not os.path.exists(p):
@@ -160,7 +177,8 @@ def baseline_check(a):
     bad = [n for n in now if n not in exp or exp[n] != now[n]]
     gone = [n for n in exp if n not in now]
     for n in bad:
-        print(f"違う: {n}\n  基準: {exp.get(n, '（控えに無い）')}\n  今:   {now[n]}")
+        print(f"違う: {n}")
+        print(show_diff(exp[n], now[n]) if n in exp else f"  基準: （控えに無い）\n  今:   {now[n]}")
     for n in gone:
         print(f"問い合わせが無くなった: {n}（控えにはある）")
     print(f"基準と同じ {len(now) - len(bad)}項目、違う {len(bad) + len(gone)}項目")

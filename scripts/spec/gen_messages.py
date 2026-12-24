@@ -16,6 +16,12 @@
   # .NETのリソースファイル（.resx。<data name><value>）
   python3 -I scripts/spec/gen_messages.py resx <ディレクトリ> [--all] > 出力
 
+  # JSONの言語ファイル（SPA・Node.js。react-intl・i18next・vue-i18n 等。入れ子のキーは「.」でつなぐ）
+  python3 -I scripts/spec/gen_messages.py json <言語ファイル.json> --src <ソース> [--src <ソース>]… [--all] > 出力
+  （キーの名前ではなく、ソースでの使われ方〈通知・確認・入力チェック・空の表示〉で種類を仮に決める。使われ方が分からないキーは、文の形のものだけ
+   「要確認」で出す〈--all で全部〉。後ろに、定義の無いキー〈画面にキーがそのまま出る・空になる〉、重複したキー〈後の定義だけが効く〉、キーを変数で渡す箇所の数を出す。
+   検証のライブラリの既定の文言・サーバーのエラーの文言は含まないので、別に調べる）
+
   # コードに直書きされた文言の候補（VB.NET・C#・WebForms・JavaScript・PHP・Smarty）
   python3 -I scripts/spec/gen_messages.py literals <ソースのディレクトリ>… [--ext .php,.tpl] [--exclude <パスの一部>]… > 出力
   （PHP・Smartyは決まった呼び方が無いので、日本語を含む文字列・タグの外の文のうち、文末の形〈ません・ました・ください・ですか・※等〉か
@@ -36,6 +42,7 @@ literals モードは、言語文字列の参照（<%$ Resources … %>）の行
 文言だけを出し、CSSらしいものを除く。結果は候補なので、
 仕様化の中で確かめて `MSG-<単位ID>-<2桁>` を振る。文字コードはBOM（UTF-8・UTF-16）を見て判定し、無ければUTF-8、
 読めなければWindows-1252として読む。"""
+import json
 import os
 import re
 import sys
@@ -225,6 +232,146 @@ def mode_resx(args):
     print(f"\n<!-- generated rows: {rows} -->")
 
 
+# ---- json（SPA・Node.jsの言語ファイル） ----
+JCALL = (r"(?:\bintl\s*\.\s*(?:get|getHTML|formatMessage|formatHTMLMessage)|\bformatMessage|\bi18n(?:ext)?\s*\.\s*(?:t|translate)|\$t|"
+         r"(?<![\w.$])(?:t|translate))\s*\(\s*(?:\{\s*id\s*:\s*)?")
+JTAG = r"<(?:T|FormattedMessage|FormattedHTMLMessage|Trans)\b[^<>]*?\b(?:id|i18nKey)\s*=\s*\{?\s*"
+JKEY = re.compile(r"(?:" + JCALL + "|" + JTAG + r")(['\"`])((?:(?!\1)[^\n\\$])+)\1")
+JDYN = re.compile(r"(?:" + JCALL + "|" + JTAG + r")(?=[A-Za-z_(]|`[^`]*\$\{)")
+JTOAST = re.compile(r"\b(?:\w*[Tt]oast(?:er)?|\w*[Nn]otif(?:y|ication|ications)|message|snackbar)\s*(?:\.\s*(?:show|success|error|warning|warn|info|open|add))?\s*\(")
+JCONFIRM = re.compile(r"<(?:Alert|Confirm\w*|\w*ConfirmDialog)\b|\bconfirm\s*\(")
+JVALID = re.compile(r"(?:setErrors|setFieldError|createError|errors\.\w+\s*=|\.(?:required|min|max|matches|email|oneOf|test|refine)\s*\(|\.message\s*\()[^;]{0,120}$")
+
+
+def json_lines(text):
+    """JSONの文を読み、[(「.」でつないだキー, 値, 行番号)] を返す（重複したキーも全部残す）。"""
+    out, i, n = [], 0, len(text)
+    ws, dec = re.compile(r"\s*"), json.JSONDecoder()
+
+    def walk(i, pre):
+        i = ws.match(text, i + 1).end()
+        while i < n and text[i] != "}":
+            at = i
+            k, i = dec.raw_decode(text, i)
+            i = ws.match(text, i).end() + 1  # ":"
+            i = ws.match(text, i).end()
+            if text[i] == "{": i = walk(i, pre + k + ".")
+            else:
+                v, i = dec.raw_decode(text, i)
+                out.append((pre + k, v if isinstance(v, str) else json.dumps(v, ensure_ascii=False), text.count("\n", 0, at) + 1))
+            i = ws.match(text, i).end()
+            if text[i] == ",": i = ws.match(text, i + 1).end()
+        return i + 1
+    json.loads(text)  # 書式の誤りはここで止める
+    s = ws.match(text, 0).end()
+    if text[s] != "{": raise SystemExit("言語ファイルの一番外側が { } でない")
+    walk(s, "")
+    return out
+
+
+def span_end(t, i):
+    """i の開き括弧に対応する閉じ括弧の位置（文字列の中の括弧は数えない）。"""
+    d, q, j = 0, None, i
+    while j < len(t):
+        c = t[j]
+        if q:
+            if c == "\\": j += 1
+            elif c == q: q = None
+        elif c in "'\"`": q = c
+        elif c in "({[": d += 1
+        elif c in ")}]":
+            d -= 1
+            if d == 0: return j
+        j += 1
+    return min(len(t), i + 1500)
+
+
+def mode_json(args):
+    lang, srcs, show_all, i = None, [], False, 0
+    while i < len(args):
+        if args[i] == "--src" and i + 1 < len(args): srcs.append(args[i + 1]); i += 2
+        elif args[i] == "--all": show_all = True; i += 1
+        elif args[i].startswith("--") or lang: raise SystemExit(f"不明な指定: {args[i]}")
+        else: lang = args[i]; i += 1
+    if not lang or not srcs: raise SystemExit("json モードには言語ファイルと --src <ソース> が必要です")
+    for r in srcs:
+        if not os.path.isdir(r): raise SystemExit(f"ディレクトリが無い: {r}")
+    base = os.path.commonpath([os.path.abspath(x) for x in srcs + [os.path.dirname(lang) or "."]])
+    rel = lambda p: os.path.relpath(p, base).replace(os.sep, "/")
+    items = json_lines(read_text(lang)); defs = {}
+    for k, v, ln in items: defs.setdefault(k, []).append((v, ln))
+    use, dyn, nfiles = {}, [], 0
+    for r in srcs:
+        for d, dirs, fs in os.walk(r):
+            dirs[:] = sorted(x for x in dirs if x not in ("node_modules", ".git", "dist", "build", "__tests__", "graphify-out"))
+            for f in sorted(fs):
+                if not f.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte")) or re.search(r"\.(spec|test|stories|min|d)\.", f): continue
+                p = os.path.join(d, f); t = read_text(p); nfiles += 1
+                t = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m[0]), t, flags=re.S)
+                t = re.sub(r"(?m)^(\s*)//.*$", r"\1", t)
+                spans = []
+                for m in JTOAST.finditer(t):
+                    e = span_end(t, m.end() - 1); b = t[m.start():e]
+                    w = re.search(r"(?i)intent[.:\s'\"]*(success|danger|warning|primary|none)|\.\s*(success|error|warning|warn|info)\s*\(|(?:type|severity|variant|status)\s*:\s*['\"](success|error|danger|warning|info|destructive)", b)
+                    spans.append((m.start(), e, "通知", next((x for x in w.groups() if x), "").lower() if w else ""))
+                for m in JCONFIRM.finditer(t):
+                    if m[0].startswith("<"):
+                        x = re.compile(r"</" + re.escape(m[0][1:]) + r">").search(t, m.end()); e = x.start() if x else min(len(t), m.end() + 800)
+                    else: e = span_end(t, m.end() - 1)
+                    spans.append((m.start(), e, "確認", ""))
+                name = os.path.basename(p)
+                byfile = "入力チェック" if re.search(r"(?i)[.\-_]?schema\.|validat", name) else "空の表示" if re.search(r"(?i)empty(state|status)?", name) else ""
+                for m in JKEY.finditer(t):
+                    if re.compile(r"\s*\+").match(t, m.end()):  # '接頭辞.' + 変数
+                        dyn.append(f"{rel(p)}:{t.count(chr(10), 0, m.start()) + 1}"); continue
+                    pre = t[max(0, m.start() - 160):m.start()]
+                    c = next(((s[2], s[3]) for s in spans if s[0] <= m.start() <= s[1]), None)
+                    if not c:
+                        if byfile == "入力チェック" and re.search(r"\.label\(\s*$", pre): c = ("", "")  # 項目名
+                        elif JVALID.search(pre): c = ("入力チェック", "")
+                        else: c = (byfile, "")
+                    use.setdefault(m[2], []).append((c, f"{rel(p)}:{t.count(chr(10), 0, m.start()) + 1}"))
+                dyn += [f"{rel(p)}:{t.count(chr(10), 0, m.start()) + 1}" for m in JDYN.finditer(t)]
+    ORDER = ["通知", "確認", "入力チェック", "空の表示"]
+    TONE = {"success": "完了", "danger": "エラー", "error": "エラー", "destructive": "エラー", "warning": "警告", "warn": "警告"}
+    # i18next の複数形（key_one・key_other 等）と名前空間（ns:key）は、定義の側のキーに寄せる
+    norm = lambda k: k if k in defs else k.split(":", 1)[-1]
+    known = lambda k: norm(k) in defs or any(norm(k) + s in defs for s in ("_one", "_other", "_plural", "_zero", "_many", "_few"))
+    used = {}
+    for k, us in use.items(): used.setdefault(norm(k), []).extend(us)
+    rows = []
+    for k in list(dict.fromkeys(defs)):
+        us = used.get(k, []) or used.get(re.sub(r"_(one|other|plural|zero|many|few)$", "", k), [])
+        v, ln = defs[k][-1]; hit = sorted((u for u in us if u[0][0]), key=lambda u: ORDER.index(u[0][0]))
+        if hit:
+            how, tone = hit[0][0]
+            kd = {"通知": TONE.get(tone, "情報"), "確認": "確認", "入力チェック": "エラー", "空の表示": "情報"}[how]
+        elif show_all or (re.search(r"[.!?。！？]$", v.strip()) and (len(v.split()) >= 4 or JA.search(v))): how, kd = "要確認", "未分類"
+        else: continue
+        where = " ".join(u[1] for u in (hit or us)[:3]) or "（使用箇所が見つからない）"
+        rows.append(f"| `{k}` | {kd} | {how} | {esc(v)} | {' '.join(sorted(set(re.findall(r'[{][^{}]*[}]+', v))))} | | | {where}{f' ほか{len(us) - 3}' if len(us) > 3 else ''} | `{rel(lang)}:{ln}` |")
+    print(f"\n### `{rel(lang)}`（{len(rows)}件{'' if show_all else '。通知・確認・入力チェック・空の表示で使われるキーと、文の形のキー'}）\n")
+    print("| メッセージID（キー） | 種類（仮） | 使われ方 | 文言 | 埋め込み文字 | 表示される条件 | 使用単位 | 使用箇所 | 定義箇所 |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    print("\n".join(rows))
+    miss = {k: us for k, us in use.items() if not known(k)}
+    if miss:
+        print(f"\n#### 定義の無いキー: {len(miss)}件\n\n画面にキーがそのまま出る・空になる・既定の文言が出る、のどれになるかはライブラリの設定で決まる。実機で確かめる。\n")
+        print("| キー | 使われ方 | 使用箇所 |\n|---|---|---|")
+        for k, us in sorted(miss.items()): print(f"| `{esc(k)}` | {'・'.join(dict.fromkeys(u[0][0] or '表示' for u in us))} | {' '.join(u[1] for u in us[:3])} |")
+    dup = {k: d for k, d in defs.items() if len(d) > 1}
+    if dup:
+        print(f"\n#### 重複したキー: {len(dup)}件（後の定義だけが効く）\n\n| キー | 文言 | 行 |\n|---|---|---|")
+        for k, d in sorted(dup.items()):
+            for v, ln in d: print(f"| `{k}` | {esc(v)} | {ln} |")
+    print(f"\n<!-- generated rows: {len(rows)} -->")
+    print(f"キー {len(defs)}（重複 {len(dup)}）、ソース {nfiles}ファイル、使われているキー {len(used)}、定義の無いキー {len(miss)}、キーを変数で渡す箇所 {len(dyn)}"
+          + (f"（例: {'、'.join(dyn[:3])}。渡される値を読んで補う）" if dyn else ""), file=sys.stderr)
+    if not use:
+        print("使われているキーが1つも見つからない（呼び方が想定と違う。--src と呼び出しの関数の名前を確かめる）", file=sys.stderr)
+        sys.exit(1)
+
+
 # ---- literals（直書きの文言の候補） ----
 LIT = [
     (r'\.(?:Text|ErrorMessage|ToolTip|HeaderText)\s*=\s*"([^"]{3,})"', "コントロールの表示"),
@@ -401,7 +548,7 @@ def mode_check(args):
 def main():
     a = sys.argv[1:]
     if not a: raise SystemExit(__doc__)
-    modes = {"lang": mode_lang, "sql": mode_sql, "resx": mode_resx, "literals": mode_literals, "check": mode_check}
+    modes = {"lang": mode_lang, "sql": mode_sql, "resx": mode_resx, "json": mode_json, "literals": mode_literals, "check": mode_check}
     if a[0] in modes: return modes[a[0]](a[1:])
     if os.path.isdir(a[0]): return mode_lang(a)
     raise SystemExit(__doc__)

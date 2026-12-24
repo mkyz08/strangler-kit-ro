@@ -11,7 +11,8 @@
 - 論理名・種類・使用単位は docs/テーブル一覧.md から取る。接頭辞付きの名前が一覧にあればそちらを使う。
 - --migrations: 表・列を定義したマイグレーションを出す（knex等。ファイル名と、引用符の中の名前の一致による推定）。
 - --models: Objection.jsのモデルの relationMappings から、FK制約の無い結合を§4の候補に出す。
-  また、ソースのどこにも名前が出てこない列を§6の候補に出す（キャメル形式・スネーク形式・大文字で探す）。
+  また、ソースのどこにも名前が出てこない列と、モデルの宣言（tableName のあるファイル）にしか出てこない列を§6の候補に出す（キャメル形式・スネーク形式・大文字で探す）。
+  結合の相手を決める種別の列（XXX_ID に対する XXX_TYPE）があるのに、関係の定義に条件が無い結合には「条件なし・要確認」の印を付ける。
 - DBオブジェクト仕様書の骨格は作らない（トリガー・プロシージャ等は、本文に表の名前が出てくるものを§5に候補として出すだけ）。
 - 既にある文書は上書きしない（--force で上書き）。候補は機械的な抽出なので、業務上の意味は legacy-analyzer が確かめる。"""
 import json, os, re, sys, glob, datetime
@@ -26,6 +27,7 @@ while i < len(A):
     elif A[i] == "--from": FROM = A[i + 1]; i += 2
     elif A[i] == "--rows": ROWS = A[i + 1]; i += 2
     elif A[i] == "--force": FORCE = True; i += 1
+    elif A[i].startswith("--"): raise SystemExit(f"不明なオプション: {A[i]}")
     else: ONLY.add(A[i]); i += 1
 TODAY = datetime.date.today().isoformat()
 KINDS = ("schema", "tables", "columns", "stats", "fk", "triggers", "routines", "views", "events")
@@ -53,14 +55,14 @@ def fname(t, pre):
     k = key(t, pre); iv = inv.get(k.upper()); return f"{k}_{safe(iv[2])}.md" if iv and iv[2] else f"{k}.md"
 
 # ソース・モデルの関係
-SRC, REL, words = {}, [], set()
+SRC, REL, words, mwords = {}, [], set(), set()
 if MODELS:
     for d, ds, fs in os.walk(MODELS):
         ds[:] = [x for x in ds if x not in ("node_modules", "database", "dist")]
         for f in fs:
             if f.endswith((".ts", ".js", ".tsx")) and ".spec." not in f and ".test." not in f:
                 p = os.path.join(d, f); s = read(p); SRC[p] = s
-                words.update(nz(w) for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", s))
+                (mwords if re.search(r"\btableName\b", s) else words).update(nz(w) for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", s))
     for p, s in SRC.items():
         # コメントアウトされた関係を拾わない（行番号は変えない）
         s = re.sub(r"(?m)^\s*//.*$", "", re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), s, flags=re.S))
@@ -157,18 +159,23 @@ for db, pre in DBS:
                 me, ot = (a, b) if nz(a[0]) == nz(t) else (b, a)
                 cand.setdefault((nz(ot[0]), nz(me[1]), nz(ot[1])), []).append((ot, me, p, no, rn, kind, wh))
         colreal = lambda tb, co: next((c["column_name"] for c in colsof[names[nz(tb)]] if nz(c["column_name"]) == nz(co)), co + "（列なし）")
+        # XXX_ID に対する XXX_TYPE（種別の列）。あれば、参照先は種別で変わる
+        kindcol = lambda tb, co: next((c["column_name"] for c in colsof[names[nz(tb)]] if re.search(r".id$", nz(co)) and nz(c["column_name"]) == nz(co)[:-2] + "type"), None)
         for _, us in sorted(cand.items()):
             ot, me = us[0][0], us[0][1]; conds = sorted({f"`{x}`=`{y}`" for u in us for x, y in u[6]})
+            kc = [f"`{names[nz(x[0])]}.{k}`" for x in (me, ot) for k in [kindcol(*x)] if k]; nocond = [u for u in us if not u[6]] if kc else []
             L.append(f"| `{names[nz(ot[0])]}` | （候補） | `{t}.{colreal(t, me[1])}` = `{names[nz(ot[0])]}.{colreal(*ot)}`" + (f"、条件 {'・'.join(conds[:6])}" if conds else "")
-                     + " | 候補（FK制約なし）: " + "・".join(f"`{u[2]}:{u[3]}`（{u[4]}、{u[5]}）" for u in us[:4]) + (f" ほか{len(us) - 4}件" if len(us) > 4 else "") + " |")
+                     + " | 候補（FK制約なし）: " + "・".join(f"`{u[2]}:{u[3]}`（{u[4]}、{u[5]}）" for u in us[:4]) + (f" ほか{len(us) - 4}件" if len(us) > 4 else "") + (f"。条件なし・要確認（種別の列 {'・'.join(kc)} があるのに、関係の定義{len(nocond)}件に条件が無い）" if nocond else "") + " |")
         if not fo and not fi and not cand: L.append("| （なし） | | | FK制約もモデルの関係も見つからない |")
         trg = [x for x in D["triggers"] if x["event_object_table"] == t]
         L += ["", "## 5. DB内ロジック", "", "なし（このDBのカタログに、トリガー・ビュー・ストアドプロシージャ・関数・イベントは1つも無い）。" if not any(D[k] for k in ("triggers", "routines", "views", "events"))
               else "\n".join(f"- トリガー `{x['trigger_name']}`（{x['action_timing']} {x['event_manipulation']}）" for x in trg) + "\n".join(["", *(f"- 候補（本文にこの表の名前が出てくる{lb}）: " + "・".join(f"`{x}`" for x in ns) for lb, ns in used(t) if ns)]) or "このテーブルのトリガーは無い。", "",
               "## 5.5 初期データ（固定の行）", "", f"{len(rows)}件（`{ROWS}`）。行の値と意味は`legacy-analyzer`が書く。" if rows else "なし", "", "## 6. データの特徴・注意点", ""]
-        un = [c["column_name"] for c in cols if MODELS and nz(c["column_name"]) not in words]
+        un = [c["column_name"] for c in cols if MODELS and nz(c["column_name"]) not in words | mwords]
+        mo = [c["column_name"] for c in cols if MODELS and nz(c["column_name"]) in mwords - words]
         nofk = [c["column_name"] for c in cols if re.search(r"(^|_)ID$", c["column_name"], re.I) and c["column_key"] != "PRI" and c["column_name"] not in {f["column_name"] for f in fo}]
         if un: L.append("- 候補（ソースに名前が出てこない列）: " + "・".join(f"`{x}`" for x in un))
+        if mo: L.append("- 候補（モデルの宣言にしか名前が出てこない列。使われているかを確かめる）: " + "・".join(f"`{x}`" for x in mo))
         if nofk: L.append("- 候補（番号の列だがFK制約が無い）: " + "・".join(f"`{x}`" for x in nofk))
         L += ["- 論理削除の列と扱い、履歴の持ち方（世代管理）:", "- 列の使われ方が定義と食い違うもの:", "- 現行DB固有の挙動への依存（ルールID。`docs/rules/db/mysql.md`）:", "",
               "## 7. 未確定事項", "", "- [ ]", "", "## 改訂履歴", "", "| 日付 | 種類（初版/訂正/改訂） | 変更ID | 内容（章・項目） | 記入者 |", "|---|---|---|---|---|", f"| {TODAY} | 骨格 | — | カタログから生成 | `gen_tables_mysql.py` |", ""]

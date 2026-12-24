@@ -14,9 +14,14 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 （`--unit ALL`で`FND-ALL-NN`）。「単位」欄は既定で仕様単位一覧の名前から`<ID>（<名前>）`を作る（ALLは「全体」）。
                 既にある行と件名が似ている・同じ単位で根拠の行が同じときは、書かずに候補を示して止まる（終了コード1）。
                 別の問題と確かめたら`--similar-ok`を付けて登録する。言い回しが大きく違う重複は拾えないので、登録の前に台帳も検索する
+  finding-import --file 候補.json [--dry-run]
+                裏取りを済ませた候補をまとめて登録し、仕様書・テストの仮のIDを置き換え、残りを確かめる（登録と付け替えを別にすると番号を取り違えるため）。
+                JSONは配列。1件は {"tmp":"A1", "unit":"SCR-045", "title":"件名", "kind":"不自然な仕様", "reporter":"…", "summary":"…",
+                "handling":"…", "info":"…", "ref":"…", "similar_ok":false}。tmp は仕様書の `FND-<unit>-?A1` の `?` の後ろ（無ければ置き換えない）。
+                全件を先に調べ、必須の欄の不足・二重の tmp・似た件名（候補どうしを含む）が1件でもあれば、何も書かずに終了コード1
   finding-fill  --unit SCR-045 --map 1=07 [--map 2=08 …] [--dry-run]
                 仮のID（`FND-<単位ID>-?1`）を、登録したID（`FND-<単位ID>-07`）に置き換える。対象はdocs/以下の.md（templates・rulesを除く）と
-                tests/のspecs・pages・libの.ts・.js。`--map`の右は連番か、別の単位の台帳ID（`FND-ALL-80`等）。
+                tests/のspecs・pages・libの.ts・.js。`--map`の左は`?`の後ろ（`1`・`A1`等）、右は連番か、別の単位の台帳ID（`FND-ALL-80`等）。
                 台帳に無いIDへは置き換えない（先に`finding-add`で登録する）
   unit-set      --id SCR-045 [--status 完了] [--tests 60/60] [--note "..."]
                 仕様単位一覧（`仕様単位一覧.md`）の行のステータス・テスト件数（合格/全体）・備考を更新する
@@ -32,6 +37,7 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 人間の承認を仕様書に記録する。(1) 冒頭のメタ情報の承認欄（`- 仕様レビュー承認:`／`- 完了判定承認:`。後者が無ければ
                 仕様レビュー承認の行の次に足す）を「<日付> <承認者>が承認済み（末尾の改訂履歴を参照）」に書き換え、
                 (2) 末尾の改訂履歴の表に「承認」の行を足す。**ユーザーが承認したときだけ**実行する（`CLAUDE.md`原則5）。
+                冒頭に承認欄の無い文書（テスト仕様書等）を完了判定で渡したときは、(2)の改訂履歴の行だけを足す。
                 `--file`は複数回指定でき、`01_current_spec.md`と`02_request_spec.md`をまとめて記録できる
   check         課題台帳の重複ID・件名の空欄、仕様単位一覧の「テスト件数」欄が件数の形（`合格/全体`）でない行、
                 一覧類の表で列数が見出しと違う行（表の崩れ）、表のセルの`\|`が`\ |`に崩れた行（docs/以下の.md）、
@@ -39,12 +45,14 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印・番号が空の`FND-<単位ID>-`の残り、
                 テスト（tests/のspecs・pages・lib）に残った仮のID、
                 単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の「（名前）」が仕様単位一覧の別の単位の名前になっているもの、パターンガイドのテストケースIDがテスト（とテスト仕様書§3）に無いもの、切り出し候補の補助関数の名前がtests/に無いもの、
+                テスト仕様書（03_test_spec.md）§3のテストケースのうち、§2の対応表に出てこないもの（参考。省略した書き方「TC-SCR-001-03・05」「03〜05」も読む）、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
 """
 import argparse
 import difflib
+import json
 import os
 import datetime
 import re
@@ -156,6 +164,13 @@ SIM_SAME_UNIT, SIM_OTHER_UNIT = 0.4, 0.6
 # ---- finding-add ----
 def finding_add(a):
     d = Doc(docs_path(a, "課題台帳.md"))
+    line = insert_finding(d, a)
+    d.save()
+    print(line)
+
+
+def insert_finding(d, a):
+    """課題台帳の文書に1行足し、その行を返す（保存はしない）。"""
     h = d.find_header("| ID |", "件名", "分類", "発見者")
     rows = d.table_rows(h)
     ids = [d.cells(d.lines[i])[0] for i in rows]
@@ -178,8 +193,52 @@ def finding_add(a):
     same = [i for i in rows if d.cells(d.lines[i])[0].startswith(pre)]
     at = (same[-1] if same else rows[-1]) + 1 if (same or rows) else h + 2  # 行が無ければ区切り行の直後
     d.lines.insert(at, line)
+    return line
+
+
+# ---- finding-import ----
+def finding_import(a):
+    try:
+        items = json.loads(Path(a.file).read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise SystemExit(f"{a.file} をJSONとして読めません: {e}")
+    if not isinstance(items, list) or not items:
+        raise SystemExit("JSONは、1件以上の候補の配列にしてください")
+    must, may = ("unit", "title", "kind", "reporter", "summary", "handling"), ("tmp", "info", "ref", "similar_ok", "unit_label", "date")
+    bad, seen, lines, maps = [], set(), [], {}
+    d = Doc(docs_path(a, "課題台帳.md"))
+    for n, x in enumerate(items, 1):
+        name = f"{n}件目（{x.get('title', '件名なし') if isinstance(x, dict) else x}）"
+        if not isinstance(x, dict):
+            bad.append(f"{name}: 1件は {{…}} の形にする"); continue
+        ng = [k for k in must if not str(x.get(k) or "").strip()]
+        extra = [k for k in x if k not in must + may]
+        tmp = str(x.get("tmp") or "").lstrip("?")
+        if ng: bad.append(f"{name}: 欄が無い・空: {'、'.join(ng)}")
+        if extra: bad.append(f"{name}: 知らない欄: {'、'.join(extra)}")
+        if tmp and not re.fullmatch(r"[A-Z]?\d+", tmp): bad.append(f"{name}: tmp は「1」「A1」の形にする: {tmp}")
+        if tmp and (x.get("unit"), tmp) in seen: bad.append(f"{name}: 同じ単位の tmp が2つある: {tmp}")
+        seen.add((x.get("unit"), tmp))
+        if ng or extra: continue
+        ns = argparse.Namespace(docs=a.docs, id=None, **{k: x[k] for k in must}, similar_ok=x.get("similar_ok") is True, info=x.get("info") or "",
+                                ref=x.get("ref") or "", unit_label=x.get("unit_label"), date=x.get("date"))
+        try:
+            line = insert_finding(d, ns)
+        except SystemExit as e:
+            bad.append(f"{name}: {e}"); continue
+        lines.append(line)
+        if tmp: maps.setdefault(x["unit"], []).append(f"{tmp}={d.cells(line)[0]}")
+    if bad:
+        raise SystemExit("何も書いていません。直してから流し直してください:\n  " + "\n  ".join(bad))
+    print("\n".join(lines))
+    if a.dry_run:
+        print(f"登録する予定: {len(lines)}件。仮のIDの対応: " + ("・".join(f"FND-{u}-?{m}" for u, ms in maps.items() for m in ms) or "なし"))
+        return
     d.save()
-    print(line)
+    print(f"登録した: {len(lines)}件")
+    for u, ms in maps.items():
+        finding_fill(argparse.Namespace(docs=a.docs, unit=u, map=ms, dry_run=False))
+    print("続けて `ledger.py check` で、仮の印の残りとIDと件名の食い違いを確かめてください")
 
 
 # ---- finding-fill ----
@@ -194,7 +253,7 @@ def finding_fill(a):
     ids = {d.cells(d.lines[i])[0] for i in d.table_rows(d.find_header("| ID |", "件名", "分類", "発見者"))}
     pre, pairs = f"FND-{a.unit}-", {}
     for m in a.map:
-        x = re.fullmatch(r"\??(\d+)=(\d+|FND-[A-Z]+(?:-\d{3})?-\d+)", m)
+        x = re.fullmatch(r"\??([A-Z]?\d+)=(\d+|FND-[A-Z]+(?:-\d{3})?-\d+)", m)
         if not x:
             raise SystemExit(f"--map は「1=07」か「1=FND-ALL-80」の形で指定してください: {m}")
         to = pre + x.group(2) if x.group(2).isdigit() else x.group(2)
@@ -203,7 +262,7 @@ def finding_fill(a):
         if x.group(1) in pairs:
             raise SystemExit(f"?{x.group(1)} の指定が2つあります")
         pairs[x.group(1)] = to
-    pat = re.compile(re.escape(pre) + r"\?(\d+)(?!\d)")
+    pat = re.compile(re.escape(pre) + r"\?([A-Z]?\d+)(?!\d)")
     docs = [p for p in sorted(Path(a.docs).rglob("*.md")) if p.relative_to(a.docs).parts[0] not in ("templates", "rules")]
     total, left = 0, {}
     for p in docs + test_files(a.docs):
@@ -336,9 +395,10 @@ def approve(a):
             d.lines[meta] = f"- {field}: {value}"
         elif a.gate == "完了判定":
             base = next((i for i, l in enumerate(d.lines[:40]) if re.match(r"^- 仕様レビュー承認:", l)), None)
-            if base is None:
-                raise SystemExit(f"{fn}: 冒頭に「- 仕様レビュー承認:」の行が無く、「- {field}:」を足す位置が決まりません")
-            d.lines.insert(base + 1, f"- {field}: {value}")
+            if base is not None:
+                d.lines.insert(base + 1, f"- {field}: {value}")
+            else:  # テスト仕様書等。冒頭に承認欄を持たない様式なので、改訂履歴だけに残す
+                value = "（冒頭に承認欄の無い文書。改訂履歴の行だけを足した）"
         else:
             raise SystemExit(f"{fn}: 冒頭に「- {field}:」の行が見つかりません（テンプレートの冒頭のメタ情報を確認してください）")
         # (2) 改訂履歴の表（見出しに「日付」「種類」「内容」。最後の表）の末尾に「承認」の行
@@ -542,6 +602,7 @@ def check(a):
     print("テストの仮の台帳ID", "なし" if not prov_test else f"{len(prov_test)}件")
     for b in prov_test:
         print("  ", b)
+    uncovered_cases(a.docs)
     # パターンガイド（docs/patterns/）に書いたテストケースIDが、テストのタイトルに実在するか
     pat_dir = os.path.join(a.docs, "patterns")
     spec_dir = os.path.join(os.path.dirname(os.path.abspath(a.docs)), "tests", "specs")
@@ -587,6 +648,61 @@ def check(a):
         if doc_only_used:
             print("   （参考）テスト仕様書§3にだけあり、テストのソースに文字で無いもの（値の表から題を作るテストなら問題ない）:", "・".join(sorted(doc_only_used)))
         helpers_check(pat_dir, os.path.dirname(spec_dir))
+
+
+def case_numbers(cell, unit):
+    """対応表の「テストケース」の欄にある、この単位のテストケースの番号。`TC-SCR-001-03・05`・`TC-03〜05`・`03、05` のどれも読む。"""
+    t = re.sub(rf"TC-{unit}-|TC-(?=\d{{2}}(?!\d))", "", cell)
+    # ほかの単位のテストケース（と、その後ろに続く省略した番号）・台帳ID・要求のID・日付・章の番号は数えない
+    t = re.sub(r"TC-[A-Z]+-\d{3}-\d{2}(?:[・、,]\d{2}(?!\d))*|[A-Z]+(?:-[A-Z]+)*(?:-\d+)+|\d{4}-\d{2}-\d{2}|§\d+(?:\.\d+)*|No\.?\s*\d+", " ", t)
+    out, prev, rng = set(), None, False
+    for x in re.findall(r"(?<!\d)\d{1,3}(?!\d)|[〜～]", t):
+        if not x.isdigit():
+            rng = True
+            continue
+        if len(x) == 1:  # 「（3件）」等
+            rng = False
+            continue
+        out.update(range(prev, int(x) + 1) if rng and prev is not None and prev < int(x) else [int(x)])
+        prev, rng = int(x), False
+    return out
+
+
+def covered_cases(sec2, unit):
+    """§2の表の「テストケース」の列（見出しに「テストケース」か「TC」を含む列）から番号を集める。"""
+    out, col = set(), None
+    for line in sec2.split("\n"):
+        if not line.startswith("|"):
+            col = None
+            out |= {int(n) for n in re.findall(rf"TC-(?:{unit}-)?(\d{{2}})(?!\d)", line)}
+            continue
+        c = split_cells(line)
+        if col is None:
+            col = [i for i, x in enumerate(c) if ("テストケース" in x or "TC" in x) and "しない" not in x]
+            continue
+        for i in col:
+            if i < len(c):
+                out |= case_numbers(c[i], unit)
+    return out
+
+
+def uncovered_cases(docs):
+    """テスト仕様書§3のテストケースのうち、§2の対応表に出てこないもの。"""
+    miss, files = [], 0
+    for kind in ("screens", "batches", "reports", "interfaces"):
+        for p in sorted((Path(docs) / kind).glob("*/03_test_spec.md")):
+            m = re.match(r"[A-Z]+-\d{3}", p.parent.name)
+            sec = dict(re.findall(r"^## ([23])\.[^\n]*\n(.*?)(?=^## |\Z)", p.read_text(encoding="utf-8"), re.M | re.S))
+            if not m or "2" not in sec or "3" not in sec:
+                continue
+            files += 1
+            defined = {int(n) for n in re.findall(rf"^\|\s*`?(?:TC-)?(?:{m.group(0)}-)?(\d{{2}})(?![\d-])", sec["3"], re.M)}
+            left = sorted(defined - covered_cases(sec["2"], m.group(0)))
+            if left:
+                miss.append(f"{p.relative_to(docs)}: {'・'.join(f'{n:02d}' for n in left)}（{len(defined)}件のうち{len(left)}件）")
+    print(f"対応表（テスト仕様書§2）に出てこないテストケース（参考。{files}文書）", "なし" if not miss else f"{len(miss)}文書")
+    for b in miss:
+        print("  ", b)
 
 
 def helpers_check(pat_dir, tests_dir):
@@ -684,6 +800,10 @@ def main():
     s.add_argument("--unit-label"); s.add_argument("--id"); s.add_argument("--date")
     s.add_argument("--similar-ok", action="store_true", help="似た件名・同じ根拠の行があっても、別の問題と確かめたうえで登録する")
     s.set_defaults(f=finding_add)
+
+    s = sub.add_parser("finding-import")
+    s.add_argument("--file", required=True); s.add_argument("--dry-run", action="store_true")
+    s.set_defaults(f=finding_import)
 
     s = sub.add_parser("finding-fill")
     s.add_argument("--unit", required=True); s.add_argument("--map", required=True, action="append")

@@ -25,6 +25,8 @@
 - **規模モード: <標準 / 大規模>**（`kickoff-spec`で現行の規模を計測し、ユーザーが決定する。
   `docs/rules/scale_mode.md`。目安は標準: 〜5万行・画面〜30程度、大規模: それを超える）。
 - **対象の端末: <PC / PC＋スマートフォン / …>**（`kickoff-spec`で現行が対応する端末を調べ、ユーザーが決定する。対象外にした端末も書く）。
+- **対象範囲: <全体 / 絞った業務の範囲>**（`kickoff-spec`でユーザーが決定する。範囲外のモジュールは`docs/仕様単位一覧.md`「対象範囲外のモジュール」に載せる）。
+- **サブエージェントの同時数の上限: <n>件**（`kickoff-spec`でユーザーが決定する。目安は`docs/rules/scale_mode.md`。各SKILLの並列実行はこの数を超えない）。
 - **現行の実行環境: <`env/legacy/`のDocker Compose / 既存のテスト環境（URL等） / なし>**（`setup-test-env`で決定。
   テストを流す先。「なし」の場合、テストは作れても「現行でパスすること」を確認できないため、成果物は未検証扱いになる）。
 - **現行ソースのグラフ: <あり（`<graph.jsonの絶対パス>`。`source_file`は`<作成したディレクトリ>`からの相対パス） / なし>**
@@ -104,9 +106,9 @@
 │   ├── data/<ID>/               ← その単位のテストデータ（SQL・入力ファイル）
 │   └── expected/<ID>/           ← 期待する出力ファイル（現行の出力から採取したもの。採取元を記録する）
 ├── scripts/
-│   ├── inventory/               ← 技術別の棚卸しスクリプト（本ツールの一部）
+│   ├── inventory/               ← 技術別の棚卸しスクリプトと、候補の割り当ての点検`check_assignment.py`（本ツールの一部）
 │   ├── env/                     ← テスト環境を同時に1人だけが使うためのロックと、基準の状態の照合（`shared_env.py`。本ツールの一部）
-│   ├── spec/                    ← 一覧類の生成（TSVから表を埋める`fill_table.py`・CRUD図`gen_crud.py`・メッセージ一覧の機械抽出と照合`gen_messages.py`・テーブル定義書の骨格`gen_tables_dolibarr.py`（Dolibarr型）・`gen_tables_mssql.py`・`gen_tables_pg.py`・`gen_tables_mysql.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・番号入りの画面イメージ`numbered_screenshot.cjs`・図の点検`check_mermaid.cjs`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
+│   ├── spec/                    ← 一覧類の生成（TSVから表を埋める`fill_table.py`・CRUD図`gen_crud.py`・メッセージ一覧の機械抽出と照合`gen_messages.py`・テーブル定義書の骨格`gen_tables_dolibarr.py`（Dolibarr型）・`gen_tables_mssql.py`・`gen_tables_pg.py`・`gen_tables_mysql.py`・定義書と骨格の照合`check_tables.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・番号入りの画面イメージ`numbered_screenshot.cjs`・図の点検`check_mermaid.cjs`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
 │   └── ledger/                  ← 台帳・一覧類の定型の追記・更新（`ledger.py`: 課題の採番・単位のステータスとテスト件数・テーブル一覧の使用単位・点検。本ツールの一部）
 └── .claude/
     ├── agents/                  ← サブエージェント定義（本ツールの一部）

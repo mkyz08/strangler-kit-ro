@@ -9,6 +9,23 @@
 
 ### 追加
 
+- `scripts/inventory/check_assignment.py`: 棚卸しの候補の1件ずつに、仕様単位・範囲外・除外が割り当てられているかの点検。`kickoff-spec`ステップ3から使う（Bigcapitalの検証）。
+- `docs/rules/inventory/nestjs_react.md`・`scripts/inventory/nestjs_react.sh`・`nestjs_guards.py`: NestJS＋Reactの棚卸しガイドとスクリプト（叩き台）。権限の指定が無いエンドポイントと、失敗が握りつぶされるイベントの購読の候補も出す（Bigcapitalの検証）。
+- `docs/rules/db/mysql.md`・`docs/rules/lang/typescript.md`: MySQL・MariaDBと、TypeScript（NestJS・Objection.js・React）のルール集（叩き台）。ルールごとに「実測」か「知識」かを書く（Bigcapitalの検証）。
+- `scripts/spec/check_tables.py`: 書き終えたテーブル定義書の機械的な欄（列・型・制約・FK）が骨格と同じかの照合。`spec-db`ステップ2bから使う（Bigcapitalの検証）。
+- `gen_messages.py`の`json`モード: JSONの言語ファイルから、ソースでの使われ方でメッセージを抽出する。定義の無いキー・重複したキーも出す（Bigcapitalの検証）。
+- `ledger.py finding-import`: 裏取りを済ませた台帳候補をまとめて登録し、仮のIDの置き換えまで行う。問題が1件でもあれば何も書かない（Bigcapitalの検証）。
+- `ledger.py check`: テスト仕様書の対応表に出てこないテストケースを参考として出す（Bigcapitalの検証）。
+- `inventory_request_template.md`: 棚卸しの調査を分担するエージェントへの共通の依頼文のひな形（Bigcapitalの検証）。
+- `check_readability.py --all`: 棚卸しの一覧類・テーブル定義書も点検の対象にする（Bigcapitalの検証）。
+- `kickoff-spec`・`CLAUDE.template.md`・`units_inventory_template.md`: 対象範囲（ライセンスの違うディレクトリを含む）とサブエージェントの同時数の上限を開始時に決める。冒頭の確認を1回にまとめる表（Bigcapitalの検証）。
+- 仕様書のテンプレートの任意の表: 1つのURLで中身が替わる画面の状態、メニュー・ダイアログの項目、状態の比較、取得の失敗、応答の形式の切替、後続の処理、今の状態×操作→結果、この画面が送らないAPI、設定の使われ方、途中で失敗したときに残る状態、API×権限、伝票の種類ごとの比較（Bigcapitalの検証）。
+- `common_spec_template.md`: 設定の読み書きの共通の仕組み、二重送信の防止、個別の文書を作らない共通部品の置き場（Bigcapitalの検証）。
+- `spec-common`: ORM・SQL・日付等の挙動を、使い捨ての小さな再現で確かめる手順。`db/README.md`: ルールを使い捨てのコンテナで確かめる手順と「確認」の欄（Bigcapitalの検証）。
+- `db/common.md` §0: 現行の仕様化で見る観点の表。§1〜§3は移行用と明記した（Bigcapitalの検証）。
+- `file_output.md`: サーバーが返すものと、画面のJavaScriptが付け直して利用者が受け取るものを分けて書く（Bigcapitalの検証）。
+- `test_foundation_template.md`・`spec-batch`: アプリの中のキュー・スケジューラだけで動くバッチの起こし方と、ジョブの終わりの待ち方。観察用の設定の雛形（Bigcapitalの検証）。
+- `test_spec_template.md`: DBで直接変えた状態の表と、後続の単位で足す観点（Bigcapitalの検証）。
 - `scripts/env/shared_env.py`: テスト環境を同時に1人だけが使うためのロック（`run`・`who`）と、件数・設定・採番・目印の残りを基準と比べる照合（`baseline-save`・`baseline-check`）。`setup-test-env`・`test_execution.md` §3・`test_foundation_template.md`・`test_request_template.md`に反映（EC-CUBE 2の検証）。
 - `scripts/spec/fill_table.py`: TSVから、仕様単位一覧・画面一覧・帳票一覧・テーブル一覧の表を作る。列の数の違い・IDの重複・表に無い列は書かずに止まる（EC-CUBE 2の検証）。
 - `gen_messages.py`: `literals`モードがPHP・Smartyに対応。`check`モードで、メッセージ一覧・コード値一覧の文言と出典の行を機械的に照合する（EC-CUBE 2の検証）。
@@ -46,6 +63,14 @@
 
 ### 変更
 
+- `numbered_screenshot.cjs`: ログインの後、URLが変わるまで待つ（SPAでログイン前の画面を撮っていた）（Bigcapitalの検証）。
+- `ledger.py`: 仮の台帳IDに接頭辞（`?A1`・`?B1`）を使える。`approve`は、冒頭に承認欄の無い文書の完了判定では改訂履歴の行だけを足す（Bigcapitalの検証）。
+- `gen_tables_mysql.py`: 種別の列があるのに条件の無い結合と、モデルの宣言にしか名前の無い列を候補に出す。知らないオプションを表の名前と読まずに止まる（Bigcapitalの検証）。
+- 各SKILL・`scale_mode.md`: 並列実行の数を、開始時に決めて`CLAUDE.md` §1に書いた上限にそろえた。行数は数え方を添えて書く（Bigcapitalの検証）。
+- `setup-test-env`: 公開イメージの版の固定と`legacy/`との照合。疎通テストで後始末を1回通す（Bigcapitalの検証）。
+- `test_execution.md`・`test_request_template.md`: 時間の上限に掛かる実行の分け方と、ダイアログが出ないことの確かめ方（Bigcapitalの検証）。
+- `spec-screen`・`test-engineer`・`legacy-analyzer`: 仕様書を並行して書かせるときのREQ-IDと仮のIDの決め方、役割の無い表の観察、使い捨ての組織でのログインの状態（Bigcapitalの検証）。
+- `spec_checklist_template.md`: テストを再実行した人と、レビュー担当が再実行しなかった理由を書く（Bigcapitalの検証）。
 - `check_mermaid.cjs`: `--modules`で`node_modules`の場所を渡せるようにし、`tests/`を作る前の点検の手順を書いた。プロジェクトのルートからも流せる（EC-CUBE 2の検証）。
 - `numbered_screenshot.cjs`: `device`（スマートフォン等の端末）と、設定の中の環境変数（`${名前}`）に対応。画面の端の項目の番号が切れないようにした（EC-CUBE 2の検証）。
 - `spec-reviewer`・`spec_checklist_template.md`: 環境が使用中のときの「記録で確認」、承認済みの行の扱い、違う実装でも合格するテストの点検（EC-CUBE 2の検証）。

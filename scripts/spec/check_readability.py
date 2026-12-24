@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """仕様書の読みやすさを点検する（docs/rules/writing_style.md §2。読みやすい様式が改修・訂正で崩れないように）。
 
-使い方: python3 -I scripts/spec/check_readability.py [--cell N] [--list] <ファイルまたはディレクトリ...>
+使い方: python3 -I scripts/spec/check_readability.py [--cell N] [--list] [--all] <ファイルまたはディレクトリ...>
   ディレクトリを渡すと、その下の 01_current_spec.md・02_request_spec.md・03_test_spec.md を対象にする（03 は下の「テスト仕様書」の点検だけ）。
   「警告」は様式が崩れている箇所（1件でもあれば終了コード1）、「参考」は人が見て直すか決める箇所（終了コードに数えない）。
   --list で長い表のセルの位置も1か所ずつ出す。
+  --all を付けると、ディレクトリの下のすべての .md を対象にする（棚卸しの一覧類・テーブル定義書等。括弧・長いセル・古い注記の点検。
+    templates・rules・_work・crud は除く。仕様書だけの点検は仕様書にだけ働く）。
 
 警告（画面・バッチ・帳票の 01_current_spec.md。様式は docs/templates/current_spec_template.md）:
   - §0 要点に折りたたみ（<details>）が無い。折りたたみの外の短い要点が長い（30行・2,000字を超える）。
@@ -24,16 +26,19 @@ import os
 import re
 import sys
 
+SKIP_DIRS = ("templates", "rules", "_work", "crud")
 OLD_NOTE = re.compile(r"[（〈(]改訂[ 　]?\d{4}-\d{2}-\d{2}")
 SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
 
-def targets(paths):
+def targets(paths, everything=False):
     for p in paths:
         if os.path.isdir(p):
-            for root, _, files in os.walk(p):
+            for root, dirs, files in os.walk(p):
+                if everything:
+                    dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
                 for f in sorted(files):
-                    if f in ("01_current_spec.md", "02_request_spec.md", "03_test_spec.md"):
+                    if (everything and f.endswith(".md")) or f in ("01_current_spec.md", "02_request_spec.md", "03_test_spec.md"):
                         yield os.path.join(root, f)
         else:
             yield p
@@ -214,9 +219,10 @@ def main():
     ap.add_argument("--cell", type=int, default=200, help="表のセルの字数の目安（既定200）")
     ap.add_argument("--branches", type=int, default=12, help="図を求めるチェックと処理の表の行数（既定12）")
     ap.add_argument("--list", action="store_true", help="長い表のセルを1か所ずつ出す")
+    ap.add_argument("--all", action="store_true", help="ディレクトリの下のすべての .md を対象にする（棚卸しの一覧類も）")
     args = ap.parse_args()
     total = notes = files = seen = 0
-    for path in targets(args.paths):
+    for path in targets(args.paths, args.all):
         seen += 1
         w = check(path, args)
         if w:
@@ -232,7 +238,7 @@ def main():
                     x = "警告: " + x
                 print(f"{path}: {x}")
     skipped = sum(f.endswith(".md") for p in args.paths if os.path.isdir(p) for _, _, fs in os.walk(p) for f in fs
-                  if f not in ("01_current_spec.md", "02_request_spec.md", "03_test_spec.md"))
+                  if not args.all and f not in ("01_current_spec.md", "02_request_spec.md", "03_test_spec.md"))
     print(f"警告: {total}件、参考: {notes}件（指摘のある文書 {files} / 点検した文書 {seen}。対象外で飛ばした.md {skipped}）")
     if not seen:
         print("点検した文書がありません（フォルダの指定を確かめてください）")

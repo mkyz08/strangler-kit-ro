@@ -11,7 +11,7 @@
  *     "path": "admin/customers.aspx",           // TARGET_BASE_URL からの相対。path・goto・fill・select の値の ${名前} は環境変数の値になる（管理画面のフォルダ名等。例: "${TARGET_ADMIN_PATH}/order/"）
  *     "login": {                                // 省略するとログインしない
  *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル（無ければプレースホルダー）・ボタンの名前
- *       // ラベルもプレースホルダーも無い入力欄は、代わりに "userSel": "input[name=login_id]"・"passwordSel"・"submitSel" でセレクタを書く（非同期のログインは "wait": ミリ秒）。submit はボタンでもリンクでもよい
+ *       // ラベルもプレースホルダーも無い入力欄は、代わりに "userSel": "input[name=login_id]"・"passwordSel"・"submitSel" でセレクタを書く（ログインの後はURLが変わるまで待つ。変わらない作りなら "wait": ミリ秒 で待つ）。submit はボタンでもリンクでもよい
  *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
  *     },
  *     "out": "SCR-001_numbered.png",            // 設定と同じフォルダに書く
@@ -87,8 +87,11 @@ async function main() {
       await page.goto(new URL(expand(lg.path), base).href);
       await (lg.userSel ? page.locator(lg.userSel) : page.getByLabel(lg.user).or(page.getByPlaceholder(lg.user))).first().fill(process.env[lg.userEnv] || '');
       await (lg.passwordSel ? page.locator(lg.passwordSel) : page.getByLabel(lg.password).or(page.getByPlaceholder(lg.password))).first().fill(process.env[lg.passwordEnv] || '');
+      const from = page.url();
       await (lg.submitSel ? page.locator(lg.submitSel) : page.getByRole('button', { name: lg.submit }).or(page.getByRole('link', { name: lg.submit }))).first().click();
       if (lg.wait) await page.waitForTimeout(lg.wait);
+      // SPA はボタンの後に通信してから移るので、URLが変わるまで待つ（ログインしてもURLが変わらない作りなら、10秒で先へ進む）
+      else await page.waitForURL(u => u.href !== from, { timeout: 10000 }).catch(() => console.log('注意: ログインの後もURLが変わらなかった（失敗か、URLの変わらない作り。画像でログイン後の画面かを確かめる）'));
       await page.waitForLoadState();
     }
     await page.goto(new URL(expand(cfg.path), base).href);

@@ -48,6 +48,8 @@ tools: Read, Write, Edit, Glob, Grep, Bash, mcp__graphify__query_graph, mcp__gra
    - ログインした状態のテスト（管理側等）を`test.use({ storageState })`で書くと、その指定は`beforeAll`の`browser.newContext()`にも効き、
      状態のファイルがまだ無いと準備の段階で失敗する。ファイルの読み込み時に状態のファイルを用意する（無ければ空の状態を置く）。
      ログインで増える行（セッション・管理ログ等）も後始末の対象にする（Kartrisの検証・顧客一覧の画面）。
+   - 使い捨ての組織・利用者でログインの状態を差し替える（`test.use({ storageState: async ({}, use) => … })`）ときも、同じ理由で準備の段階に評価される。
+     組織を作る前は空の状態を返す（例: `await use(org ? org.storageState : { cookies: [], origins: [] })`。Bigcapitalの検証）。
    - 出力キャッシュのある部品は、他のテストで先に描かれた内容が残る。キャッシュが分かれる値（クエリ等）を毎回変えて開く
      （`docs/rules/lang/`の該当のルール。WebFormsはWF-25）。
    - **メールの宛先は単位ごとに違う目印にする**（同じ宛先を2つの単位で使うと、単独では合格し、続けて流したときだけ失敗する。Dolibarrの検証 SCR-062）。

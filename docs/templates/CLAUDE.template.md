@@ -105,7 +105,8 @@
 │   └── expected/<ID>/           ← 期待する出力ファイル（現行の出力から採取したもの。採取元を記録する）
 ├── scripts/
 │   ├── inventory/               ← 技術別の棚卸しスクリプト（本ツールの一部）
-│   ├── spec/                    ← 一覧類の生成（CRUD図`gen_crud.py`・メッセージ一覧の機械抽出`gen_messages.py`・テーブル定義書の骨格`gen_tables_dolibarr.py`（Dolibarr型）・`gen_tables_mssql.py`・`gen_tables_pg.py`・`gen_tables_mysql.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・番号入りの画面イメージ`numbered_screenshot.cjs`・図の点検`check_mermaid.cjs`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
+│   ├── env/                     ← テスト環境を同時に1人だけが使うためのロックと、基準の状態の照合（`shared_env.py`。本ツールの一部）
+│   ├── spec/                    ← 一覧類の生成（TSVから表を埋める`fill_table.py`・CRUD図`gen_crud.py`・メッセージ一覧の機械抽出と照合`gen_messages.py`・テーブル定義書の骨格`gen_tables_dolibarr.py`（Dolibarr型）・`gen_tables_mssql.py`・`gen_tables_pg.py`・`gen_tables_mysql.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・番号入りの画面イメージ`numbered_screenshot.cjs`・図の点検`check_mermaid.cjs`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
 │   └── ledger/                  ← 台帳・一覧類の定型の追記・更新（`ledger.py`: 課題の採番・単位のステータスとテスト件数・テーブル一覧の使用単位・点検。本ツールの一部）
 └── .claude/
     ├── agents/                  ← サブエージェント定義（本ツールの一部）
@@ -232,7 +233,7 @@ IDは `docs/仕様単位一覧.md` で採番・管理する（`SCR-`・`BAT-`・
   Page Objectの中に限る。
 - **業務結果を確かめる**: 画面の表示だけでなく、登録・更新の結果はDBの値で、出力ファイルは中身で確かめる
   （「完了しました」の表示だけで合格にしない）。見た目（レイアウト・色・フォント）は期待値にしない。
-- **現行のバグ**: 現行のバグを期待値にしたテストは、タイトルに`@legacy-bug`と台帳ID（`FND-…`）を付ける。
+- **現行のバグ**: 現行のバグを期待値にしたテストは、タイトルに`@legacy-bug`と台帳ID（`FND-…`）を付ける（台帳の分類が「現行のバグ」のものだけ。「不自然な仕様」は台帳IDだけ）。
 - **決定的にする**: テストの実行順序に依存しない。開発用データの採番されたID（シーケンス値）・現在日時を期待値に
   固定しない（期待値は画面・APIの応答や目印から取る）。現在日時に依存する仕様は`docs/03_テスト基盤設計書.md`の
   時刻の扱いに従う。追加したテストは1回の実行で確かめ、非同期・時刻・待機・並行を含むテストと1回でも失敗したテストだけ

@@ -89,7 +89,8 @@
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）、案件の写しとキットの照合（check_kit_sync.py）
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh）
-│   ├── spec/               ← 一覧類の生成・補助（gen_crud / gen_messages / gen_tables_dolibarr（Dolibarr型のDDL） / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / gen_tables_mysql＋mysql_catalog.sql（MySQL・MariaDB） / check_schema / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_readability（読みやすさの点検） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
+│   ├── env/                ← テスト環境の共有（shared_env.py: 同時に1人だけが使うロック、基準の状態の照合）
+│   ├── spec/               ← 一覧類の生成・補助（fill_table（TSVから一覧の表を作る） / gen_crud / gen_messages（文言の抽出と、出典の行との照合） / gen_tables_dolibarr（Dolibarr型のDDL） / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / gen_tables_mysql＋mysql_catalog.sql（MySQL・MariaDB） / check_schema / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_readability（読みやすさの点検） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）

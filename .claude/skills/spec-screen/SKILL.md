@@ -106,7 +106,7 @@ description: 画面1つについて「画面仕様書・リクエスト仕様書
    続けて`python3 -I scripts/spec/split_sentences.py --fix <この単位のフォルダ>`で、文の区切りに`<br>`を入れる（§4。段落・箇条書き・表のセル）。
    完了報告の「用語候補」を`docs/用語集.md`に追記する。仕様書の「要点」とテスト仕様書の「保証している内容」が
    最新の状態（訂正・台帳IDの確定後）になっていることを確かめる。
-   Mermaid の図があれば`cd tests && node ../scripts/spec/check_mermaid.cjs --out <一時フォルダ> <この単位の文書>`で描けるかと重なりを確かめる。
+   Mermaid の図があれば`node scripts/spec/check_mermaid.cjs --out <一時フォルダ> <この単位の文書>`で描けるかと重なりを確かめる。
    最後に`python3 -I scripts/spec/check_readability.py <この単位のフォルダ>`で様式の崩れ（要点の折りたたみ・番号入りの画面イメージ・画面遷移の図・古い形の改訂の注記）が無いことを確かめる
    （「参考」の長い表のセル・図の無い分岐の多いリクエストは、人が見て直すか決める）。
 

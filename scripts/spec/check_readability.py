@@ -12,6 +12,7 @@
   - 本文に古い形の改訂の注記「（改訂 YYYY-MM-DD: …）」が残っている（今の形は「〔改修NNN〕」。全文書）。
   - テスト仕様書（03_test_spec.md）のテストケースの表で、「前提条件」「操作」の列が全行同じ文（5行以上。ケースごとの前提・手順を
     書かずに定型文で埋めている。Dolibarrの検証 SCR-057 でレビューまで気づかなかった）。
+  - 全角の括弧（（）・「」・『』）の開きと閉じの数が、段落・箇条書きの1項目・表の1行の中で合わない（全文書。バッククォートの中は除く）。
 参考:
   - リクエスト仕様書で、チェックと処理の表の行が合わせて --branches 行（既定12）以上あるのに、処理の流れの図（mermaid）が無いリクエスト
     （分岐が多ければ図にする。表の行が多くても一本道なら図は要らない）。
@@ -103,13 +104,38 @@ def same_text_columns(lines, names=("前提", "操作"), min_rows=5):
     return out
 
 
+def unbalanced(lines):
+    """全角の括弧の開きと閉じの数が合わない段落・項目・表の行。"""
+    out, para = [], []
+
+    def flush():
+        if para:
+            t = re.sub(r"`[^`]*`", "", "".join(l for _, l in para))
+            for a, b in ("（）", "「」", "『』"):
+                if t.count(a) != t.count(b):
+                    out.append(f"{para[0][0]}行目から: 括弧「{a}{b}」の数が合わない（開き{t.count(a)}・閉じ{t.count(b)}）: {t.strip()[:40]}…")
+            para.clear()
+
+    for i, line, code in lines:
+        if code or not line.strip():
+            flush()
+            continue
+        if re.match(r"\s*(\||[-*] |#|\d+\. )", line):
+            flush()
+        para.append((i, line))
+        if line.lstrip().startswith(("|", "#")):
+            flush()
+    flush()
+    return out
+
+
 def check(path, args):
     text = open(path, encoding="utf-8").read()
     lines = body_lines(text)
-    warns = []
     name = os.path.basename(path)
+    warns = [] if name == "03_test_spec.md" else unbalanced(lines)
     if name == "03_test_spec.md":
-        return same_text_columns(lines)
+        return same_text_columns(lines) + unbalanced(lines)
 
     unit01 = name == "01_current_spec.md" and re.search(r"/(screens|batches|reports)/", path.replace(os.sep, "/"))
     zero = section(lines, r"## 0\.") if unit01 else []

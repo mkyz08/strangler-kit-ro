@@ -9,6 +9,18 @@
 
 ### 追加
 
+- `scripts/env/shared_env.py`: テスト環境を同時に1人だけが使うためのロック（`run`・`who`）と、件数・設定・採番・目印の残りを基準と比べる照合（`baseline-save`・`baseline-check`）。`setup-test-env`・`test_execution.md` §3・`test_foundation_template.md`・`test_request_template.md`に反映（EC-CUBE 2の検証）。
+- `scripts/spec/fill_table.py`: TSVから、仕様単位一覧・画面一覧・帳票一覧・テーブル一覧の表を作る。列の数の違い・IDの重複・表に無い列は書かずに止まる（EC-CUBE 2の検証）。
+- `gen_messages.py`: `literals`モードがPHP・Smartyに対応。`check`モードで、メッセージ一覧・コード値一覧の文言と出典の行を機械的に照合する（EC-CUBE 2の検証）。
+- `gen_tables_pg.py`: `--write-funcs`（関数で書き込むアプリの書き込み箇所）、`--simple-master`（選択肢のマスタの定型文）、DBのコメントを論理名の仮の値にする（EC-CUBE 2の検証）。
+- `test_request_template.md`「流す前の点検」: 空振りするテストの型の表。`test-engineer`・`spec-reviewer`・`pattern_guide_template.md`から参照する（EC-CUBE 2の検証で、レビューの要修正の多くが全件合格の後に見つかった空振りだったため）。
+- `check_readability.py`: 全角の括弧の開きと閉じの数が合わない箇所を警告する。`ledger.py check`: パターンガイドの切り出し候補の補助関数が`tests/`にあるかを確かめる（EC-CUBE 2の検証）。
+- 仕様書のテンプレート（EC-CUBE 2の検証）: 画面・帳票に「手本との違い」の表、画面に確認画面・完了画面の表、リクエストに検索条件の表・ファイルを返すときの表・別の単位が扱うリクエストを1行で済ませる表、帳票にCSV用の簡略な表、バッチに標準出力とログの行・起動できない場合・動かない場合の影響、共通部品に関数の一覧・入力チェックの一覧・メッセージの表。
+- `common_spec_template.md` §17: 未確定事項を「ユーザーに確認すること」と「環境で確かめること」に分けた（EC-CUBE 2の検証）。
+- `message_list_template.md`・`code_list_template.md`: 文言・区分値がコードに直書きの現行での書き方（EC-CUBE 2の検証）。
+- `pattern_guide_template.md`: 「分類が合わない単位」と「空振りしやすい所」の表（EC-CUBE 2の検証）。
+- `file_output.md`: 出力だけ・取り込み・バッチごとに読む番号の表。FILE-53に、応答ヘッダーの日本語の読み方（EC-CUBE 2の検証）。
+- `postgresql.md` §8: DBエラーと同時実行をテストで安全に起こす手順（EC-CUBE 2の検証）。
 - `test_request_template.md`: テストを作るエージェントへの共通の依頼文のひな形。`spec-screen`のステップ3で使う（EC-CUBE 2の検証）。
 - `docs/rules/lang/php.md`・`smarty.md`、`docs/rules/inventory/php_pageclass.md`・`scripts/inventory/php_pageclass.py`: PHP・Smarty 5のルール集と、入口ファイル＋ページクラス型の棚卸しガイド（叩き台。EC-CUBE 2の検証）。
 - `file_output.md` FILE-08・FILE-15〜19: 取り込みの文字コードの自動判定、2バイト目が`0x5C`の文字、取り込みの観点。`japanese_text.md` JA-11: 改行を含む文の上限（EC-CUBE 2の検証）。
@@ -34,6 +46,11 @@
 
 ### 変更
 
+- `check_mermaid.cjs`: `--modules`で`node_modules`の場所を渡せるようにし、`tests/`を作る前の点検の手順を書いた。プロジェクトのルートからも流せる（EC-CUBE 2の検証）。
+- `numbered_screenshot.cjs`: `device`（スマートフォン等の端末）と、設定の中の環境変数（`${名前}`）に対応。画面の端の項目の番号が切れないようにした（EC-CUBE 2の検証）。
+- `spec-reviewer`・`spec_checklist_template.md`: 環境が使用中のときの「記録で確認」、承認済みの行の扱い、違う実装でも合格するテストの点検（EC-CUBE 2の検証）。
+- `@legacy-bug`は、台帳の分類が「現行のバグ」のものだけに付けると明記した。型の検査は`./node_modules/.bin/tsc --noEmit`にそろえた（EC-CUBE 2の検証）。
+- `test_execution.md`・`test_request_template.md`: 2分を超えそうな実行は最初から背景で流す（EC-CUBE 2の検証）。
 - `test-engineer`・`spec-reviewer`・`pattern_guide_template.md`: 空振りする確認（初期値のままの「変わらない」、作成順と同じ並び順、先頭からの語だけの部分一致、別の端末にしか無い要素の不在）を防ぐ決まり（EC-CUBE 2の検証）。
 - `@exclusive`の意味を「共有の基準データ・設定を書き換えるテスト」にそろえた（全体の初期化を伴うものを含む。EC-CUBE 2の検証）。
 - `setup-test-env`・`test_foundation_template.md`・`scale_mode.md`: ポートの衝突への備え、端末の切り替えと専用の利用者、失敗時のトレースに残るパスワード、実機での確認、仕様書の作成と環境の構築の並行（EC-CUBE 2の検証）。
@@ -66,6 +83,12 @@
 - `ledger.py`: 冒頭の説明文を raw 文字列にした（`\|` の SyntaxWarning）。
 - `spec-batch`の手順3にCLIスクリプトの起動と干渉の避け方。`current_spec_batch_template.md` §2: コマンドラインのスクリプトの「CLIスクリプト共通」の表（実行環境の検査・引数の検査と使い方・認証・終了コード・標準出力・試行モード・環境変数等）。`test_foundation_template.md`: `TARGET_SCRIPT_CMD`（置換子`{script}`・`{args}`・`{env}`）。`pattern_guide_template.md` §2: 後に続く単位ごとに確かめること（任意）。`php_dolibarr.md` §3: `dol_now('tzserver')`と`idate()`で時差が二重に掛かる（Dolibarrの検証 BAT-008）。
 - `writing_style.md` §2: 残る未確定事項の数は未チェックの数と合わせ、一部だけ未確認が残る項目は分ける。§4 の節をまたいで No が重なるときの番号入り画像の描き方（Dolibarr の検証）。
+
+### 修正
+
+- `annotate_names.py`: 行の最後にあるIDに意味が添えられなかった。文言の中の「」で括弧が入れ子になり、長い文言が途中で切れていた（文言の中は『』にし、切った所に…を付ける。EC-CUBE 2の検証）。
+- `ledger.py check`: 値の表から題を作るテストのIDを「テストに無い」と誤っていた（テスト仕様書§3のIDも照合する。EC-CUBE 2の検証）。
+- `current_spec_batch_template.md`: 未確定事項の節の番号の誤り（§12→§13）。
 
 ### 削除
 

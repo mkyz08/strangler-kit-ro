@@ -6,7 +6,7 @@
 添えるもの（段落・表の行ごとに最初の出現だけ。既に添えてあるものは飛ばす）:
   - テーブル  `llx_propal` → `llx_propal`（見積）              … docs/テーブル一覧.md の論理名（バッククォートで囲んだ物理名だけ）
   - 台帳ID    FND-SCR-052-02 → FND-SCR-052-02（件名）          … docs/課題台帳.md の「件名」列
-  - メッセージ MSG-SCR-052-01 → MSG-SCR-052-01「文言」          … docs/メッセージ一覧.md の文言列
+  - メッセージ MSG-SCR-052-01 → MSG-SCR-052-01「文言」          … docs/メッセージ一覧.md の文言列（文言の中の「」は『』にし、40字を超えるものは切って…を付ける）
   - 単位ID    SCR-057 → SCR-057（受注詳細・登録編集）           … docs/仕様単位一覧.md（その文書自身の単位は添えない）
 添えないところ: 見出し、表の見出し行・区切り行、表の先頭のセルがIDだけの行のそのID（IDを定義している行）、コードブロック、IDの範囲（`〜`）、ファイルパスの中、他のIDの一部（TC-SCR-052-01等）。
 """
@@ -18,6 +18,18 @@ import sys
 
 def cells(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def shorten(t, limit=40):
+    """文言を「」の中に入れられる形にする。文言の中の「」は『』にし、切るときは開いた括弧の途中で切らない。"""
+    t = t.replace("「", "『").replace("」", "』")
+    if len(t) <= limit:
+        return t
+    cut = t[:limit - 2]
+    if cut.count("『") > cut.count("』"):
+        head = cut[:cut.rindex("『")]
+        cut = head if len(head) >= 8 else cut + "…』"
+    return cut if cut.endswith("…』") else cut + "…"
 
 
 def load_maps(docs):
@@ -40,7 +52,7 @@ def load_maps(docs):
             c = cells(line)
             t = re.sub(r"（[^）]*）", "", c[2]).replace("`", "").strip()
             if t:
-                msg[c[0]] = t if len(t) <= 40 else t[:38] + "…"
+                msg[c[0]] = shorten(t)
     for line in open(os.path.join(docs, "仕様単位一覧.md"), encoding="utf-8"):
         m = re.match(r"\| ((?:SCR|BAT|RPT|IF|CMN)-\d{3}) \| [^|]+ \| ([^|]+?) \|", line)
         if m:
@@ -59,7 +71,7 @@ def annotate_line(line, maps, own):
         seen.add(key)
         if line.startswith(f"| {key} |"):  # 表の先頭のセルがそのIDだけ＝そのIDを定義している行（台帳・メッセージ一覧の表）
             return False
-        return after not in "（(「〜~_" and not (meaning and f"| {meaning} |" in line)
+        return (not after or after not in "（(「〜~_") and not (meaning and f"| {meaning} |" in line)
 
     def tab(m):
         name, after = m.group(1), line[m.end():m.end() + 1]

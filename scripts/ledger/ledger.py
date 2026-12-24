@@ -38,7 +38,7 @@ r"""台帳（Markdownの表）の定型の追記・更新をする。手で書�
                 仕様書（docs/以下の.md。templates・rules・_workを除く）の台帳IDのうち台帳に無いもの・
                 IDの直後の件名が台帳と食い違うもの・「（新規候補）」・`FND-<単位ID>-?1`等の仮の印・番号が空の`FND-<単位ID>-`の残り、
                 テスト（tests/のspecs・pages・lib）に残った仮のID、
-                単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の「（名前）」が仕様単位一覧の別の単位の名前になっているもの、パターンガイドのテストケースIDがテストに無いもの、
+                単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の「（名前）」が仕様単位一覧の別の単位の名前になっているもの、パターンガイドのテストケースIDがテスト（とテスト仕様書§3）に無いもの、切り出し候補の補助関数の名前がtests/に無いもの、
                 改訂履歴に「承認」の行があるのに冒頭の承認欄が未記入（`（人間。日付）`・未実施）のままの仕様書を表示する
 
 どのサブコマンドも、書き込んだ行を標準出力に表示する。`|`を含む文字は全角の`｜`に直して書く。
@@ -552,13 +552,27 @@ def check(a):
                 if fn.endswith((".ts", ".js")):
                     with open(os.path.join(root, fn), encoding="utf-8") as f:
                         tc_known.update(TC_RE.findall(f.read()))
-        tc_missing = []
+        # 値の表から題を作るテストは、ソースの文字にIDが出ない。テスト仕様書§3の表の先頭のIDも、あるものとして扱う
+        tc_doc = {}
+        for kind in ("screens", "batches", "reports", "interfaces"):
+            base = os.path.join(a.docs, kind)
+            for unit in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+                p = os.path.join(base, unit, "03_test_spec.md")
+                if os.path.exists(p):
+                    with open(p, encoding="utf-8") as f:
+                        for tc in re.findall(r"^\| *`?(TC-[A-Z]+-\d{3}-\d{2})(?!\d)", f.read(), re.M):
+                            tc_doc.setdefault(tc, unit)
+        doc_only = sorted(set(tc_doc) - tc_known)
+        tc_known.update(tc_doc)
+        tc_missing, doc_only_used = [], set()
         for fn in sorted(os.listdir(pat_dir)):
             if not fn.endswith(".md"):
                 continue
             with open(os.path.join(pat_dir, fn), encoding="utf-8") as f:
                 for no, line in enumerate(f.read().splitlines(), 1):
                     for tc in TC_RE.findall(line):
+                        if tc in doc_only:
+                            doc_only_used.add(tc)
                         if tc not in tc_known:
                             tc_missing.append(f"patterns/{fn}:{no} {tc}")
                     # 「TC-SCR-002-03・15」のように後ろを省略した番号も展開して確かめる
@@ -570,6 +584,47 @@ def check(a):
         print("パターンガイドのテストケースID: テストに無いもの", "なし" if not tc_missing else f"{len(tc_missing)}件")
         for b in tc_missing:
             print("  ", b)
+        if doc_only_used:
+            print("   （参考）テスト仕様書§3にだけあり、テストのソースに文字で無いもの（値の表から題を作るテストなら問題ない）:", "・".join(sorted(doc_only_used)))
+        helpers_check(pat_dir, os.path.dirname(spec_dir))
+
+
+def helpers_check(pat_dir, tests_dir):
+    """パターンガイド§3の切り出し候補の表の、補助関数の名前がtests/にあるか。
+
+    まだ切り出していない行は1列目の名前、切り出した日のある行は最後の列の`名前(引数)`を確かめる。"""
+    words = set()
+    for root, dirs, files in os.walk(tests_dir):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", "test-results", "playwright-report")]
+        for fn in files:
+            if fn.endswith((".ts", ".js")):
+                with open(os.path.join(root, fn), encoding="utf-8") as f:
+                    words.update(re.findall(r"[A-Za-z_$][\w$]*", f.read()))
+    missing, seen = [], 0
+    for fn in sorted(os.listdir(pat_dir)):
+        if not fn.endswith(".md"):
+            continue
+        with open(os.path.join(pat_dir, fn), encoding="utf-8") as f:
+            in_table = False
+            for no, line in enumerate(f.read().splitlines(), 1):
+                if not line.lstrip().startswith("|"):
+                    in_table = False
+                    continue
+                if re.match(r"\s*\| *補助関数", line):
+                    in_table = True
+                    continue
+                if not in_table:
+                    continue
+                c = split_cells(line)
+                done = re.search(r"\d{4}-\d{2}-\d{2}", c[-1])
+                names = re.findall(r"`([A-Za-z_$][\w$]*)\(", c[-1]) if done else re.findall(r"`([A-Za-z_$][\w$]*)(?:\([^`]*\))?`", c[0])
+                for n in names:
+                    seen += 1
+                    if n not in words:
+                        missing.append(f"patterns/{fn}:{no} {n}")
+    print(f"パターンガイドの補助関数（{seen}個）: tests/に無いもの", "なし" if not missing else f"{len(missing)}件")
+    for b in missing:
+        print("  ", b)
 
 
 def char_overlap(head, title):

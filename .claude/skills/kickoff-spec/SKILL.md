@@ -68,6 +68,7 @@ description: legacy/にレガシーソース一式が配置された後、Phase 
 
 3. 仕様単位（画面・バッチ・帳票・外部連携）を一つずつ洗い出し、`docs/templates/units_inventory_template.md`に
    従って`docs/仕様単位一覧.md`を作成する。
+   - 件数が多いときは、行をTSV（1行目は表の列名）にまとめ、`python3 -I scripts/spec/fill_table.py --tsv <行.tsv> --heading "## 仕様単位一覧" --template docs/templates/units_inventory_template.md --out docs/仕様単位一覧.md --number --default ステータス=未着手`で表にする（列の数の違い・IDの重複・表に無い列は、書かずに行番号を出して止まる）。画面一覧・帳票一覧・テーブル一覧（3.5・3.6・4.5）も、見出しとテンプレートを変えて同じスクリプトを使う。
    - ID（種類ごとに`SCR-`・`BAT-`・`RPT-`・`IF-`＋3桁連番で新規採番）、種類、名前、サブシステム（大規模モード）
    - 現行ソースの主要ファイル
    - 優先度（業務上の重要度・利用頻度・改修予定の有無から案を作る）、関連する単位（画面→呼び出す帳票、

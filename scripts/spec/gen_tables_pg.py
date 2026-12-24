@@ -21,6 +21,13 @@ SQL Server版（gen_tables_mssql.py）と同じ形の文書を作る。
   「アプリのソース」として行番号つきで出し、(2) DBオブジェクト仕様書の呼び出し元にソースの該当行を加える。対象の拡張子は --src-ext
   （既定: .java,.kt,.php,.py,.rb,.cs,.vb,.js,.ts,.go,.sql,.xml,.jsp,.erb,.tpl）。テーブル名に接頭辞を付けて組み立てるソース
   （`MAIN_DB_PREFIX."user"` 等）は拾えない。
+- --write-funcs: SQLの文字列でなく関数で書き込むアプリ用（--src と一緒に使う）。`関数名:操作` を並べる。例: `insert:C,update:U,delete:D`。
+  `->insert('表', …)`・`.update("表", …)` のように、第1引数が表の名前の呼び出しを§5に出す。第1引数が変数（`$table`）なら、同じファイルの中で
+  その行より前にある、いちばん近い代入（`$table = '表'`）の表とみなし、「変数」と注記する（分岐で変わる・引数で渡される表は拾えない）。
+- 列の論理名は、DBのコメントがあればそれを仮の値として入れる（「（コメントのまま）」と付ける。コメントは実際の使われ方と食い違うことが
+  あるので、サブエージェントが使われ方と照らして確かめ、確かめたらこの印を消す）。
+- --simple-master: 形の同じ選択肢のマスタ（値・表示名・並び順だけの表）の列の名前を並べる。例: `id,name,rank`。列がこれと完全に一致する表は、
+  §6・§7を定型文にする（値の一覧は docs/コード値一覧.md を参照させる）。
 - 機械的な注記（SQL文の解析による候補。業務上の意味は`legacy-analyzer`が確かめる）: §4 関数・ビューの `JOIN … ON a.X = b.Y` のうちFK制約の無い
   結合、§5 文単位のトリガー（`FOR EACH STATEMENT`。行ごとには動かない）・BEFORE トリガーが NEW を書き換えるもの（保存される値が変わる）・
   無効のトリガー、関数の動的SQL（`EXECUTE`）・`SECURITY DEFINER`・例外の捕捉（`EXCEPTION WHEN`。捕捉した範囲は取り消される）。
@@ -40,7 +47,14 @@ DDL = opt("--ddl")
 DETAIL = int(opt("--detail-lines", "50"))
 SRCROOT = opt("--src")
 SRC_EXT = tuple((opt("--src-ext") or ".java,.kt,.php,.py,.rb,.cs,.vb,.js,.ts,.go,.sql,.xml,.jsp,.erb,.tpl").split(","))
-skip = {opt("--ddl"), opt("--detail-lines"), SRCROOT, opt("--src-ext")}
+WFUNCS = {}
+for x in filter(None, (opt("--write-funcs") or "").split(",")):
+    fn, sep, op = x.partition(":")
+    if not sep or op not in ("C", "U", "D", "CU", "CUD"): raise SystemExit(f"--write-funcs の書き方が違う: {x}（関数名:C・U・D・CU・CUD）")
+    WFUNCS[fn.strip()] = op
+if WFUNCS and not SRCROOT: raise SystemExit("--write-funcs は --src と一緒に指定する")
+SIMPLE = [x.strip() for x in (opt("--simple-master") or "").split(",") if x.strip()]
+skip = {opt("--ddl"), opt("--detail-lines"), SRCROOT, opt("--src-ext"), opt("--write-funcs"), opt("--simple-master")}
 ONLY = {a for a in args[2:] if not a.startswith("--") and a not in skip}
 TODAY = datetime.date.today().isoformat()
 
@@ -263,7 +277,21 @@ if SRCROOT:
                     if tok in short: src_refs.setdefault(short[tok], []).append((rel, no))
                 for mm in wpat.finditer(line):
                     t = resolve(mm.group(2), mm.group(3))
-                    if t: src_w.setdefault(t, []).append((rel, no, {"U": "U", "I": "C", "D": "D"}[mm.group(1)[0].upper()]))
+                    if t: src_w.setdefault(t, []).append((rel, no, {"U": "U", "I": "C", "D": "D"}[mm.group(1)[0].upper()], "文字列に埋め込まれたSQL"))
+            if WFUNCS:
+                # 行コメントとブロックコメントを空白にしてから（行の数は変えない）、呼び出しと代入を探す
+                code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), txt, flags=re.S)
+                code = re.sub(r"(?m)^\s*(?://|#).*$", "", code)
+                assigns = [(m.start(), m.group(1), m.group(2)) for m in re.finditer(r"(\$?\b[A-Za-z_]\w*)\s*=\s*['\"]([\w.]+)['\"]\s*;", code)]
+                for mm in re.finditer(r"(?:->|::|\.)\s*(" + "|".join(map(re.escape, WFUNCS)) + r")\s*\(\s*(?:['\"]([\w.]+)['\"]|(\$?[A-Za-z_]\w*))\s*[,)]", code):
+                    nm, how = mm.group(2), f"`{mm.group(1)}()`の呼び出し"
+                    if not nm:
+                        before = [v for pos, var, v in assigns if var == mm.group(3) and pos < mm.start()]
+                        if not before: continue
+                        nm, how = before[-1], how + f"。表は変数`{mm.group(3)}`の直前の代入による"
+                    sch, _, base = nm.rpartition(".")
+                    t = resolve(sch or None, base)
+                    if t: src_w.setdefault(t, []).append((rel, code.count("\n", 0, mm.start()) + 1, WFUNCS[mm.group(1)], how))
 
 REV = """## 改訂履歴
 
@@ -339,7 +367,8 @@ def gen_table(t):
         if c.get("collation"): note.append(f"照合順序 `{c['collation']}`（DBの既定 `{info['collation']}` と違う）")
         if c.get("comment"): note.append(f"DBのコメント「{esc(c['comment'])}」")
         dft = c.get("default_def")
-        L.append(f"| {c['no']} | `{c['name']}` | | `{c['type']}` | {'可' if c['nullable'] else '不可'} | {'○' if c['name'] in pkcols else ''} | "
+        cname = esc(c.get("comment"))
+        L.append(f"| {c['no']} | `{c['name']}` |{' ' + cname + '（コメントのまま）' if cname else ''} | `{c['type']}` | {'可' if c['nullable'] else '不可'} | {'○' if c['name'] in pkcols else ''} | "
                  f"{colfk.get(c['name'], '')} | {('`' + esc(dft) + '`') if dft else ''} | | {setby} | {'。'.join(note)} |")
     L += ["", "## 3. 制約・インデックス", "", "| 名前 | 種類（PK/UNIQUE/FK/CHECK/INDEX） | 対象列 | 内容（参照先・条件・ON DELETE等） |", "|---|---|---|---|"]
     for i in idx:
@@ -408,8 +437,8 @@ def gen_table(t):
     for m in sorted((m for m in mods if m["dyn"] and (t in m["tokens"] or t.split('.')[-1] in m["tokens"]) and t not in m["w"] and t not in m["wi"]
                      and m["kind"] in ROUTINE), key=lambda m: m["name"]):
         L.append(f"| 動的SQL（対象は人が確かめる）。本文に `{t}` が出てくる（読むだけの可能性もある） | `{m['name']}` | | {mlink(m)} |")
-    for rel, no, op in src_w.get(t, []):
-        L.append(f"| アプリのソース（文字列に埋め込まれたSQL。{op}） | `{rel}:{no}` | | |")
+    for rel, no, op, how in sorted(src_w.get(t, [])):
+        L.append(f"| アプリのソース（{how}。{op}） | `{rel}:{no}` | | |")
     L += ["", "- 書き込むプログラムの判定はSQL文の正規表現による推定（C=INSERT、U=UPDATE・MERGE、D=DELETE・TRUNCATE）。動的SQL（`EXECUTE`）の中は判定できない。"
           "「間接」は呼ぶ関数・プロシージャ（`PERFORM`・`SELECT 関数()`・`CALL`）が書くもの（1段だけたどる）。"]
     dyn_all = sorted(m["name"] for m in mods if m["dyn"] and m["kind"] in ROUTINE)
@@ -417,13 +446,20 @@ def gen_table(t):
         L.append(f"- 動的SQLを使う関数・プロシージャ（{len(dyn_all)}本）は、書き込む対象を機械では判定できない（対象は人が確かめる）: " + "・".join(f"`{n}`" for n in dyn_all) + "。")
     if SRCROOT:
         L.append(f"- アプリのソースの行は `--src {SRCROOT}` の `{'`・`'.join(SRC_EXT)}` の文字列に埋め込まれた `UPDATE/INSERT INTO/DELETE FROM` を探したもの"
-                 "（行コメントは除く。複数行に分けた文字列・テーブル名を組み立てるものは拾えない）。")
+                 "（行コメントは除く。複数行に分けた文字列・テーブル名を組み立てるものは拾えない）。"
+                 + (f"書き込みの関数（`{'`・`'.join(WFUNCS)}`）の呼び出しも探した。" if WFUNCS else ""))
     else:
         L.append("- アプリのソースの文字列に埋め込まれたSQLは、`--src` を指定しなかったため調べていない。")
     L += ["", "## 6. データの特徴・注意点", "", "- 論理削除の列と扱い、履歴の持ち方（世代管理）:",
           "- 列の使われ方がDDLの定義と食い違うもの（文字型に数値・日付を入れている、使われていない列、用途が途中で変わった列）:",
           "- 現行DB固有の挙動への依存（ルールID。`docs/rules/db/postgresql.md`。例: `PG-01`大文字小文字の区別、`PG-10`timestampとtimestamptz）:"]
-    L += ["", "## 7. 未確定事項", "", "- [ ]", "", REV.format(d=TODAY)]
+    unfixed = "- [ ]"
+    if SIMPLE and sorted(c["name"] for c in cols) == sorted(SIMPLE):
+        del L[L.index("## 6. データの特徴・注意点") + 2:]
+        L += [f"- 選択肢のマスタ（列は`{'`・`'.join(SIMPLE)}`だけ。同じ形の表に共通の定型文）。論理削除の列・履歴は無い。",
+              "- 値と表示名の一覧は`docs/コード値一覧.md`を参照する。"]
+        unfixed = "- なし"
+    L += ["", "## 7. 未確定事項", "", unfixed, "", REV.format(d=TODAY)]
     return "\n".join(L)
 
 

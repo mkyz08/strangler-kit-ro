@@ -16,8 +16,17 @@
   # .NETのリソースファイル（.resx。<data name><value>）
   python3 -I scripts/spec/gen_messages.py resx <ディレクトリ> [--all] > 出力
 
-  # コードに直書きされた文言の候補（VB.NET・C#・WebForms・JavaScript）
-  python3 -I scripts/spec/gen_messages.py literals <ソースのディレクトリ> > 出力
+  # コードに直書きされた文言の候補（VB.NET・C#・WebForms・JavaScript・PHP・Smarty）
+  python3 -I scripts/spec/gen_messages.py literals <ソースのディレクトリ>… [--ext .php,.tpl] [--exclude <パスの一部>]… > 出力
+  （PHP・Smartyは決まった呼び方が無いので、日本語を含む文字列・タグの外の文のうち、文末の形〈ません・ました・ください・ですか・※等〉か
+   エラーの変数〈arrErr・tpl_error・alert・confirm等〉の行にあるものを出す。過検出と漏れの両方がある）
+
+  # 作った一覧（メッセージ一覧・コード値一覧）の文言を、出典の行と機械的に照合する
+  python3 -I scripts/spec/gen_messages.py check <一覧.md> --root <ソースのルート>
+  （文言・表示名の列と、定義箇所・出典の列を使う。照合できない行を「食い違い」「出典が読めない」に分けて出す。食い違いか、読めない出典が
+   あれば終了コード1。埋め込み〈{…}・%s等〉・タグ・句点・かぎ括弧で文言を分け、いちばん長い部分が出典の行の前後3行にあるかを見る。
+   文言の代わりに説明を書いた行〈「北海道〜沖縄県」等〉も食い違いに出るので、残った行は人が見て、理由があればよい。
+   言い換え・行のずれを見つけるためのもので、表示される条件の正しさは確かめない）
 
 対象: 既定ではメッセージ系のキー（キー名の語で判定。FormLabel_・PageTitle_等の接頭辞は除き、語が複合語の後ろにあって値が
 3語未満の見出しのもの（例: DateCreated「Date Created」）も除く）だけを出す。--all で全キーを出す。判定には過検出と漏れの両方が
@@ -228,18 +237,67 @@ LIT = [
 ]
 LIT = [(re.compile(p), w) for p, w in LIT]
 
+JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+JA_MSG = re.compile(r"※|(?:ません|ました|ます|ですか|ますか|ください|下さい|でしょうか|です|エラー|失敗)(?:[。．.!！?？]|\\n|$)")
+PHP_ERR = re.compile(r"arrErr|tpl_error|tpl_message|tpl_info|err_?msg|alert\s*\(|confirm\s*\(|Exception\s*\(|DispError|DispException|DispSiteError", re.I)
+QUOTED = re.compile(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"")
+
+
+def strip_block_comments(text, pairs):
+    """コメントの中を空白にする（行の数は変えない）。"""
+    for a, b in pairs:
+        text = re.sub(re.escape(a) + r".*?" + re.escape(b), lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    return text
+
+
+def php_literals(text, is_tpl):
+    """PHP・Smartyの行から（行番号, 文言, 出力の仕方）を出す。"""
+    text = strip_block_comments(text, [("{*", "*}"), ("<!--", "-->")] if is_tpl else [("/*", "*/")])
+    for ln, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        if not JA.search(s) or s.startswith(("//", "#")): continue
+        if not is_tpl: line = re.sub(r"(^|[\s;{}])//.*$", r"\1", line)
+        err, done = bool(PHP_ERR.search(line)), set()
+        for m in QUOTED.finditer(line):
+            t = re.sub(r"<[^>]*>", " ", m.group(1) if m.group(1) is not None else m.group(2)).strip()
+            if JA.search(t) and (err or JA_MSG.search(t)) and t not in done:
+                done.add(t); yield ln, t, "エラー・ダイアログの行の文字列" if err else "文字列"
+        if is_tpl:
+            for t in re.split(r"<[^>]*>|<!--\{.*?\}-->", re.sub(r"\{[^{}]*\}", "{…}", line)):
+                t = t.strip()
+                if JA_MSG.search(t) and JA.search(t) and not any(t in d or d in t for d in done):
+                    done.add(t); yield ln, t, "テンプレートの文"
+
 
 def mode_literals(args):
-    root = args[0]; rows = 0
+    roots, ext, excl, i = [], None, [], 0
+    while i < len(args):
+        if args[i] == "--ext": ext = tuple(x.strip().lower() for x in args[i + 1].split(",")); i += 2
+        elif args[i] == "--exclude": excl.append(args[i + 1]); i += 2
+        elif args[i].startswith("--"): raise SystemExit(f"不明なオプション: {args[i]}")
+        else: roots.append(args[i]); i += 1
+    if not roots: raise SystemExit("literals モードにはソースのディレクトリが必要です")
+    for r in roots:
+        if not os.path.isdir(r): raise SystemExit(f"ディレクトリが無い: {r}")
+    base = roots[0] if len(roots) == 1 else os.path.commonpath([os.path.abspath(r) for r in roots])
+    rows = 0
     print("\n### コードに直書きされた文言の候補\n")
     print("| 仮ID | 種類 | 文言 | 出力の仕方 | 表示される条件 | 使用単位 | 定義箇所 |")
     print("|---|---|---|---|---|---|---|")
-    for d, dirs, fs in sorted(os.walk(root)):
-        dirs[:] = [x for x in dirs if x.lower() not in ("bin", "obj", "packages", "node_modules", ".git", "graphify-out")]
+    for d, dirs, fs in (x for r in roots for x in sorted(os.walk(r))):
+        # .NETのビルドの出力（bin・obj・packages）は除く。PHPのソースだけのときは、同じ名前の普通のフォルダがあるので除かない
+        skip = ("node_modules", ".git", "graphify-out", "vendor") + (() if ext and not set(ext) & {".vb", ".cs"} else ("bin", "obj", "packages"))
+        dirs[:] = [x for x in dirs if x.lower() not in skip]
         for f in sorted(fs):
-            if not f.lower().endswith((".vb", ".cs", ".aspx", ".ascx", ".master", ".asax", ".ashx", ".js")): continue
+            if not f.lower().endswith(ext or (".vb", ".cs", ".aspx", ".ascx", ".master", ".asax", ".ashx", ".js", ".php", ".tpl")): continue
             if f.lower().endswith((".min.js", ".designer.vb", ".designer.cs")): continue
             p = os.path.join(d, f)
+            if any(x in p.replace(os.sep, "/") for x in excl): continue
+            rel = os.path.relpath(p, base)
+            if f.lower().endswith((".php", ".tpl", ".inc")):
+                for ln, t, how in php_literals(read_text(p), f.lower().endswith(".tpl")):
+                    print(f"| （MSG-<単位ID>-NN） | {kind('', t)} | {esc(t)} | {how} | | | `{rel}:{ln}` |"); rows += 1
+                continue
             in_comment = False
             for ln, line in enumerate(read_text(p).splitlines(), 1):
                 # <%-- --%>（サーバー側のコメント）の内側は使われない
@@ -258,15 +316,92 @@ def mode_literals(args):
                             t = re.sub(r"<[^>]*>?", " ", t).strip()  # HTMLの断片はタグの外の文言だけ
                         if re.search(r"[{};]\s*$|^[.#]?[\w-]+\s*\{|:\s*[\w#-]+;", t): continue  # CSS
                         if not re.search(r"[A-Za-z\u3040-\u30ff\u4e00-\u9fff]{2,}\s", t + " "): continue
-                        print(f"| （MSG-<単位ID>-NN） | {kind('', t)} | {esc(t)} | {how} | | | `{os.path.relpath(p, root)}:{ln}` |")
+                        print(f"| （MSG-<単位ID>-NN） | {kind('', t)} | {esc(t)} | {how} | | | `{rel}:{ln}` |")
                         rows += 1
     print(f"\n<!-- generated rows: {rows} -->")
+
+
+# ---- check（一覧の文言と出典の行の照合） ----
+def md_cells(line):
+    s = line.strip()
+    s = s[1:] if s.startswith("|") else s
+    s = s[:-1] if s.endswith("|") and not s.endswith("\\|") else s
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s)]
+
+
+def squash(s):
+    """比べるために、空白・引用符・エスケープ・HTMLのタグと記号・文字列の連結の書き方の違いを消す。"""
+    for a, b in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "), ("&quot;", '"')): s = s.replace(a, b)
+    s = re.sub(r"['\"]\s*\.\s*(?:PHP_EOL\s*\.\s*)?['\"]", "", s.replace("\\n", ""))  # PHPの文字列の連結
+    s = re.sub(r"</?[A-Za-z][^<>]*>", "", re.sub(r"<!--\{.*?\}-->", "", s))  # 文の途中のタグ・テンプレートの命令
+    return re.sub(r"[\s`\\'\"]", "", s)
+
+
+def mode_check(args):
+    if len(args) != 3 or args[1] != "--root": raise SystemExit("使い方: gen_messages.py check <一覧.md> --root <ソースのルート>")
+    md, root = args[0], args[2]
+    files = []
+    for d, dirs, fs in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in (".git", "node_modules", "graphify-out")]
+        files += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for f in fs]
+    exact, cache = set(files), {}
+    by_name = {}
+    for f in files: by_name.setdefault(f.rsplit("/", 1)[-1], []).append(f)
+
+    def find(path):
+        path = path.lstrip("./")
+        if path in exact: return [path]
+        hit = [f for f in by_name.get(path.rsplit("/", 1)[-1], []) if f.endswith("/" + path)]
+        if hit: return hit
+        parts = path.split("/")  # 先頭にルートのフォルダ名が付いている書き方
+        return next((["/".join(parts[i:])] for i in range(1, len(parts)) if "/".join(parts[i:]) in exact), [])
+
+    def src(f):
+        if f not in cache: cache[f] = read_text(os.path.join(root, f)).splitlines()
+        return cache[f]
+
+    head, ok, skipped, bad, unread = None, 0, 0, [], []
+    lines = open(md, encoding="utf-8").read().splitlines()
+    for no, line in enumerate(lines, 1):
+        if not line.startswith("|"): head = None; continue
+        c = md_cells(line)
+        if head is None:
+            names = [re.split(r"[（(]", x)[0].strip() for x in c]
+            tx = next((i for i, x in enumerate(names) if x in ("文言", "表示名")), None)
+            sx = next((i for i, x in enumerate(names) if x in ("定義箇所", "出典")), None)
+            head = (tx, sx, len(c)); continue
+        if re.fullmatch(r"\|[-| :]+\|", line.strip()) or None in head[:2]: continue
+        if len(c) != head[2]: unread.append((no, "列の数が見出しと違う")); continue
+        text, where = c[head[0]], c[head[1]]
+        text = text.replace("&lt;", "<").replace("&gt;", ">")
+        parts = re.split(r"<[^>]*>|[「」。]|\{[^{}]*\}|\[[A-Za-z_]+\]|%[0-9]*\$?[sd]|\\n|…|（[^（）]*）", text)
+        frag = max((squash(p) for p in parts), key=len, default="")
+        locs = re.findall(r"([\w./@+-]+\.\w+)`?:(\d+)(?:-(\d+))?((?:[、,・]\s*\d+(?:-\d+)?(?![\w./]))*)", where)
+        if len(frag) < 2 or not locs: skipped += 1; continue
+        found, readable = False, False
+        for path, a, b, more in locs:
+            spans = [(int(a), int(b or a))] + [(int(x), int(y or x)) for x, y in re.findall(r"(\d+)(?:-(\d+))?", more)]
+            for f in find(path):
+                L = src(f)
+                for s, e in spans:
+                    if s > len(L): continue
+                    readable = True
+                    found = found or frag in squash("".join(L[max(0, s - 4):e + 3]))
+        if found: ok += 1
+        elif readable: bad.append((no, f"「{text[:50]}」が {where[:90]} に無い"))
+        else: unread.append((no, f"{where[:110]}（ファイルが無いか、行が範囲の外）"))
+    print(f"{md}: 一致 {ok}行、食い違い {len(bad)}行、出典が読めない {len(unread)}行、対象外（文言か出典が無い） {skipped}行")
+    for title, xs in (("食い違い", bad), ("出典が読めない", unread)):
+        for no, t in xs: print(f"  {title} {no}行目: {t}")
+    if ok + len(bad) + len(unread) == 0:
+        print("  照合できる行が1つも無い（表の見出しに「文言」か「表示名」と、「定義箇所」か「出典」が要る）")
+    sys.exit(1 if bad or unread or not ok else 0)
 
 
 def main():
     a = sys.argv[1:]
     if not a: raise SystemExit(__doc__)
-    modes = {"lang": mode_lang, "sql": mode_sql, "resx": mode_resx, "literals": mode_literals}
+    modes = {"lang": mode_lang, "sql": mode_sql, "resx": mode_resx, "literals": mode_literals, "check": mode_check}
     if a[0] in modes: return modes[a[0]](a[1:])
     if os.path.isdir(a[0]): return mode_lang(a)
     raise SystemExit(__doc__)

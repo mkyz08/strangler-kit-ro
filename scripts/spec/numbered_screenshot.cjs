@@ -8,13 +8,14 @@
  *
  * 設定（JSON。画像と同じフォルダに置き、採取し直せるようにする）:
  *   {
- *     "path": "admin/customers.aspx",           // TARGET_BASE_URL からの相対
+ *     "path": "admin/customers.aspx",           // TARGET_BASE_URL からの相対。path・goto・fill・select の値の ${名前} は環境変数の値になる（管理画面のフォルダ名等。例: "${TARGET_ADMIN_PATH}/order/"）
  *     "login": {                                // 省略するとログインしない
  *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル（無ければプレースホルダー）・ボタンの名前
  *       // ラベルもプレースホルダーも無い入力欄は、代わりに "userSel": "input[name=login_id]"・"passwordSel"・"submitSel" でセレクタを書く（非同期のログインは "wait": ミリ秒）。submit はボタンでもリンクでもよい
  *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
  *     },
  *     "out": "SCR-001_numbered.png",            // 設定と同じフォルダに書く
+ *     "device": "iPhone 13",                    // 省略可。Playwright の端末名（画面の大きさ・User-Agent・タッチ）。端末でテンプレートが変わる画面のスマートフォン版に使う。画像は等倍で書く
  *     "viewport": [1280, 900],                 // 縦に長い画面は高さをページ全体が入る値にする（足りないと下の部品が描かれないことがある）
  *     "before": [{ "check": "input[name=chkSelect]" }, { "fill": ["#id", "値"] }, { "click": "#id" }],
  *                                                // ほかに { "goto": "相対URL" }・{ "select": ["#id", "値"] }・{ "wait": ミリ秒 }（アニメーションの終わりを待つ）。上から順に行う
@@ -41,6 +42,14 @@ function loadEnv() {
   }
 }
 
+// ${名前} を環境変数の値にする。無い名前は、黙って空にせずに止める
+function expand(s) {
+  return String(s).replace(/\$\{([A-Z0-9_]+)\}/g, (_, k) => {
+    if (process.env[k] === undefined) throw new Error(`環境変数 ${k} がない（設定の ${s}）`);
+    return process.env[k];
+  });
+}
+
 // tests/playwright.config.ts の use の locale・timezoneId を読む（テストと同じ言語・時刻で採取するため）
 function fromConfig(key) {
   const f = path.join(process.cwd(), 'playwright.config.ts');
@@ -62,30 +71,33 @@ async function main() {
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
   const base = process.env.TARGET_BASE_URL;
   if (!base) { console.error('TARGET_BASE_URL がない'); process.exit(2); }
-  const { chromium } = require(path.join(process.cwd(), 'node_modules', '@playwright', 'test'));
-  const [w, h] = cfg.viewport || [1280, 900];
+  const { chromium, devices } = require(path.join(process.cwd(), 'node_modules', '@playwright', 'test'));
+  if (cfg.device && !devices[cfg.device]) { console.error(`端末名が無い: ${cfg.device}`); process.exit(2); }
+  const device = cfg.device ? { ...devices[cfg.device], deviceScaleFactor: 1 } : {};
+  delete device.defaultBrowserType;
+  const [w, h] = cfg.viewport || (cfg.device ? [device.viewport.width, device.viewport.height] : [1280, 900]);
   const browser = await chromium.launch();
   try {
-    const ctx = await browser.newContext({ locale: cfg.locale || fromConfig('locale') || 'ja-JP',
+    const ctx = await browser.newContext({ ...device, locale: cfg.locale || fromConfig('locale') || 'ja-JP',
       timezoneId: cfg.timezoneId || fromConfig('timezoneId') || 'Asia/Tokyo', viewport: { width: w, height: h },
       ignoreHTTPSErrors: fromConfigFlag('ignoreHTTPSErrors') });
     const page = await ctx.newPage();
     const lg = cfg.login;
     if (lg) {
-      await page.goto(new URL(lg.path, base).href);
+      await page.goto(new URL(expand(lg.path), base).href);
       await (lg.userSel ? page.locator(lg.userSel) : page.getByLabel(lg.user).or(page.getByPlaceholder(lg.user))).first().fill(process.env[lg.userEnv] || '');
       await (lg.passwordSel ? page.locator(lg.passwordSel) : page.getByLabel(lg.password).or(page.getByPlaceholder(lg.password))).first().fill(process.env[lg.passwordEnv] || '');
       await (lg.submitSel ? page.locator(lg.submitSel) : page.getByRole('button', { name: lg.submit }).or(page.getByRole('link', { name: lg.submit }))).first().click();
       if (lg.wait) await page.waitForTimeout(lg.wait);
       await page.waitForLoadState();
     }
-    await page.goto(new URL(cfg.path, base).href);
+    await page.goto(new URL(expand(cfg.path), base).href);
     await page.waitForLoadState('networkidle');
     for (const a of cfg.before || []) {
-      if (a.goto) { await page.goto(new URL(a.goto, base).href); await page.waitForLoadState('networkidle'); }
-      if (a.select) await page.locator(a.select[0]).first().selectOption(a.select[1]);
+      if (a.goto) { await page.goto(new URL(expand(a.goto), base).href); await page.waitForLoadState('networkidle'); }
+      if (a.select) await page.locator(a.select[0]).first().selectOption(expand(a.select[1]));
       if (a.check) await page.locator(a.check).first().check();
-      if (a.fill) await page.locator(a.fill[0]).first().fill(a.fill[1]);
+      if (a.fill) await page.locator(a.fill[0]).first().fill(expand(a.fill[1]));
       if (a.click) { await page.locator(a.click).first().click(); await page.waitForLoadState('networkidle'); }
       if (a.wait) await page.waitForTimeout(a.wait);
     }
@@ -107,7 +119,8 @@ async function main() {
           'border:2px solid #d0021b;border-radius:3px;z-index:2147483646;pointer-events:none;box-sizing:border-box';
         const tag = document.createElement('div');
         tag.textContent = String(b.no);
-        const tx = b.side === 'right' ? x + b.width + 4 : x - 12, ty = b.side === 'right' ? y + b.height / 2 - 10 : y - 14;
+        // 画面の左端・上端の項目の番号が切れないように、0より外には置かない
+        const tx = Math.max(0, b.side === 'right' ? x + b.width + 4 : x - 12), ty = Math.max(0, b.side === 'right' ? y + b.height / 2 - 10 : y - 14);
         tag.style.cssText = `position:absolute;left:${tx}px;top:${ty}px;min-width:20px;height:20px;padding:0 4px;` +
           'border-radius:10px;background:#d0021b;color:#fff;font:bold 12px/20px sans-serif;text-align:center;' +
           'z-index:2147483647;pointer-events:none;box-sizing:border-box';

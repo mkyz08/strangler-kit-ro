@@ -4,7 +4,7 @@
 - 作成日:
 - 参照: `01_current_spec.md`（画面は`02_request_spec.md`も）、`docs/02_共通機能仕様書.md`、`docs/メッセージ一覧.md`、`docs/03_テスト基盤設計書.md`
 - テストファイル:
-  - テスト本体: `tests/specs/<screens|batches|reports>/<ID>_<名前>.spec.ts`
+  - テスト本体: `tests/specs/<screens|batches|reports|interfaces>/<ID>_<名前>.spec.ts`
   - 画面操作（Page Object）: `tests/pages/<ID>_<名前>.ts`
   - テストデータ: `tests/data/<ID>/`
   - 期待する出力ファイル: `tests/expected/<ID>/`（採取した条件は同フォルダの`README.md`）
@@ -60,7 +60,7 @@
 
 - ID: `TC-<単位ID>-<2桁>`。テストのタイトルの先頭に書く。
 - 観点: DB固有の挙動・ファイル形式に由来するものはルールID（`ORA-01`・`FILE-01`等）を書く。
-- タグ: `@legacy-bug FND-…`（現行のバグを期待値にしている）、`@exclusive`（全体の初期化を伴う）。
+- タグ: `@legacy-bug FND-…`（現行のバグを期待値にしている）、`@exclusive`（共有の基準データ・設定を書き換える。全体の初期化を伴うものを含む）。
 - 同じ観点を値だけ変えて確かめる場合（不正なページ番号の11通り等）は、1つのケースIDを値ごとの別のテストに展開してよい（タイトルに値を入れ、
   失敗したときにどの値か分かるようにする）。その場合、§5のテストの件数とケースIDの数が違うことを注記する。
 

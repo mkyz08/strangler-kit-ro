@@ -11,6 +11,7 @@
  *     "path": "admin/customers.aspx",           // TARGET_BASE_URL からの相対
  *     "login": {                                // 省略するとログインしない
  *       "path": "Admin/", "user": "Username", "password": "Password", "submit": "Submit",   // 入力欄のラベル（無ければプレースホルダー）・ボタンの名前
+ *       // ラベルもプレースホルダーも無い入力欄は、代わりに "userSel": "input[name=login_id]"・"passwordSel"・"submitSel" でセレクタを書く（非同期のログインは "wait": ミリ秒）。submit はボタンでもリンクでもよい
  *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
  *     },
  *     "out": "SCR-001_numbered.png",            // 設定と同じフォルダに書く
@@ -48,6 +49,12 @@ function fromConfig(key) {
   return m ? m[1] : undefined;
 }
 
+// tests/playwright.config.ts の真偽値の設定（自己署名の証明書を許すか等）
+function fromConfigFlag(key) {
+  const f = path.join(process.cwd(), 'playwright.config.ts');
+  return fs.existsSync(f) && new RegExp(key + '\\s*:\\s*true').test(fs.readFileSync(f, 'utf8'));
+}
+
 async function main() {
   const cfgPath = process.argv[2];
   if (!cfgPath) { console.error('使い方: node numbered_screenshot.cjs <設定.json>'); process.exit(2); }
@@ -60,14 +67,16 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext({ locale: cfg.locale || fromConfig('locale') || 'ja-JP',
-      timezoneId: cfg.timezoneId || fromConfig('timezoneId') || 'Asia/Tokyo', viewport: { width: w, height: h } });
+      timezoneId: cfg.timezoneId || fromConfig('timezoneId') || 'Asia/Tokyo', viewport: { width: w, height: h },
+      ignoreHTTPSErrors: fromConfigFlag('ignoreHTTPSErrors') });
     const page = await ctx.newPage();
     const lg = cfg.login;
     if (lg) {
       await page.goto(new URL(lg.path, base).href);
-      await page.getByLabel(lg.user).or(page.getByPlaceholder(lg.user)).first().fill(process.env[lg.userEnv] || '');
-      await page.getByLabel(lg.password).or(page.getByPlaceholder(lg.password)).first().fill(process.env[lg.passwordEnv] || '');
-      await page.getByRole('button', { name: lg.submit }).click();
+      await (lg.userSel ? page.locator(lg.userSel) : page.getByLabel(lg.user).or(page.getByPlaceholder(lg.user))).first().fill(process.env[lg.userEnv] || '');
+      await (lg.passwordSel ? page.locator(lg.passwordSel) : page.getByLabel(lg.password).or(page.getByPlaceholder(lg.password))).first().fill(process.env[lg.passwordEnv] || '');
+      await (lg.submitSel ? page.locator(lg.submitSel) : page.getByRole('button', { name: lg.submit }).or(page.getByRole('link', { name: lg.submit }))).first().click();
+      if (lg.wait) await page.waitForTimeout(lg.wait);
       await page.waitForLoadState();
     }
     await page.goto(new URL(cfg.path, base).href);

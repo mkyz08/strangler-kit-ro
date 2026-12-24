@@ -24,6 +24,7 @@
   変更の内容はキットの`CHANGELOG.md`）。
 - **規模モード: <標準 / 大規模>**（`kickoff-spec`で現行の規模を計測し、ユーザーが決定する。
   `docs/rules/scale_mode.md`。目安は標準: 〜5万行・画面〜30程度、大規模: それを超える）。
+- **対象の端末: <PC / PC＋スマートフォン / …>**（`kickoff-spec`で現行が対応する端末を調べ、ユーザーが決定する。対象外にした端末も書く）。
 - **現行の実行環境: <`env/legacy/`のDocker Compose / 既存のテスト環境（URL等） / なし>**（`setup-test-env`で決定。
   テストを流す先。「なし」の場合、テストは作れても「現行でパスすること」を確認できないため、成果物は未検証扱いになる）。
 - **現行ソースのグラフ: <あり（`<graph.jsonの絶対パス>`。`source_file`は`<作成したディレクトリ>`からの相対パス） / なし>**
@@ -99,7 +100,7 @@
 │   ├── playwright.config.ts
 │   ├── lib/                     ← 接続先・DB・ログイン・データ作成・ファイル比較・バッチ起動の共通処理
 │   ├── pages/                   ← 画面操作（Page Object）。現行の画面構造に依存するのはここだけ
-│   ├── specs/                   ← テスト本体（screens/・batches/・reports/ に <ID>_<名前>.spec.ts）
+│   ├── specs/                   ← テスト本体（screens/・batches/・reports/・interfaces/ に <ID>_<名前>.spec.ts）
 │   ├── data/<ID>/               ← その単位のテストデータ（SQL・入力ファイル）
 │   └── expected/<ID>/           ← 期待する出力ファイル（現行の出力から採取したもの。採取元を記録する）
 ├── scripts/
@@ -214,7 +215,7 @@ docs/screens/SCR-001_ログイン/
 バッチ・帳票には`02_request_spec.md`は無い（画面から起動・ダウンロードする場合、そのリクエストは画面のリクエスト仕様書に書く）。
 帳票の出力サンプルは`samples/`に置く。外部連携は`docs/interfaces/IF-001_<連携名>/01_current_spec.md`。
 リクエストのIDは`REQ-<SCR-ID>-<2桁>`、コードに直書きされたメッセージの仮のIDは`MSG-<単位ID>-<2桁>`とする。
-テストは`tests/specs/<screens|batches|reports>/<ID>_<名前>.spec.ts`、画面操作は`tests/pages/<ID>_<名前>.ts`、
+テストは`tests/specs/<screens|batches|reports|interfaces>/<ID>_<名前>.spec.ts`、画面操作は`tests/pages/<ID>_<名前>.ts`、
 テストデータは`tests/data/<ID>/`、期待する出力ファイルは`tests/expected/<ID>/`に置く。
 
 IDは `docs/仕様単位一覧.md` で採番・管理する（`SCR-`・`BAT-`・`RPT-`・`IF-`＋3桁連番）。

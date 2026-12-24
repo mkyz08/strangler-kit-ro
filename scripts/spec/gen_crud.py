@@ -45,7 +45,7 @@ for line in open(os.path.join(D, "仕様単位一覧.md"), encoding="utf-8"):
         units[c[0]] = {"name": c[1], "sub": "", "status": ""}  # 外部連携一覧（まとまりには入れない）
 
 # テーブル
-tables, notes = {}, {}
+tables, notes, common = {}, {}, {}
 hdr = None
 for line in open(os.path.join(D, "テーブル一覧.md"), encoding="utf-8"):
     c = cells(line)
@@ -61,6 +61,10 @@ for line in open(os.path.join(D, "テーブル一覧.md"), encoding="utf-8"):
     for k, v in list(r.items()) + list(u.items()):
         m[k] = "".join(sorted(set(m.get(k, "") + v), key="CRUD".index))
     if m: tables[t] = (c[1], m)
+    # 「全体」「全体(CUD)」: 全画面・全単位で使うテーブル（単位を並べない。docs/rules/crud_matrix.md §2）
+    ops = {o for part, d in [(p, "R") for p in rr] + [(p, "U") for p in ru]
+           if (g := re.match(r"全体(?:\(([CRUD]+)\))?", part)) for o in (g.group(1) or d)}
+    if ops: common[t] = (c[1], "".join(sorted(ops, key="CRUD".index)))
     if rr or ru: notes[t] = "・".join(rr + ru)
 
 # まとまり
@@ -97,6 +101,7 @@ for gid, name, ids in groups:
         f.write(f"\n- 単位: {len(ids)}件（うちテーブルの使用が記録されているもの{len(cols)}件、完了{sum(done(k) for k in ids)}件）。テーブル: {len(rows)}件\n")
         nouse = [k for k in ids if k not in cols]
         if nouse: f.write(f"- テーブルの使用が未記録の単位: {'、'.join(nouse)}\n")
+        if common: f.write("- 全体で使うテーブル（単位ごとの列には出さない）: " + "、".join(f"`{t}`（{n}。{o}）" for t, (n, o) in sorted(common.items())) + "\n")
         f.write("\n| テーブル | 論理名 | " + " | ".join(k + ("" if done(k) else "*") for k in cols) + " |\n")
         f.write("|---|---|" + "---|" * len(cols) + "\n")
         for t, lname, hit, m in rows:
@@ -115,6 +120,7 @@ with open(os.path.join(OUT, "00_全体.md"), "w", encoding="utf-8") as f:
             ops = "".join(sorted({o for k in ids if k in m for o in m[k]}, key="CRUD".index))
             vals.append(ops + ("*" if ops and not all(done(k) for k in ids if k in m) else ""))
         f.write(f"| `{t}` | {lname} | " + " | ".join(vals) + f" | {notes.get(t, '')} |\n")
+    if common: f.write("\n全体で使うテーブル（単位を並べていないもの）: " + "、".join(f"`{t}`（{n}。{o}）" for t, (n, o) in sorted(common.items())) + "\n")
     f.write("\n## まとまり\n\n| ID | 名前 | 単位 |\n|---|---|---|\n")
     for g, n, ids in summary: f.write(f"| {g} | {n} | {len(ids)}件 |\n")
     if missing: f.write(f"\n- どのまとまりにも入っていない単位: {'、'.join(missing)}\n")

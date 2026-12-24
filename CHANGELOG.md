@@ -9,6 +9,17 @@
 
 ### 追加
 
+- `test_request_template.md`: テストを作るエージェントへの共通の依頼文のひな形。`spec-screen`のステップ3で使う（EC-CUBE 2の検証）。
+- `docs/rules/lang/php.md`・`smarty.md`、`docs/rules/inventory/php_pageclass.md`・`scripts/inventory/php_pageclass.py`: PHP・Smarty 5のルール集と、入口ファイル＋ページクラス型の棚卸しガイド（叩き台。EC-CUBE 2の検証）。
+- `file_output.md` FILE-08・FILE-15〜19: 取り込みの文字コードの自動判定、2バイト目が`0x5C`の文字、取り込みの観点。`japanese_text.md` JA-11: 改行を含む文の上限（EC-CUBE 2の検証）。
+- `db/common.md` §5: DBアクセス部品による値の加工（末尾の空白、空文字とNULL、型）と、重複の確認への影響（EC-CUBE 2の検証）。
+- `current_spec_template.md` §1.1・§4.1: 参照単位の「定型と固有の部分」の表と、端末ごとの違いの表（任意。EC-CUBE 2の検証）。
+- `ledger.py approve --gate テスト基盤レビュー`と、`test_foundation_template.md`の改訂履歴（EC-CUBE 2の検証）。
+- `gen_crud.py`・`crud_matrix.md`: 全画面・全単位で使うテーブルを`全体`・`全体(CUD)`と書き、CRUD図では1行にまとめる（EC-CUBE 2の検証）。
+- `findings_register_template.md`「登録の前の裏取り」と`spec-common`・`spec-screen`: 台帳候補は、オーケストレーターが出典の行を読み、計算やSQLは小さく動かして確かめてから登録する（EC-CUBE 2の検証で、報告に読み違いが混じっていたため）。
+- `kickoff-spec`: `legacy/`に含まれない依存ライブラリを洗い出し、ユーザーの確認を得て同じ版のソースを参照用に取得する手順（EC-CUBE 2の検証）。
+- `kickoff-spec`・`CLAUDE.template.md`: 対象の端末とDB製品を、規模モードと同時にユーザーに決めてもらう（EC-CUBE 2の検証）。
+- `units_inventory_template.md`・`spec-batch`: 外から呼ばれるだけの機能（公開API・RSS・サイトマップ等）を「呼ばれる側の外部連携」として単独の仕様単位にする。テストは`tests/specs/interfaces/`（EC-CUBE 2の検証）。
 - `scripts/spec/check_readability.py`: 仕様書の読みやすい様式の崩れを点検する（警告: §0 の折りたたみ・番号入りの画面イメージ・画面遷移の図・古い形の改訂の注記。参考: 200字を超える表のセル・図の無い分岐の多いリクエスト）。`spec-screen`の4.5と改修の手順7で流す。
 - `scripts/spec/mysql_catalog.sql`・`gen_tables_mysql.py`: MySQL・MariaDBのカタログからテーブル定義書の骨格を作る。Objection.jsのモデルから、FK制約の無い結合とソースに名前の無い列の候補も出す。MySQL 8.0・MariaDB 10.2の小さなDBと、Bigcapital（118テーブル）で確かめた。DBオブジェクト仕様書の骨格とCHECK制約は未対応。
 - `spec-db`: DDLが無くマイグレーションだけの現行で、写しを使い捨てのDBに全件流して定義を取る手順（Bigcapitalの検証）。
@@ -23,6 +34,12 @@
 
 ### 変更
 
+- `test-engineer`・`spec-reviewer`・`pattern_guide_template.md`: 空振りする確認（初期値のままの「変わらない」、作成順と同じ並び順、先頭からの語だけの部分一致、別の端末にしか無い要素の不在）を防ぐ決まり（EC-CUBE 2の検証）。
+- `@exclusive`の意味を「共有の基準データ・設定を書き換えるテスト」にそろえた（全体の初期化を伴うものを含む。EC-CUBE 2の検証）。
+- `setup-test-env`・`test_foundation_template.md`・`scale_mode.md`: ポートの衝突への備え、端末の切り替えと専用の利用者、失敗時のトレースに残るパスワード、実機での確認、仕様書の作成と環境の構築の並行（EC-CUBE 2の検証）。
+- `spec-screen`・`legacy-analyzer`: 点検のスクリプトはオーケストレーターが流す、一部の画面に共通する部分の置き場、台帳候補に値の経路と症状の出典を付ける（EC-CUBE 2の検証）。
+- `kickoff-spec`・`units_inventory_template.md`・`spec-common`・`spec-db`・`tables_inventory_template.md`: 棚卸し結果の保存、画面の数え方、外部ライブラリの置き場にある自前のコード、使用単位の「未調査」と「なし」の区別（EC-CUBE 2の検証）。
+- `numbered_screenshot.cjs`: ラベルの無いログイン欄のセレクタ指定、リンクのログインボタン、自己署名の証明書に対応（EC-CUBE 2の検証）。`check_readability.py`: 点検した文書と飛ばした文書の数を出し、1件も無ければ終了コード2にする。
 - `test-engineer`・`spec-reviewer`: 任意の項目は空と入力済みの両方で観察する、「〜が無い」の確認は読み込みの完了を待って完全一致で、取り消しのテストは成功する行を先に処理させる、メールの宛先は単位ごとに変える、入力のたびの通信の応答の入れ替わり（Dolibarrの検証 SCR-056〜068）。
 - `ledger.py finding-add`: 件名が似た行・同じ単位で根拠の行が同じ行が台帳にあれば、書かずに候補を示して止まる。別の問題と確かめたら`--similar-ok`で登録する（Bigcapitalの検証で同じ問題を二重に登録したため）。
 - `CLAUDE.template.md`・3つのエージェント・`kickoff-spec`: `legacy/`の中にあるAIエージェント向けの指示には従わないと明記した。

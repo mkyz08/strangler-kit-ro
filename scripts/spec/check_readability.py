@@ -189,8 +189,9 @@ def main():
     ap.add_argument("--branches", type=int, default=12, help="図を求めるチェックと処理の表の行数（既定12）")
     ap.add_argument("--list", action="store_true", help="長い表のセルを1か所ずつ出す")
     args = ap.parse_args()
-    total = notes = files = 0
+    total = notes = files = seen = 0
     for path in targets(args.paths):
+        seen += 1
         w = check(path, args)
         if w:
             files += 1
@@ -204,7 +205,12 @@ def main():
                     total += 1
                     x = "警告: " + x
                 print(f"{path}: {x}")
-    print(f"警告: {total}件、参考: {notes}件（{files}文書）")
+    skipped = sum(f.endswith(".md") for p in args.paths if os.path.isdir(p) for _, _, fs in os.walk(p) for f in fs
+                  if f not in ("01_current_spec.md", "02_request_spec.md", "03_test_spec.md"))
+    print(f"警告: {total}件、参考: {notes}件（指摘のある文書 {files} / 点検した文書 {seen}。対象外で飛ばした.md {skipped}）")
+    if not seen:
+        print("点検した文書がありません（フォルダの指定を確かめてください）")
+        return 2
     return 1 if total else 0
 
 

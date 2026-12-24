@@ -46,7 +46,7 @@
 - `ledger.py approve --gate テスト基盤レビュー`と、`test_foundation_template.md`の改訂履歴（EC-CUBE 2の検証）。
 - `gen_crud.py`・`crud_matrix.md`: 全画面・全単位で使うテーブルを`全体`・`全体(CUD)`と書き、CRUD図では1行にまとめる（EC-CUBE 2の検証）。
 - `findings_register_template.md`「登録の前の裏取り」と`spec-common`・`spec-screen`: 台帳候補は、オーケストレーターが出典の行を読み、計算やSQLは小さく動かして確かめてから登録する（EC-CUBE 2の検証で、報告に読み違いが混じっていたため）。
-- `kickoff-spec`: `legacy/`に含まれない依存ライブラリを洗い出し、ユーザーの確認を得て同じ版のソースを参照用に取得する手順（EC-CUBE 2の検証）。
+- `kickoff-spec`・`setup-test-env`・`spec-common`: `legacy/`に含まれない依存ライブラリは名前と版の一覧だけを作り、挙動は「推定」として実機で確かめる。ソースは、実機で決着しない箇所だけ実行環境の中のものを読む（EC-CUBE 2の検証）。
 - `kickoff-spec`・`CLAUDE.template.md`: 対象の端末とDB製品を、規模モードと同時にユーザーに決めてもらう（EC-CUBE 2の検証）。
 - `units_inventory_template.md`・`spec-batch`: 外から呼ばれるだけの機能（公開API・RSS・サイトマップ等）を「呼ばれる側の外部連携」として単独の仕様単位にする。テストは`tests/specs/interfaces/`（EC-CUBE 2の検証）。
 - `scripts/spec/check_readability.py`: 仕様書の読みやすい様式の崩れを点検する（警告: §0 の折りたたみ・番号入りの画面イメージ・画面遷移の図・古い形の改訂の注記。参考: 200字を超える表のセル・図の無い分岐の多いリクエスト）。`spec-screen`の4.5と改修の手順7で流す。

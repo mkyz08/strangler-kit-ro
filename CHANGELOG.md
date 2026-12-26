@@ -9,6 +9,7 @@
 
 ### 追加
 
+- `list_cases.cjs`: 入れ物の中の項目を1段上げる`records.flatten`、［表示の行, 文言］の組を1行ずつ出すこと、長い繰り返しと制御文字を読める形にすること（EC-CUBE 2の検証。受注の検索と会員登録のテスト仕様書に「網羅の考え方」を書いたとき、一覧の値が読みにくかった）。
 - `test_spec_template.md` §2.1「網羅の考え方」（同値分割・境界値・決定表・組み合わせ・状態遷移ごとに、試した値と省いた理由を書く）と§3.1「値ごとに展開したケースの一覧」。一覧をテストのコードから作り、文書とのずれを点検する`scripts/spec/list_cases.cjs`。`test-engineer`・`spec-reviewer`・完了チェックリスト・`writing_style.md`にも反映（EC-CUBE 2の検証。会員検索の70件が1行にまとめられ、レビューする人が中身と網羅の範囲を読めなかった。表にすると、確かめていない所が5つ見つかった）。
 - `java.md` JV-99（フォントの無いサーバーで、POIの列の幅が狭くなる）、`test_foundation_template.md`にDBの外のファイルの照合、`current_spec_report_template.md`のサンプルの置き場所を`samples/`にそろえた（balakaの検証。会社の設定の画面と試算表の帳票）。
 - `interface_spec_template.md`の冒頭に仕様レビューの承認欄（無いと`ledger.py approve`で記録できない）（balakaの検証。メール送信の仕様書）。

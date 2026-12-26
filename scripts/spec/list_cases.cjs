@@ -23,6 +23,7 @@
  *     "values":  { "項目名": { "1": "男性" } },
  *     "records": { "from": "customers", "hit": "hit", "base": "基本の会員" } }
  *   records は、用意したデータの組（from）と、そのうち当たるもの（hit）を、「当たる」「当たらない」の2列にする。
+ *   "flatten": ["cols"] を足すと、その入れ物の中の項目を1段上げて出す。
  *
  * 読めない書き方: 取り込んだ補助関数に渡した処理の中でテストを登録しているもの。
  * 一覧から黙って落とさず、読み取れなかったケースの番号を出して止まる。
@@ -121,7 +122,8 @@ function collect(source) {
 // ---- 値を読める形にする ----
 
 const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\r?\n/g, '（改行）');
-const code = (s) => '`' + String(s).replace(/\|/g, '\\|').replace(/\r/g, '（CR）').replace(/\n/g, '（LF）').replace(/`/g, 'ˋ') + '`';
+const code = (s) => '`' + String(s).replace(/(.)\1{19,}/gu, (m, c) => `（${c}×${[...m].length}文字）`)
+  .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, (c) => `（制御文字U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}）`).replace(/\|/g, '\\|').replace(/\r/g, '（CR）').replace(/\n/g, '（LF）').replace(/`/g, 'ˋ') + '`';
 /** 名前は「親.項目」で書いた読み替えを先に見る（同じ名前の項目が、置き場所で意味が違うとき） */
 const last = (key) => key.split('.').pop();
 const nameOf = (key, L) => L.names?.[key] ?? L.names?.[last(key)] ?? last(key);
@@ -156,6 +158,9 @@ function evaluate(item, L) {
   let ids = {};
   if (from && from in item) {
     out[from] = typeof item[from] === 'function' ? call(item[from], {}) : item[from];
+    // records.flatten に書いた入れ物（cols 等）は、中の項目を1段上げる
+    out[from] = Object.fromEntries(Object.entries(out[from]).map(([k, x]) => [k, Object.fromEntries(
+      Object.entries(x).flatMap(([n, v]) => (L.records.flatten?.includes(n) ? Object.entries(v) : [[n, v]])))]));
     ids = Object.fromEntries(Object.keys(out[from]).map((k, i) => [k, 101 + i]));
   }
   for (const [k, v] of Object.entries(item)) if (k !== from) out[k] = typeof v === 'function' ? call(v, ids) : v;
@@ -201,6 +206,8 @@ function render(cases, L, min) {
 /** 文言の一覧のように、文字だけの配列は1行ずつ出す */
 function cell(v, k, L) {
   if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'string') && !L.values?.[k]) return v.map((x) => (x.length > 8 ? esc(x) : scalar(x, k, L))).join('<br>');
+  // ［表示の行, 文言］の組は「行: 文言」にする
+  if (Array.isArray(v) && v.length && v.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string'))) return v.map((x) => `${esc(x[0])}: ${esc(x[1])}`).join('<br>');
   return typeof v === 'object' || typeof v === 'function' ? text(v, k, L) : scalar(v, k, L);
 }
 
@@ -229,24 +236,32 @@ type Row = { title: string; input: string };
 class Kit { constructor(readonly a: string, private b: number) {} }
 const CASES: Row[] = [{ title: '上限', input: 'あ'.repeat(51) }, { title: '空(', input: '' }];
 const SEARCH = [{ title: '1つ', people: (m: string) => ({ a: { sex: 1, item: [{ name: m }] }, b: {} }), hit: ['a'] }, { title: '無し', people: () => ({ a: {} }), hit: [] }];
+const PAIRS = [{ title: '組', cols: 'a'.repeat(30) + '@x\u0001', errors: [['行', '文言']] }];
+const FLAT = [{ title: '入れ物', people: () => ({ a: { box: { sex: 1 } } }), hit: ['a'] }];
 test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
   test.beforeAll(async () => { await helper.run(); });
   for (const c of CASES) {
     test(\`TC-SCR-001-01 \${c.title}\`, async () => { for (const x of [1]) expect(x).toBe(1); });
   }
   for (const c of SEARCH) test(\`TC-SCR-001-02 \${c.title}\`, async () => {});
+  for (const c of PAIRS) test(\`TC-SCR-001-05 \${c.title}\`, async () => {});
+  for (const c of FLAT) test(\`TC-SCR-001-06 \${c.title}\`, async () => {});
   for (const [i, v] of [[1, 'a|b'], [2, ' ']] as const) { test(\`TC-SCR-001-03 値\${i}\`, async () => {}); }
   deviceTest('TC-SCR-001-04 1件だけ', async () => {});
 });`;
-  const L = { names: { input: '入力', name: '氏名', 'item.name': '品名' }, values: { sex: { 1: '男性' } }, records: { from: 'people', hit: 'hit', base: '基本の人' } };
+  const L = { names: { input: '入力', name: '氏名', 'item.name': '品名' }, values: { sex: { 1: '男性' } }, records: { from: 'people', hit: 'hit', base: '基本の人', flatten: ['box'] } };
   const { body, counts } = render(collect(spec), L, 2);
+  const single = render(collect(spec), L, 1).body;
   const doc = `本文 01#2 と 02#1〜#2\n${BEGIN}\n${body}\n${END}\n`;
   const ok = [
-    ['件数を数える', JSON.stringify(counts) === '{"01":2,"02":2,"03":2,"04":1}'],
+    ['件数を数える', JSON.stringify(counts) === '{"01":2,"02":2,"05":1,"06":1,"03":2,"04":1}'],
     ['長い繰り返しを文字数で出す', body.includes('| 01#1 | 上限 | `あ×51文字` |')],
     ['空を「空」と出す', body.includes('| 01#2 | 空( | 空 |')],
     ['当たる・当たらないに分ける', body.includes('| 02#1 | 1つ | sex＝男性、item＝［品名＝`ZT`］ | 基本の人（b） |')],
     ['区切りの文字を逃がす', body.includes('a\\|b')],
+    ['文字の中の長い繰り返しと制御文字を読める形にする', single.includes('`（a×30文字）@x（制御文字U+0001）`')],
+    ['行と文言の組を1行ずつ出す', single.includes('| 行: 文言 |')],
+    ['入れ物の中の項目を1段上げる', single.includes('| 06#1 | 入れ物 | sex＝男性 | なし |')],
     ['少ないケースは出さない', !body.includes('04#1')],
     ['ずれが無ければ問題なし', check(doc, body, counts).length === 0],
     ['一覧のずれを見つける', check(doc.replace('上限', '下限'), body, counts).length === 1],

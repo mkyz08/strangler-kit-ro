@@ -9,6 +9,7 @@
 
 ### 追加
 
+- `test_spec_template.md` §2.1「網羅の考え方」（同値分割・境界値・決定表・組み合わせ・状態遷移ごとに、試した値と省いた理由を書く）と§3.1「値ごとに展開したケースの一覧」。一覧をテストのコードから作り、文書とのずれを点検する`scripts/spec/list_cases.cjs`。`test-engineer`・`spec-reviewer`・完了チェックリスト・`writing_style.md`にも反映（EC-CUBE 2の検証。会員検索の70件が1行にまとめられ、レビューする人が中身と網羅の範囲を読めなかった。表にすると、確かめていない所が5つ見つかった）。
 - `java.md` JV-99（フォントの無いサーバーで、POIの列の幅が狭くなる）、`test_foundation_template.md`にDBの外のファイルの照合、`current_spec_report_template.md`のサンプルの置き場所を`samples/`にそろえた（balakaの検証。会社の設定の画面と試算表の帳票）。
 - `interface_spec_template.md`の冒頭に仕様レビューの承認欄（無いと`ledger.py approve`で記録できない）（balakaの検証。メール送信の仕様書）。
 - `file_output.md` FILE-41に印刷の合計の行の繰り返し、`current_spec_batch_template.md` §8に失敗の記録の値、`request_spec_template.md` §2に使われないパラメータ、`interface_spec_template.md` §4に送信待ちの停止と監視、`architecture_overview_template.md`に改訂履歴、`spec-screen`に観察の記録の凡例（balakaの検証。試算表の帳票、定期取引のバッチ、貸借対照表とパスワード再設定の画面）。

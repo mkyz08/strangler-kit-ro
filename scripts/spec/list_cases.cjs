@@ -1,0 +1,287 @@
+#!/usr/bin/env node
+/*
+ * 値ごとに展開したテストの中身を、テストのコードから一覧にする（テスト仕様書 §3.1）。
+ * 「検索条件（70件）」のように1行にまとめたケースの、値と期待結果を人が読めるようにするため。
+ *
+ * 使い方（プロジェクトのルートで）:
+ *   node scripts/spec/list_cases.cjs <テスト本体.spec.ts>                          一覧を出す
+ *   node scripts/spec/list_cases.cjs <テスト本体.spec.ts> --write <03_test_spec.md>  文書の印の間を書き換える
+ *   node scripts/spec/list_cases.cjs <テスト本体.spec.ts> --check <03_test_spec.md>  文書とコードのずれを点検する
+ *   node scripts/spec/list_cases.cjs --self-test
+ *   --min <件数>      一覧にする最小の件数（既定5）
+ *   --labels <json>   名前と値の読み替え。既定は tests/data/<ID>/case_labels.json（あれば）
+ *
+ * 文書には次の印を置く:  <!-- cases:begin -->  と  <!-- cases:end -->
+ * 仕様書の本文は「08#5」（ケースの番号の下2桁と、登録の順の番号）で参照する。--check は、範囲に無い番号も見つける。
+ * 番号がずれないように、値はコードの表の末尾に足す。
+ *
+ * 仕組み: テスト本体の型を除き、import を空の代用品に替えて、テストの登録だけを動かす（ブラウザもDBも使わない）。
+ * test() を for の中で呼んだときの、その回の値を記録する。
+ *
+ * 読み替えの形（どれも省略できる）:
+ *   { "names":   { "項目名": "日本語名", "親.項目名": "置き場所で意味が違うときの日本語名" },
+ *     "values":  { "項目名": { "1": "男性" } },
+ *     "records": { "from": "customers", "hit": "hit", "base": "基本の会員" } }
+ *   records は、用意したデータの組（from）と、そのうち当たるもの（hit）を、「当たる」「当たらない」の2列にする。
+ *
+ * 読めない書き方: 取り込んだ補助関数に渡した処理の中でテストを登録しているもの。
+ * 一覧から黙って落とさず、読み取れなかったケースの番号を出して止まる。
+ *
+ * Node.js 22.13 以上（型を除く標準の機能を使う）。
+ */
+const fs = require('fs');
+const path = require('path');
+const { stripTypeScriptTypes } = require('module');
+
+const BEGIN = '<!-- cases:begin -->';
+const END = '<!-- cases:end -->';
+
+/** 開き括弧の位置から、対応する閉じ括弧の位置を返す（文字列・コメント・正規表現の中は数えない） */
+function closing(src, open) {
+  const pairs = { '(': ')', '[': ']', '{': '}' };
+  const stack = [];
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (c === "'" || c === '"') { for (i++; src[i] !== c; i++) if (src[i] === '\\') i++; continue; }
+    if (c === '`') { i = template(src, i); continue; }
+    if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i) + 1; continue; }
+    if (c === '/' && /[(,=:[!&|?{;>]\s*$/.test(src.slice(Math.max(0, i - 20), i))) {
+      for (i++; src[i] !== '/'; i++) { if (src[i] === '\\') i++; else if (src[i] === '[') while (src[i] !== ']') { if (src[i] === '\\') i++; i++; } }
+      continue;
+    }
+    if (pairs[c]) stack.push(pairs[c]);
+    else if (c === stack[stack.length - 1]) { stack.pop(); if (!stack.length) return i; }
+  }
+  throw new Error('括弧の対応が取れない');
+}
+function template(src, start) {
+  let i = start + 1;
+  for (; src[i] !== '`'; i++) {
+    if (src[i] === '\\') i++;
+    else if (src[i] === '$' && src[i + 1] === '{') i = closing(src, i + 1);
+  }
+  return i;
+}
+/** `for (const x of 式)` の式を __each(式) で包む */
+function wrapLoops(src) {
+  let out = '', at = 0;
+  for (const m of src.matchAll(/\bfor \(const /g)) {
+    if (m.index < at) continue;
+    const open = m.index + 4;
+    let i = open + 7;
+    if (src[i] === '[' || src[i] === '{') i = closing(src, i) + 1; else i += src.slice(i).match(/^\w+/)[0].length;
+    const of = src.slice(i).match(/^\s+of\s+/);
+    if (!of) continue;
+    const from = i + of[0].length, to = closing(src, open);
+    // 式の中に for があっても、外側の1つだけを包む（登録には影響しない）
+    out += src.slice(at, from) + '__each(' + src.slice(from, to) + ')';
+    at = to;
+  }
+  return out + src.slice(at);
+}
+/** 何をしても自分を返す代用品（import した補助関数・Page Object の代わり） */
+const dummy = new Proxy(function () {}, {
+  get: (_, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => '（実行時の値）' : k === 'then' ? undefined : dummy),
+  apply: () => dummy, construct: () => dummy,
+});
+
+/** テスト本体を登録だけ動かし、[{ title, item }] を返す */
+function collect(source) {
+  // 型を除くだけでは読めない書き方（constructor の readonly 等）は、引数の印を落としてから読む
+  let src = stripTypeScriptTypes(source.replace(/([(,]\s*)(?:(?:public|private|protected|readonly)\s+)+(?=\w+\??:)/g, '$1'));
+  const names = [], aliases = [];
+  src = src.replace(/^import\s+([\s\S]*?)\s+from\s+['"][^'"]+['"];?/gm, (_, what) => {
+    for (const m of what.replace(/[{}]/g, ',').replace(/\*\s+as\s+/g, '').split(',')) {
+      const name = m.trim().replace(/^type\s+.*/, '').split(/\s+as\s+/).pop().trim();
+      if (name) names.push(name);
+      if (/^test\s+as\s/.test(m.trim())) aliases.push(name); // import { test as base }
+    }
+    return '';
+  }).replace(/^import\s+['"][^'"]+['"];?/gm, '').replace(/^export /gm, '');
+  const stack = [], found = [];
+  const each = function* (list) { for (const x of list) { stack.push(x); try { yield x; } finally { stack.pop(); } } };
+  const noop = () => {};
+  const test = (title) => { found.push({ title: String(title), item: stack[stack.length - 1], outer: stack.slice(0, -1) }); };
+  test.describe = (...a) => { const f = a[a.length - 1]; if (typeof f === 'function') f(); };
+  Object.assign(test.describe, { configure: noop, serial: test.describe, parallel: test.describe });
+  for (const k of ['beforeAll', 'beforeEach', 'afterAll', 'afterEach', 'use', 'setTimeout', 'slow']) test[k] = noop;
+  for (const k of ['skip', 'fixme', 'fail', 'only']) test[k] = (...a) => { if (typeof a[0] === 'string') test(...a); };
+  test.extend = () => test;
+  // 共通部品で作った別名のテスト関数（deviceTest 等）も、登録として数える
+  const runners = names.filter((n) => /test$/i.test(n) || aliases.includes(n)), stubs = names.filter((n) => !runners.includes(n));
+  new Function('__each', '__dirname', '__filename', ...runners, ...stubs, `"use strict";${wrapLoops(src)}`)(each, '.', '.', ...runners.map(() => test), ...stubs.map(() => dummy));
+  // 題がコードにあるのに登録されなかったケース（読み取れない書き方）を、黙って落とさない
+  const seen = new Set(found.map((f) => f.title.match(/^TC-[A-Z]+-\d+-\d+/)?.[0]));
+  const missing = [...new Set([...src.matchAll(/\w\(\s*[`'"](TC-[A-Z]+-\d+-\d+)/g)].map((m) => m[1]))].filter((id) => !seen.has(id));
+  if (missing.length) throw new Error(`読み取れなかったケース: ${missing.join('、')}`);
+  return found;
+}
+
+// ---- 値を読める形にする ----
+
+const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\r?\n/g, '（改行）');
+const code = (s) => '`' + String(s).replace(/\|/g, '\\|').replace(/\r/g, '（CR）').replace(/\n/g, '（LF）').replace(/`/g, 'ˋ') + '`';
+/** 名前は「親.項目」で書いた読み替えを先に見る（同じ名前の項目が、置き場所で意味が違うとき） */
+const last = (key) => key.split('.').pop();
+const nameOf = (key, L) => L.names?.[key] ?? L.names?.[last(key)] ?? last(key);
+function scalar(v, key, L) {
+  if (v === null || v === undefined) return '未設定';
+  if (typeof v === 'function') return '（処理）';
+  if (typeof v === 'boolean') return v ? 'はい' : 'いいえ';
+  const s = String(v), named = (L.values?.[key] ?? L.values?.[last(key)])?.[s];
+  if (named) return named;
+  if (s === '') return '空';
+  if (/^[ 　\t]+$/.test(s)) return `空白だけ（${[...s].map((c) => ({ ' ': '半角', '　': '全角' })[c] ?? 'タブ').join('と')}）`;
+  const chars = [...s];
+  if (chars.length >= 9 && chars.every((c) => c === chars[0])) return code(`${chars[0]}×${chars.length}文字`);
+  const edge = [/^[ 　]/.test(s) && `前に${s[0] === ' ' ? '半角' : '全角'}空白`, /[ 　]$/.test(s) && `後ろに${s.at(-1) === ' ' ? '半角' : '全角'}空白`].filter(Boolean);
+  return code(s) + (edge.length ? `（${edge.join('、')}）` : '');
+}
+function text(v, key, L) {
+  if (v === dummy) return '（実行時の値）';
+  if (Array.isArray(v)) {
+    if (!v.length) return 'なし';
+    return v.map((x) => (x && typeof x === 'object' ? (v.length > 1 ? `（${text(x, key, L)}）` : text(x, key, L)) : scalar(x, key, L))).join('・');
+  }
+  if (v instanceof RegExp) return code(v);
+  if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) => [key ? `${last(key)}.${k}` : k, x]).map(([k, x]) => `${nameOf(k, L)}＝${x && typeof x === 'object' && !(x instanceof RegExp) && typeof (Array.isArray(x) ? x[0] : x) === 'object' ? `［${text(x, k, L)}］` : text(x, k, L)}`).join('、') || '指定なし';
+  return scalar(v, key, L);
+}
+/** 関数の値は、目印 ZT と仮の番号（101〜）を渡して値にする */
+function evaluate(item, L) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+  const from = L.records?.from, out = {};
+  const call = (f, ids) => { try { const v = f('ZT', ids); return v === undefined ? f : v; } catch { return f; } };
+  let ids = {};
+  if (from && from in item) {
+    out[from] = typeof item[from] === 'function' ? call(item[from], {}) : item[from];
+    ids = Object.fromEntries(Object.keys(out[from]).map((k, i) => [k, 101 + i]));
+  }
+  for (const [k, v] of Object.entries(item)) if (k !== from) out[k] = typeof v === 'function' ? call(v, ids) : v;
+  return out;
+}
+
+function render(cases, L, min) {
+  const groups = new Map();
+  for (const c of cases) {
+    const id = c.title.match(/^TC-[A-Z]+-\d+-(\d+)/);
+    if (id) groups.set(id[0], [...(groups.get(id[0]) ?? []), c]);
+  }
+  const blocks = [], counts = {};
+  for (const [id, list] of groups) {
+    counts[id.slice(-2)] = list.length;
+    if (list.length < min) continue;
+    const no = id.match(/\d+$/)[0], R = L.records;
+    const items = list.map((c) => evaluate(c.item, L));
+    const isObject = items.every((x) => x && typeof x === 'object' && !Array.isArray(x));
+    const hasRecords = isObject && R && items.every((x) => x[R.from] && x[R.hit]);
+    // 題（title・label）は「確かめること」に出るので、値の列にしない
+    const keys = isObject ? [...new Set(items.flatMap((x) => Object.keys(x)))].filter((k) => !['title', 'label', 'id', 'tag'].includes(k) && !(hasRecords && [R.from, R.hit].includes(k))) : [];
+    const heads = [...(isObject ? keys.map((k) => L.names?.[k] ?? k) : ['値']), ...(hasRecords ? ['当たる', '当たらない'] : [])];
+    const record = (x, k) => {
+      const entries = Object.entries(x[R.from][k]);
+      return entries.length ? text(x[R.from][k], R.from, L) : `${R.base ?? '指定なし'}（${k}）`;
+    };
+    const rows = list.map((c, i) => {
+      const x = items[i];
+      const cells = isObject ? keys.map((k) => (k in x ? cell(x[k], k, L) : '')) : [cell(x, '', L)];
+      if (hasRecords) {
+        const all = Object.keys(x[R.from]);
+        for (const k of x[R.hit]) if (!all.includes(k)) throw new Error(`${c.title}: 当たるはずの「${k}」がデータに無い`);
+        const some = (ks) => ks.map((k) => record(x, k)).join('<br>') || 'なし';
+        cells.push(some(x[R.hit]), some(all.filter((k) => !x[R.hit].includes(k))));
+      }
+      return `| ${no}#${i + 1} | ${esc(c.title.slice(id.length).trim())} | ${cells.join(' | ')} |`;
+    });
+    blocks.push(`<details>\n<summary>${id}（${list.length}件）</summary>\n\n| No | 確かめること | ${heads.join(' | ')} |\n|${'---|'.repeat(heads.length + 2)}\n${rows.join('\n')}\n\n</details>`);
+  }
+  return { body: blocks.join('\n\n'), counts };
+}
+/** 文言の一覧のように、文字だけの配列は1行ずつ出す */
+function cell(v, k, L) {
+  if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'string') && !L.values?.[k]) return v.map((x) => (x.length > 8 ? esc(x) : scalar(x, k, L))).join('<br>');
+  return typeof v === 'object' || typeof v === 'function' ? text(v, k, L) : scalar(v, k, L);
+}
+
+function between(doc) {
+  const a = doc.indexOf(BEGIN), b = doc.indexOf(END);
+  if (a < 0 || b < a) throw new Error(`文書に印 ${BEGIN} と ${END} が無い`);
+  return [a + BEGIN.length, b];
+}
+/** 文書のずれと、範囲に無い参照を返す */
+function check(doc, body, counts) {
+  const problems = [], [a, b] = between(doc);
+  if (doc.slice(a, b).trim() !== body.trim()) problems.push('一覧がテストのコードと違う（--write で書き直し、本文の参照も見直す）');
+  const prose = doc.slice(0, a) + doc.slice(b);
+  for (const m of prose.matchAll(/(?<![\w#-])(\d{2})#(\d+)(?:〜(?:\d{2})?#(\d+))?/g)) {
+    const max = counts[m[1]];
+    if (!max || Number(m[2]) < 1 || Number(m[3] ?? m[2]) > max) problems.push(`参照「${m[0]}」に当たるテストが無い（${m[1]}は${max ?? 0}件）`);
+  }
+  return problems;
+}
+
+function selfTest() {
+  const spec = `import { test as base, expect } from '../lib/test';
+const test = base.extend<{ x: void }>({});
+import { helper, deviceTest, type T } from '../lib/helper';
+type Row = { title: string; input: string };
+class Kit { constructor(readonly a: string, private b: number) {} }
+const CASES: Row[] = [{ title: '上限', input: 'あ'.repeat(51) }, { title: '空(', input: '' }];
+const SEARCH = [{ title: '1つ', people: (m: string) => ({ a: { sex: 1, item: [{ name: m }] }, b: {} }), hit: ['a'] }, { title: '無し', people: () => ({ a: {} }), hit: [] }];
+test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
+  test.beforeAll(async () => { await helper.run(); });
+  for (const c of CASES) {
+    test(\`TC-SCR-001-01 \${c.title}\`, async () => { for (const x of [1]) expect(x).toBe(1); });
+  }
+  for (const c of SEARCH) test(\`TC-SCR-001-02 \${c.title}\`, async () => {});
+  for (const [i, v] of [[1, 'a|b'], [2, ' ']] as const) { test(\`TC-SCR-001-03 値\${i}\`, async () => {}); }
+  deviceTest('TC-SCR-001-04 1件だけ', async () => {});
+});`;
+  const L = { names: { input: '入力', name: '氏名', 'item.name': '品名' }, values: { sex: { 1: '男性' } }, records: { from: 'people', hit: 'hit', base: '基本の人' } };
+  const { body, counts } = render(collect(spec), L, 2);
+  const doc = `本文 01#2 と 02#1〜#2\n${BEGIN}\n${body}\n${END}\n`;
+  const ok = [
+    ['件数を数える', JSON.stringify(counts) === '{"01":2,"02":2,"03":2,"04":1}'],
+    ['長い繰り返しを文字数で出す', body.includes('| 01#1 | 上限 | `あ×51文字` |')],
+    ['空を「空」と出す', body.includes('| 01#2 | 空( | 空 |')],
+    ['当たる・当たらないに分ける', body.includes('| 02#1 | 1つ | sex＝男性、item＝［品名＝`ZT`］ | 基本の人（b） |')],
+    ['区切りの文字を逃がす', body.includes('a\\|b')],
+    ['少ないケースは出さない', !body.includes('04#1')],
+    ['ずれが無ければ問題なし', check(doc, body, counts).length === 0],
+    ['一覧のずれを見つける', check(doc.replace('上限', '下限'), body, counts).length === 1],
+    ['範囲外の参照を見つける', check(doc.replace('01#2 と', '01#3 と'), body, counts).length === 1],
+    ['範囲の終わりの超過を見つける', check(doc.replace('〜#2', '〜#9'), body, counts).length === 1],
+  ];
+  let missed = '';
+  try { collect("import { it } from './x';\nit('TC-SCR-001-09 別の関数', () => {});"); } catch (e) { missed = e.message; }
+  ok.push(['読み取れないケースを知らせる', missed.includes('TC-SCR-001-09')]);
+  for (const [name, pass] of ok) console.log(`${pass ? 'OK' : 'NG'} ${name}`);
+  if (ok.some(([, p]) => !p)) { console.log(body); process.exit(1); }
+}
+
+function main(argv) {
+  if (argv.includes('--self-test')) return selfTest();
+  const opt = (k) => { const i = argv.indexOf(k); return i < 0 ? undefined : argv.splice(i, 2)[1]; };
+  const min = Number(opt('--min') ?? 5), write = opt('--write'), checked = opt('--check'), labels = opt('--labels');
+  const [spec] = argv;
+  if (!spec) { console.error('使い方はファイルの先頭を参照'); process.exit(2); }
+  const id = path.basename(spec).match(/^[A-Z]+-\d+/)?.[0];
+  const near = path.resolve(path.dirname(spec), '../../data', id ?? '', 'case_labels.json');
+  const file = labels ?? (fs.existsSync(near) ? near : undefined);
+  const { body, counts } = render(collect(fs.readFileSync(spec, 'utf8')), file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, min);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (write) {
+    const doc = fs.readFileSync(write, 'utf8'), [a, b] = between(doc);
+    fs.writeFileSync(write, `${doc.slice(0, a)}\n${body}\n${doc.slice(b)}`);
+  }
+  if (write || checked) {
+    const problems = check(fs.readFileSync(write ?? checked, 'utf8'), body, counts);
+    for (const p of problems) console.log(`問題: ${p}`);
+    console.log(`テスト ${total}件、問題 ${problems.length}件`);
+    process.exit(problems.length ? 1 : 0);
+  }
+  console.log(body);
+  console.error(`テスト ${total}件（${Object.keys(counts).length}ケース）`);
+}
+main(process.argv.slice(2));

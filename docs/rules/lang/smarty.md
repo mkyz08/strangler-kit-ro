@@ -57,13 +57,13 @@
 | SM-32 | `foreach`は、空の配列・`null`で`foreachelse`を出す（`T/sphone/products/list.tpl:114`）。<br>`$smarty.foreach.<名前>.first`・`last`・`iteration`（1始まり）・`index`（0始まり）は`name=`を付けた繰り返しで使う（`T/default/products/list.tpl:126`、`T/default/cart/index.tpl:44`） | 0件の表示、先頭・末尾だけの表示を書く | 0件・1件・複数件 |
 | SM-33 | `section`は添字`0,1,2…`で回す。<br>配列のキーが連番でないと中身が空になる。<br>`max=`で件数を打ち切る（`T/sphone/frontparts/bloc/news.tpl:27`は3件、`T/sphone/mypage/index.tpl:51`は`$dispNumber`件）。<br>0件は`sectionelse`（`T/admin/order/product_select.tpl:236`） | 端末ごとの表示件数の上限を書く | 上限+1件のデータ。<br>途中の行を削除した後の表示 |
 | SM-34 | `include`した子は親の変数を読める。<br>子の中の`assign`と、`include`の引数は親に戻らない。<br>例: `T/default/site_main.tpl:42`（`items=`を渡す） | ブロックや部品が使う変数の出どころを書く | — |
-| SM-35 | `include`の`file=`が空・存在しないと例外になり、画面全体がシステムエラーになる（例外になることは実行で確認。画面は未確認。）。<br>例: `T/default/site_main.tpl:42`（DBから決まるパス） | レイアウトやブロックの設定でパスが変わる画面は、その設定を前提条件に書く | 初期データの配置で表示できる |
+| SM-35 | `include`の`file=`が空・存在しないと例外になり、画面全体がシステムエラーになる（例外になることは実行で確認。画面は未確認）。<br>例: `T/default/site_main.tpl:42`（DBから決まるパス） | レイアウトやブロックの設定でパスが変わる画面は、その設定を前提条件に書く | 初期データの配置で表示できる |
 
 ## 4. EC-CUBE独自の修飾子・関数・フィルタ
 
 | ID | 挙動 | 仕様書への書き方 | テスト観点 |
 |---|---|---|---|
-| SM-40 | `sfCalcIncTax:税率:端数処理`は税込の金額を返す（計算は）。<br>数量を掛けてから丸めるのではなく、テンプレートの式の順で計算する（`T/admin/order/edit.tpl:432`、`437`は税込単価×数量） | 単価と小計の計算の順をテンプレートの式どおりに書く | 端数が出る単価で数量2以上 |
+| SM-40 | `sfCalcIncTax:税率:端数処理`は税込の金額を返す。<br>数量を掛けてから丸めるのではなく、テンプレートの式の順で計算する（`T/admin/order/edit.tpl:432`、`437`は税込単価×数量） | 単価と小計の計算の順をテンプレートの式どおりに書く | 端数が出る単価で数量2以上 |
 | SM-41 | `sfNoImageMainList`は、ファイル名が空か`/`で終わるとき`noimage_main_list.jpg`にする（`data/class/util/SC_Utils.php:1504-1511`。`T/admin/products/index.tpl:246`）。<br>ファイルの有無は見ない | 画像が無いときの表示を書く | 画像の無い商品 |
 | SM-42 | `html_options`・`html_radios`・`html_checkboxes`は、表示名をHTML変換する（元からの実体参照はそのまま）。<br>`script_escape`は掛からない。<br>`selected`が`null`・空文字なら、キー`0`の項目は選ばれない。<br>例: `T/default/frontparts/form_personal_input.tpl:80`（`default`で初期値）、`118` | 選択肢の出どころと初期選択を書く | 未入力の初期表示で何が選ばれているか。<br>値`0`の選択肢の再表示 |
 | SM-43 | コンパイル前の互換の置換で、`include_php`→`include_php_ex`等を読み替える（`data/class/SC_View.php:358-364`）。<br>`include_php_ex`はPHPのブロックを読み込んで実行し、ファイルが無ければ何も出さない。<br>同じファイルは1回だけ実行する（`data/smarty_extends/function.include_php_ex.php:15-34`。`T/default/site_main.tpl:40`） | ブロックが出ない条件（配置・ファイルの有無）を書く | 同じブロックを2か所に置く設定では片方だけ出る（要否は単位で判断） |

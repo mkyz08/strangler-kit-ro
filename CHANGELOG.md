@@ -7,6 +7,17 @@
 
 ## [未リリース]
 
+### 変更
+
+- `architecture_overview_template.md` §11: 依存ライブラリの表（名前・版・関わる挙動・実機での結果）。`kickoff-spec`と`setup-test-env`ステップ7.5の結果を書く場所（EC-CUBE 2の検証）。
+- `test_execution.md`: ファイル付きのフォームを再読み込みで再送するテストは、ディスク上のファイルを使う（EC-CUBE 2の検証）。
+- `test_request_template.md`「流す前の点検」: 取り込むファイルの列の先頭が日本語になる行を入れる（EC-CUBE 2の検証）。
+- `postgresql.md`・`BACKLOG.md` No.5: PostgreSQL 18の案件で確かめたルールと、まだ確かめていない範囲（EC-CUBE 2の検証）。
+
+### 修正
+
+- `php.md`・`smarty.md`: 案件のIDを消した跡で、途中で切れた文・余分な句点を直した。
+
 ## [1.4.0] - 2026-12-26
 
 Java（Spring MVC・Thymeleaf）、PHP（EC-CUBE 2型）、TypeScript（NestJS・React）、MySQL・MariaDBに対応する範囲を広げた版。

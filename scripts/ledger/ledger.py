@@ -540,7 +540,7 @@ def check(a):
         print("  ", b)
     # 仕様書（docs/以下の.md）に書かれた台帳IDの照合: 台帳に無いID、IDの直後の件名の食い違い、仮の印の残り
     titles = {c[0]: (c[1] if len(c) > 1 else "") for c in rows}
-    missing, mismatch, provisional, unset_appr = [], [], [], []
+    missing, mismatch, provisional, unset_appr, near = [], [], [], [], []
     unit_names, unit_mis = {}, []
     for h in u.headers("| ID |", "名前"):
         head = u.cells(u.lines[h])
@@ -579,6 +579,10 @@ def check(a):
                     if fid not in titles:
                         missing.append(f"{rel}:{no} {fid}")
                         continue
+                    # IDの直後の括弧が件名の全体に近いのに少しだけ違うもの（台帳か仕様書の片方だけを直した跡）。短くした呼び名は対象にしない
+                    pn, fn_ = norm_title(paren_text(line[m.end():])), norm_title(titles[fid])
+                    if pn and pn != fn_ and pn not in fn_ and not pn.startswith(fn_) and difflib.SequenceMatcher(None, pn, fn_, autojunk=False).ratio() >= 0.8:
+                        near.append(f"{rel}:{no} {fid}「{paren_text(line[m.end():])}」→ 台帳「{titles[fid]}」")
                     after = line[m.end():m.end() + 80].lstrip(" 　（(【:：")
                     head = re.split(r"[）)】。、|]", after, 1)[0].strip()
                     # IDの直後に件名らしい文字列（6文字以上。助詞で始まるものは件名でない）があり、
@@ -602,6 +606,9 @@ def check(a):
         print("  ", b)
     print("仕様書の台帳ID: 件名の食い違い（目視で確認）", "なし" if not mismatch else f"{len(mismatch)}件")
     for b in mismatch:
+        print("  ", b)
+    print("仕様書の台帳ID: 件名の小さな違い（片方だけ直した跡。台帳に合わせる）", "なし" if not near else f"{len(near)}件")
+    for b in near:
         print("  ", b)
     print("単位・共通部品のIDと名前の取り違え", "なし" if not unit_mis else f"{len(unit_mis)}件")
     for b in unit_mis:
@@ -803,6 +810,19 @@ def char_overlap(head, title):
     if not chars:
         return 1.0
     return sum(1 for c in chars if c in title) / len(chars)
+
+
+def paren_text(s):
+    """文字列の先頭の全角括弧の中身（入れ子の括弧を含む）。先頭が括弧でない・閉じていなければ空。"""
+    m = re.match(r"`?\s*（", s)
+    if not m:
+        return ""
+    depth = 0
+    for i in range(m.end() - 1, len(s)):
+        depth += {"（": 1, "）": -1}.get(s[i], 0)
+        if depth == 0:
+            return s[m.end():i]
+    return ""
 
 
 def norm_title(s):

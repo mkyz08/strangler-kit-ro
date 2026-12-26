@@ -7,8 +7,28 @@
 
 ## [未リリース]
 
+### 追加
+
+- `java.md` JV-99（フォントの無いサーバーで、POIの列の幅が狭くなる）、`test_foundation_template.md`にDBの外のファイルの照合、`current_spec_report_template.md`のサンプルの置き場所を`samples/`にそろえた（balakaの検証。会社の設定の画面と試算表の帳票）。
+- `interface_spec_template.md`の冒頭に仕様レビューの承認欄（無いと`ledger.py approve`で記録できない）（balakaの検証。メール送信の仕様書）。
+- `file_output.md` FILE-41に印刷の合計の行の繰り返し、`current_spec_batch_template.md` §8に失敗の記録の値、`request_spec_template.md` §2に使われないパラメータ、`interface_spec_template.md` §4に送信待ちの停止と監視、`architecture_overview_template.md`に改訂履歴、`spec-screen`に観察の記録の凡例（balakaの検証。試算表の帳票、定期取引のバッチ、貸借対照表とパスワード再設定の画面）。
+- `test_execution.md`: 実行を途中で止めた後の照合、準備を共有するテストの連続実行（balakaの検証。定期取引のバッチ）。
+- `test_request_template.md`「流す前の点検」に「計算例の起点」の型、`spec-reviewer`に訂正が届いていない箇所の検索（balakaの検証。定期取引のバッチのレビュー）。
+- `test_execution.md` §2: 全部のテストが連続実行の対象になる単位の扱い（balakaの検証。会社の設定の画面）。
+- `spec-reviewer`にテストの一覧と型の検査の流し方、`test_spec_template.md` §5に全件の1回の記録、`pattern_guide_template.md` §4に「要る画面」の列、`test_foundation_template.md`に控える前の確認（balakaの検証。会社の設定の画面のレビュー）。
+- `file_output.md` FILE-46（PDFの表は語の位置で列に分ける）、`java.md` JV-40に短い形の日付とブラウザの言語、`test_request_template.md`「流す前の点検」に「無関係の失敗」「別に分けた文字」の型、`test_execution.md`に最後の変更の後の流し直し（balakaの検証。試算表の帳票）。
+- `shared_env.py who`: どのフォルダのロックを見たかを出す（テストの写しから流すと、別のロックを見て「だれも使っていない」と出た。balakaの検証）。
+- `java_spring.py`: 入口からたどれない画面（`unlinked_screens.tsv`）と、クラスごとの参照の数（`class_refs.tsv`）。`kickoff-spec`・`spec-common`に、それを使う確認（balakaの検証）。
+- `shared_env.py`: 照合に`--also "名前=コマンド"`（アプリの保管ファイル等）と、名前を「参考:」で始めた行（値だけを出し、違う項目に数えない。採番の現在値等）（balakaの検証）。
+- `ledger.py check`: 台帳IDの後の件名の、小さな違いを出す（balakaの検証）。
+- `gen_messages.py check`: 出典の略記を読む`--abbrev J/=<パス>`（balakaの検証）。
+- `handover-spec`に一部の単位だけで終える場合の手順、`setup-test-env`にセルの型と`Accept`の確かめ・`mermaid`・障害を試す手順、`spec-db`に分担の数え方、`spec-screen`に件数を数えるときと戻るボタンの観察、`kickoff-spec`に名前で探すマスタ（balakaの検証）。
+- `test_foundation_template.md`に処理の途中に操作を挟む方法と、環境のスクリプトの引き方、`test_execution.md`に変更が届いたかの確かめ、`japanese_text.md` JA-47（繰り返しの日付）、`pattern_guide_template.md`に集計・元帳の観点（balakaの検証）。
+- `BACKLOG.md` No.7〜10（形を決めるのに、ほかの案件での確かめが要るもの）。
+
 ### 変更
 
+- `shared_env.py`の照合は、問い合わせを4つずつ並べて流す（21項目で12秒→4秒）。`java_spring.py`も速くした（10秒→6秒。balakaの検証）。
 - `architecture_overview_template.md` §11: 依存ライブラリの表（名前・版・関わる挙動・実機での結果）。`kickoff-spec`と`setup-test-env`ステップ7.5の結果を書く場所（EC-CUBE 2の検証）。
 - `test_execution.md`: ファイル付きのフォームを再読み込みで再送するテストは、ディスク上のファイルを使う（EC-CUBE 2の検証）。
 - `test_request_template.md`「流す前の点検」: 取り込むファイルの列の先頭が日本語になる行を入れる（EC-CUBE 2の検証）。
@@ -16,6 +36,7 @@
 
 ### 修正
 
+- `README.md`: 「想定対象システム」の対応する技術を今の中身に合わせて表にした。構成の図に、抜けていたテンプレート2つと`BACKLOG.md`・`LICENSE`を足した。
 - `php.md`・`smarty.md`: 案件のIDを消した跡で、途中で切れた文・余分な句点を直した。
 
 ## [1.4.0] - 2026-12-26

@@ -35,7 +35,8 @@
 
   # 作った一覧（メッセージ一覧・コード値一覧）の文言を、出典の行と機械的に照合する
   python3 -I scripts/spec/gen_messages.py check <一覧.md> --root <ソースのルート>
-  （文言・表示名の列と、定義箇所・出典の列を使う。照合できない行を「食い違い」「出典が読めない」に分けて出す。食い違いか、読めない出典が
+  （出典を略記で書いた文書は、--abbrev J/=src/main/java/com/example/ のように略記の先頭と本当のパスを渡す。何度でも書ける。
+   文言・表示名の列と、定義箇所・出典の列を使う。照合できない行を「食い違い」「出典が読めない」に分けて出す。食い違いか、読めない出典が
    あれば終了コード1。埋め込み〈{…}・%s等〉・タグ・句点・かぎ括弧で文言を分け、いちばん長い部分が出典の行の前後3行にあるかを見る。
    文言の代わりに説明を書いた行〈「北海道〜沖縄県」等〉も食い違いに出るので、残った行は人が見て、理由があればよい。
    言い換え・行のずれを見つけるためのもので、表示される条件の正しさは確かめない）
@@ -616,7 +617,13 @@ def squash(s, tags=True):
 
 
 def mode_check(args):
-    if len(args) != 3 or args[1] != "--root": raise SystemExit("使い方: gen_messages.py check <一覧.md> --root <ソースのルート>")
+    args, abbrev = list(args), []
+    while "--abbrev" in args[:-1]:
+        i = args.index("--abbrev"); k, sep, v = args[i + 1].partition("="); del args[i:i + 2]
+        if not (k and sep and v): raise SystemExit("--abbrev は「略記の先頭=本当のパス」の形で書く（例: J/=src/main/java/com/example/）")
+        abbrev.append((k, v))
+    abbrev.sort(key=lambda x: -len(x[0]))
+    if len(args) != 3 or args[1] != "--root": raise SystemExit("使い方: gen_messages.py check <一覧.md> --root <ソースのルート> [--abbrev <略記>=<パス>]…")
     md, root = args[0], args[2]
     files = []
     for d, dirs, fs in os.walk(root):
@@ -628,6 +635,7 @@ def mode_check(args):
 
     def find(path):
         path = path.lstrip("./")
+        path = next((v + path[len(k):] for k, v in abbrev if path.startswith(k)), path)
         if path in exact: return [path]
         hit = [f for f in by_name.get(path.rsplit("/", 1)[-1], []) if f.endswith("/" + path)]
         if hit: return hit

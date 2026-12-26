@@ -41,11 +41,14 @@
 ├── README.md
 ├── VERSION                 ← キットの版
 ├── CHANGELOG.md            ← 変更履歴（版ごとの変更）
+├── BACKLOG.md              ← 残件（キットに追加する予定のもの）
+├── LICENSE
 ├── docs/
 │   ├── templates/          ← テンプレート一式（本ツールの中核）
 │   │   ├── CLAUDE.template.md              新しいプロジェクトの CLAUDE.md の雛形
 │   │   ├── project_plan_template.md        全体計画書（docs/00_全体計画書.md）
 │   │   ├── test_foundation_template.md     テスト基盤設計書（docs/03_テスト基盤設計書.md）
+│   │   ├── architecture_overview_template.md 現行アーキテクチャ概要（docs/01_現行アーキテクチャ概要.md）
 │   │   ├── screen_list_template.md         画面一覧・メニュー構成・全体の画面遷移
 │   │   ├── report_list_template.md         帳票一覧
 │   │   ├── common_spec_template.md         共通機能仕様書（docs/02_共通機能仕様書.md）
@@ -60,6 +63,7 @@
 │   │   ├── current_spec_report_template.md 帳票仕様書
 │   │   ├── current_spec_common_template.md 共通部品の仕様書
 │   │   ├── test_spec_template.md           テスト仕様書・現行での実行結果
+│   │   ├── test_request_template.md        テストを作るエージェントへの依頼文
 │   │   ├── spec_checklist_template.md      完了チェックリスト
 │   │   ├── units_inventory_template.md     仕様単位一覧・進捗管理表
 │   │   ├── inventory_request_template.md   棚卸しの調査を分担するエージェントへの依頼文
@@ -276,12 +280,19 @@ tests/pages/SCR-001_ログイン.ts                画面操作（Page Object）
 
 レガシーWebシステム（画面に加えて、バッチ・帳票（PDF・Excel・CSV）・外部連携を含む）。規模に応じて
 「標準モード」（目安: 〜5万行・画面〜30程度）と「大規模モード」を切り替えます（`docs/rules/scale_mode.md`）。
-特定の言語・フレームワークには依存しません。サーバーサイドレンダリング型のWebシステムであれば、
+特定の言語・フレームワークには依存しません。サーバーで画面を組み立てる作り（サーバーサイドレンダリング）でも、画面とAPIが分かれた作り（SPA）でも、
 Controller/View/Service（またはModel）といった層構造を`legacy-analyzer`が読み解いて仕様書にします。
-技術別の棚卸しガイドとスクリプトは、C#・VB.NETのASP.NET（WebForms・MVC、.NET Framework）と、PHP（Dolibarr型）に用意しています。
-言語・フレームワーク固有の隠れ仕様のルール集は、VB.NETとASP.NET WebFormsに用意しています（`docs/rules/lang/`。叩き台）。
-現行DB固有の挙動のルール集はOracle・SQL Server・PostgreSQLに（`docs/rules/db/`）、テーブル定義書の骨格の生成スクリプトは
-SQL Server・PostgreSQL（カタログから）とMySQLのDDL（Dolibarr型）に用意しています（`scripts/spec/`）。
+
+技術別に用意しているものは次のとおりです。ルール集には叩き台のものがあります（確かめた範囲は各ファイルの冒頭）。
+表に無い技術でも使えます。その場合は、棚卸しガイドとルール集の叩き台を作るかを`kickoff-spec`で確認します。
+
+| 種類 | 対応する技術 | 場所 |
+|---|---|---|
+| 棚卸しガイドとスクリプト | ASP.NET（WebForms・MVC、.NET Framework。C#・VB.NET）、PHP（Dolibarr型、EC-CUBE 2型）、TypeScript（NestJS・React）、Java（Spring MVC・Thymeleaf） | `docs/rules/inventory/`、`scripts/inventory/` |
+| 言語・フレームワークのルール集 | VB.NET、ASP.NET WebForms、PHP、Smarty、TypeScript、Java | `docs/rules/lang/` |
+| 現行DBのルール集 | Oracle、SQL Server、PostgreSQL、MySQL（MariaDB） | `docs/rules/db/` |
+| テーブル定義書の骨格の生成 | SQL Server・PostgreSQL・MySQL・MariaDB（カタログから）、Dolibarr型のDDL | `scripts/spec/` |
+
 .NET FrameworkのシステムはWindowsでしか動かないため、テストを流す環境はWindows（既存のテスト用サーバー・VM）に用意します。
 
 テストを現行で流すには、現行を動かせる環境（コンテナで再現するか、既存のテスト環境）が必要です。用意できない場合も

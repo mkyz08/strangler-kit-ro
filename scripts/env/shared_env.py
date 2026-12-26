@@ -15,6 +15,9 @@
   同じ機械の、同じプロジェクトのフォルダの中だけで効く（別の機械・別の写しから同じDBを使う場合は、--lock で同じファイルを指すか、人が決める）。
 - --queries: 1行に「名前<TAB>SQL」。件数だけでなく、テストで変える設定の値、採番の現在値、目印の残り（0件）も入れる。`#`の行は飛ばす。
   パスワード・ハッシュ・キーの列は選ばない（控えに値が残る）。結果の行の順が決まらないSQLには ORDER BY を付ける。
+- 名前を「参考:」で始めた行は、違っても「参考」として値を出すだけで、違う項目に数えない（使うと必ず進む採番の現在値等。黙って進むのを見落とさないため）。
+- --also "名前=コマンド": SQLで見えないもの（アプリが保管する添付・ロゴのファイル等）を、コマンドの標準出力で控えて比べる。何度でも書ける。
+  save と check に同じものを渡す。例: --also "保管ファイル=docker compose -f env/legacy/compose.yaml exec -T app sh -c 'cd /data && find . -type f | sort'"
 - 控えは --queries と同じ場所の `<名前>.expected.json`。既にあれば上書きしない（基準を作り直したときだけ --force）。
 - baseline-check: 違うものを「基準」「今」で出し（複数行の結果は違う行だけ）、1つでも違えば終了コード1。復元の**前**に流す（戻した後では後始末の漏れが見えない）。
 - 問い合わせには、テストを流すと必ず増える表（ログインのセッション・アクセスの記録等）を入れない（入れるなら`WHERE`で除く）。
@@ -23,6 +26,7 @@
   SQLのエラーで0以外を返す設定にする（psqlは`ON_ERROR_STOP=1`）。パスワードはコマンドの文字列に書かず、環境変数や設定ファイルで渡す。
 """
 import argparse
+import concurrent.futures
 import difflib
 import datetime
 import fcntl
@@ -105,6 +109,8 @@ def run(a):
 
 def who(a):
     path = lock_path(a)
+    # テストの写しなど別のフォルダから流すと、別のロックを見て「だれも使っていない」と出る。どれを見たかを添える
+    print(f"見ているロック: {a.lock or project_root()}", file=sys.stderr)
     if not os.path.exists(path):
         print("だれも使っていない")
         return 0
@@ -131,10 +137,27 @@ def read_queries(path):
 
 def measure(a):
     cmd, res = shlex.split(a.sql_cmd), {}
-    for name, sql in read_queries(a.queries).items():
-        r = subprocess.run(cmd, input=sql.rstrip(";") + ";\n", capture_output=True, text=True)
+    qs = read_queries(a.queries)
+    # 1項目ごとにコマンドを起動するので、読むだけの問い合わせを少しずつ並べて流す（接続の数を増やしすぎない）
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        done = list(ex.map(lambda q: subprocess.run(cmd, input=q.rstrip(";") + ";\n", capture_output=True, text=True), qs.values()))
+    for name, r in zip(qs, done):
         if r.returncode:
             sys.exit(f"「{name}」の問い合わせに失敗: {r.stderr.strip()[:400]}")
+        res[name] = r.stdout.strip()
+    for x in a.also:
+        name, sep, c = x.partition("=")
+        name = name.strip()
+        if not sep or not name or not c.strip():
+            sys.exit(f"--also は「名前=コマンド」の形で書く: {x}")
+        if name in res:
+            sys.exit(f"--also の名前「{name}」が重なる")
+        try:
+            r = subprocess.run(shlex.split(c), stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        except FileNotFoundError as e:
+            sys.exit(f"「{name}」のコマンドを動かせない: {e}")
+        if r.returncode:
+            sys.exit(f"「{name}」のコマンドに失敗: {r.stderr.strip()[:400]}")
         res[name] = r.stdout.strip()
     return res
 
@@ -175,13 +198,18 @@ def baseline_check(a):
         sys.exit(f"{p} が無い。基準の状態で baseline-save を先に流す")
     exp, now = json.load(open(p, encoding="utf-8")), measure(a)
     bad = [n for n in now if n not in exp or exp[n] != now[n]]
+    info = [n for n in bad if n in exp and n.startswith("参考:")]
+    bad = [n for n in bad if n not in info]
     gone = [n for n in exp if n not in now]
     for n in bad:
         print(f"違う: {n}")
         print(show_diff(exp[n], now[n]) if n in exp else f"  基準: （控えに無い）\n  今:   {now[n]}")
+    for n in info:
+        print(f"{n}（違う項目に数えない）")
+        print(show_diff(exp[n], now[n]))
     for n in gone:
         print(f"問い合わせが無くなった: {n}（控えにはある）")
-    print(f"基準と同じ {len(now) - len(bad)}項目、違う {len(bad) + len(gone)}項目")
+    print(f"基準と同じ {len(now) - len(bad) - len(info)}項目、違う {len(bad) + len(gone)}項目" + (f"、参考の違い {len(info)}項目" if info else ""))
     return 1 if bad or gone else 0
 
 
@@ -201,6 +229,7 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("--queries", required=True)
         p.add_argument("--sql-cmd", required=True)
+        p.add_argument("--also", action="append", default=[], metavar="名前=コマンド", help="SQLで見えないものを、コマンドの標準出力で比べる")
         if fn is baseline_save:
             p.add_argument("--force", action="store_true")
         p.set_defaults(func=fn)

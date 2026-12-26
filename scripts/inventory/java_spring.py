@@ -10,6 +10,8 @@
   no_permission.tsv    クラスにもメソッドにも権限の注釈が無いルート（フィルターの設定は見ていないので、ソースで確かめる）
   views.tsv            テンプレート1件ずつ（返すルート・取り込むテンプレート。どちらも無ければ「未使用の候補」）
   links_no_route.tsv   テンプレート・JavaScriptのリンクのうち、当たるルートが無いもの（リンク切れの候補）
+  unlinked_screens.tsv     入口（/・/login等）からリンクと転送をたどって着かない画面（メニューに無い画面の候補。変数で組み立てるリンクは追えない）
+  class_refs.tsv       クラスごとの、参照しているファイルとパッケージの数（多い順。共通部品の一覧の漏れを見つける）
   unknown_authorities.tsv  テンプレートで使う権限・役割の名前のうち、Javaのソースに無いもの（誰にも表示されない候補）
   unused_constants.tsv     列挙型の値と、権限のクラスの定数のうち、定義の外で名前が使われていないもの（値を文字列から作る箇所〈valueOf・values()〉があるので候補）
   jobs.tsv             定期実行・起動時の処理・イベントの購読・非同期
@@ -29,6 +31,9 @@ MAP = {"GetMapping": "GET", "PostMapping": "POST", "PutMapping": "PUT", "DeleteM
 PERM = ("PreAuthorize", "PostAuthorize", "Secured", "RolesAllowed", "PermitAll", "DenyAll")
 FILEHINT = re.compile(r"CONTENT_DISPOSITION|Content-Disposition|ContentDisposition|APPLICATION_PDF|application/pdf|text/csv|spreadsheetml|application/zip|getOutputStream|StreamingResponseBody")
 odd = []
+
+
+STOP = re.compile(r"[/\"']")
 
 
 def blank(src, strings=False):
@@ -55,7 +60,8 @@ def blank(src, strings=False):
             while j < n and src[j] != q and src[j] != "\n": j += 2 if src[j] == "\\" else 1
             if strings: wipe(i + 1, j)
             i = j + 1
-        else: i += 1
+        else:
+            m = STOP.search(src, i + 1); i = m.start() if m else n
     return "".join(out)
 
 
@@ -338,7 +344,7 @@ def main():
         return any((len(s) == len(q) or (s and s[-1] == "**" and len(q) >= len(s) - 1)) and all(wild(x) or wild(y) or x == y for x, y in zip(s, q)) for _, s in pats)
     static = {d for d in os.listdir(os.path.join(rdir, "static"))} if os.path.isdir(os.path.join(rdir, "static")) else set()
     LINK = re.compile(r"""@\{(?=/)|\b(?:href|action|hx-get|hx-post|hx-put|hx-delete)="(?=/)|(?:fetch|htmx\.ajax|location\.href\s*=|location\.assign)\s*\(?\s*(?:'[A-Z]+'\s*,\s*)?['"`](?=/)""")
-    total = 0
+    total, froms = 0, []
     for p in list(tpl.values()) + list(walk(os.path.join(rdir, "static"), ".js")):
         t = re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m[0]), read(p), flags=re.S)
         for m in LINK.finditer(t):
@@ -353,11 +359,58 @@ def main():
             u = u.replace("$", "")
             if m[0] != "@{" and k + 1 < len(t) and t[k] == stop and re.match(r"\s*\+", t[k + 1:]): u += "{x}"
             if not seg(u): continue
-            total += 1
+            total += 1; froms.append((seg(u), rel(p)))
             if seg(u)[0] in static or seg(u)[0] == "webjars" or hit(u): continue
             links.append((u, f"{rel(p)}:{t.count(chr(10), 0, m.start()) + 1}"))
     tsv(a.out, "links_no_route.tsv", ["リンク先", "出典"], links)
     print(f"リンク: {total}、当たるルートが無い: {len(links)}（{len({x[0] for x in links})}種類。/logout 等、フレームワークが受けるものを含む）")
+
+    # たどれない画面の候補。入口（トップ・ログイン）のテンプレートから、リンクと転送を順にたどって着かない画面。
+    # 「どこかにリンクがある」だけで見ると、自分の印刷用の画面とだけ行き来する画面を見落とす
+    uses, bylink = defaultdict(set), defaultdict(list)
+    for t, ps in incl.items():
+        for x in ps: uses[x].add(t)
+    for q, f in froms: bylink[f].append(q)
+    exact = lambda s, q: len(s) == len(q) and all(wild(x) or x == y for x, y in zip(s, q))
+    rsegs = [(seg(r[1]), r) for r in routes]
+    def goes(q):  # 変数の少ないルートが優先される（/x/new と /x/{id}）
+        c = [(sum(map(wild, s)), r) for s, r in rsegs if exact(s, q)]
+        return [r for n, r in c if n == min(x for x, _ in c)]
+    todo = [r for r in routes if r[1] in ("/", "/login", "/home", "/index", "/dashboard")]
+    seen_r, seen_t, alljs = set(), set(), [q for f, qs in bylink.items() if f.endswith(".js") for q in qs]
+    if todo:
+        for q in alljs: todo += goes(q)
+    while todo:
+        r = todo.pop()
+        if r in seen_r: continue
+        seen_r.add(r); ts = []
+        for v in r[3].split(" | "):
+            if v.startswith(("redirect:", "forward:")): todo += goes(seg(re.split(r"[?#]", v.split(":", 1)[1])[0]))
+            else: ts.append(v.split("::")[0].strip())
+        while ts:
+            t = ts.pop()
+            if t in seen_t or t not in tpl: continue
+            seen_t.add(t); ts += uses[t]
+            for q in bylink[rel(tpl[t])]: todo += goes(q)
+    unl, scr = [], [(s, r) for s, r in rsegs if r[0] in ("GET", "すべて") and r[2] == "画面" and s]
+    for s, r in scr:
+        if r in seen_r or not todo and not seen_r: continue
+        by = sorted({f for q, f in froms if exact(s, q)})
+        var = sorted({f for q, f in froms if f not in by and len(q) == len(s) and all(wild(x) or wild(y) or x == y for x, y in zip(s, q))})
+        unl.append((r[1], r[3], "、".join(by), "、".join(var), r[5], r[8]))
+    tsv(a.out, "unlinked_screens.tsv", ["パス", "ビュー", "リンクのあるファイル（それ自体に着けない）", "変数を含むリンクだけが当たるファイル", "権限", "出典"], unl)
+    print(f"入口からたどれない画面の候補: {len(unl)} / {len(scr)}（{'、'.join(x[0] for x in unl) or 'なし'}）" if seen_r else "入口からたどれない画面: 入口のルート（/・/login 等）が見つからず、調べていない")
+
+    # 参照の多いクラス（名前で数える。同じ名前のクラスが別のパッケージにあると合算になる）
+    words, pkg = {p: set(re.findall(r"\b[A-Z]\w*", code)) for p, (_, _, code) in files.items()}, lambda p: os.path.relpath(os.path.dirname(p), jdir).replace(os.sep, ".")
+    refs = []
+    for p, (_, _, code) in files.items():
+        cls = os.path.basename(p)[:-5]; by = [q for q in files if q != p and cls in words[q]]
+        k = re.search(r"@(RestControllerAdvice|ControllerAdvice|RestController|Controller|Service|Repository|Component|Configuration|Entity|Embeddable|MappedSuperclass)\b", code) or re.search(r"\b(enum|record|interface)\s+" + re.escape(cls) + r"\b", code)
+        refs.append((cls, k[1] if k else "class", len(by), len({pkg(q) for q in by}), rel(p)))
+    refs.sort(key=lambda r: (-r[2], r[0]))
+    tsv(a.out, "class_refs.tsv", ["クラス", "種類", "参照するファイル数", "参照するパッケージ数", "ファイル"], refs)
+    print("参照の多いサービス・部品: " + ("、".join(f"{r[0]} {r[2]}" for r in [r for r in refs if r[1] in ("Service", "Component", "class")][:15]) or "なし"))
 
     unk = []
     for t, p in tpl.items():

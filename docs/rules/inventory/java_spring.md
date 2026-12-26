@@ -23,6 +23,9 @@ Struts・XMLで設定する古いSpring MVC・JSF・JSPには対応しない（�
 - 1行ずつの検索では落とすもの（スクリプトは対応済み）: クラス側の`@RequestMapping`、定数のビュー名（`return VIEW_FORM;`）、同じクラスの補助メソッド経由の戻り値、三項演算子、完全修飾の注釈。
 - **対応しない書き方**: `RouterFunction`・`addViewController`（`unparsed.txt`に出る）、XMLの設定、別のクラスのメソッドが決めるビュー名（「ビュー・転送先」が`?`で始まる行）。目視で補う。
 - `links_no_route.tsv`は、当たるルートが無いリンク（リンク切れの候補）。`/logout`等、フレームワークが受けるものは除いて読む。
+- `unlinked_screens.tsv`は、入口（`/`・`/login`等）からリンクと転送を順にたどって着けない画面。メールのリンク・中継サーバー・外のアプリから開く画面（再設定・端末の認証・初期設定）も出るので、
+  出どころを確かめて分ける。JavaScriptの変数で組み立てるリンクは追えない（「変数を含むリンクだけが当たるファイル」の欄を見る）。
+- `class_refs.tsv`は、クラスごとの参照の数。業務をまたぐサービス・部品を、共通部品の一覧と突き合わせる（`spec-common`ステップ1）。
 - **権限**: `routes.tsv`の「権限の場所」が`クラス`・`メソッド`・`なし`。メソッドの注釈はクラスの注釈を置き換える（`docs/rules/lang/java.md` JV-50）。
   `なし`（`no_permission.tsv`）は、フィルターの設定（`SecurityFilterChain`の`requestMatchers`）でログインが要るかを確かめてから書く。
 - `unknown_authorities.tsv`は、テンプレートで使っているのにJavaに定義の無い権限の名前。誰にも表示されないメニュー・ボタンの候補。

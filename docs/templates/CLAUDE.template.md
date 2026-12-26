@@ -109,6 +109,7 @@
 │   ├── inventory/               ← 技術別の棚卸しスクリプトと、候補の割り当ての点検`check_assignment.py`（本ツールの一部）
 │   ├── env/                     ← テスト環境を同時に1人だけが使うためのロックと、基準の状態の照合（`shared_env.py`。本ツールの一部）
 │   ├── spec/                    ← 一覧類の生成（TSVから表を埋める`fill_table.py`・CRUD図`gen_crud.py`・メッセージ一覧の機械抽出と照合`gen_messages.py`・テーブル定義書の骨格`gen_tables_dolibarr.py`（Dolibarr型）・`gen_tables_mssql.py`・`gen_tables_pg.py`・`gen_tables_mysql.py`・定義書と骨格の照合`check_tables.py`・名前に意味を添える`annotate_names.py`・文の区切りに`<br>`を入れる`split_sentences.py`・番号入りの画面イメージ`numbered_screenshot.cjs`・値ごとに展開したテストの中身の一覧`list_cases.cjs`・図の点検`check_mermaid.cjs`・改修の差分を正本に適用・照合する`check_change.py`。本ツールの一部）
+│   ├── metrics/                 ← 単位ごとの現行のコード量・E2Eの件数・試験密度の表`docs/規模と試験密度.md`を作る（`legacy_code_and_tests.py`。割り当ては`docs/単位と現行コードの対応.tsv`。本ツールの一部）
 │   └── ledger/                  ← 台帳・一覧類の定型の追記・更新（`ledger.py`: 課題の採番・単位のステータスとテスト件数・テーブル一覧の使用単位・点検。本ツールの一部）
 └── .claude/
     ├── agents/                  ← サブエージェント定義（本ツールの一部）

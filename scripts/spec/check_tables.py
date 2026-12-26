@@ -15,7 +15,7 @@ import os
 import re
 import sys
 
-SEP = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
+SEP = re.compile(r"\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?")
 norm = lambda s: re.sub(r"[`\s]|<br\s*/?>", "", s)
 
 

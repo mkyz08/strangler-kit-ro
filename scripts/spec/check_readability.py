@@ -28,7 +28,7 @@ import sys
 
 SKIP_DIRS = ("templates", "rules", "_work", "crud")
 OLD_NOTE = re.compile(r"[（〈(]改訂[ 　]?\d{4}-\d{2}-\d{2}")
-SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+SEP = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
 
 def targets(paths, everything=False):

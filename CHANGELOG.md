@@ -39,6 +39,7 @@
 
 ### 修正
 
+- `ledger.py check`・`check_readability.py`・`check_tables.py`・`split_sentences.py`: ハイフンが2つの区切り（`--:`）の表を、見出しの無い表と誤っていた（EC-CUBE 2の検証）。
 - `README.md`: 「想定対象システム」の対応する技術を今の中身に合わせて表にした。構成の図に、抜けていたテンプレート2つと`BACKLOG.md`・`LICENSE`を足した。
 - `php.md`・`smarty.md`: 案件のIDを消した跡で、途中で切れた文・余分な句点を直した。
 

@@ -480,10 +480,10 @@ def check(a):
                 n = None
                 continue
             if n is None:
-                if no < len(lines) and re.fullmatch(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?", lines[no].strip()):
+                if no < len(lines) and re.fullmatch(r"\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?", lines[no].strip()):
                     n = len(split_cells(s))
                 continue
-            if re.fullmatch(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?", s):
+            if re.fullmatch(r"\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?", s):
                 continue
             k = len(split_cells(s))
             if k != n:
@@ -514,7 +514,7 @@ def check(a):
     for b in escaped:
         print("  ", b)
     # 見出しの行と区切りの行の無い表（表の外に置かれた行。改訂履歴の節の無い文書に行だけを足した等）
-    sep = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
+    sep = re.compile(r"\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?")
     orphan = []
     for root, dirs, files in os.walk(a.docs):
         dirs[:] = [x for x in dirs if x not in ("templates", "rules", "_work")]

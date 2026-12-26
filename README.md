@@ -76,10 +76,10 @@
 │   │   └── speckit_preset/ 改修につなげる場合のみ: Spec Kit のプリセット（spec・plan・tasks のテンプレートと speckit-specify の実行前ガード。更新で消えない）
 │   └── rules/              ← ルール集
 │       ├── db/             現行DB固有の挙動（common.md / oracle.md / sqlserver.md / postgresql.md / mysql.md）
-│       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md / php.md / smarty.md / typescript.md）
+│       ├── lang/           現行の言語・フレームワーク固有の挙動（vbnet.md / aspnet_webforms.md / php.md / smarty.md / typescript.md / java.md）
 │       ├── file_output.md  ファイル入出力（CSV・固定長・Excel・PDF・メール。日本語の文字コード・フォント）
 │       ├── japanese_text.md 日本語の文字と日本の業務（テストに入れる日本語のデータ、消費税の端数・インボイス・和暦・締め日）
-│       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md / php_dolibarr.md / php_pageclass.md / nestjs_react.md）
+│       ├── inventory/      技術別の棚卸しガイド（dotnet_framework.md / php_dolibarr.md / php_pageclass.md / nestjs_react.md / java_spring.md）
 │       ├── scale_mode.md   規模モード（標準 / 大規模）
 │       ├── approval_gates.md 承認ゲートのまとめ方
 │       ├── crud_matrix.md  CRUD図
@@ -89,9 +89,9 @@
 │       └── source_graph.md 現行ソースのグラフ（graphify。試行中）
 ├── scripts/
 │   ├── setup/              ← 前提ツールの確認（check-prerequisites.sh。確認だけでインストールはしない）、案件の写しとキットの照合（check_kit_sync.py）
-│   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh / php_pageclass.py / nestjs_react.sh＋nestjs_guards.py）、候補の割り当ての点検（check_assignment.py）
+│   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh / php_pageclass.py / nestjs_react.sh＋nestjs_guards.py / java_spring.py）、候補の割り当ての点検（check_assignment.py）、調査の報告の保存（save_report.py）
 │   ├── env/                ← テスト環境の共有（shared_env.py: 同時に1人だけが使うロック、基準の状態の照合）
-│   ├── spec/               ← 一覧類の生成・補助（fill_table（TSVから一覧の表を作る） / gen_crud / gen_messages（文言の抽出〈DB・resx・JSON・直書き〉と、出典の行との照合） / gen_tables_dolibarr（Dolibarr型のDDL） / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / gen_tables_mysql＋mysql_catalog.sql（MySQL・MariaDB） / check_tables（定義書と骨格の照合） / check_schema / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_readability（読みやすさの点検） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
+│   ├── spec/               ← 一覧類の生成・補助（fill_table（TSVから一覧の表を作る） / gen_crud / gen_messages（文言の抽出〈DB・resx・JSON・直書き〉と、出典の行との照合） / gen_tables_dolibarr（Dolibarr型のDDL） / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / gen_tables_mysql＋mysql_catalog.sql（MySQL・MariaDB） / java_entities（JPAのエンティティとDBの列の突き合わせ） / sync_table_units（定義書の利用単位をテーブル一覧に合わせる） / check_tables（定義書と骨格の照合） / check_schema / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_readability（読みやすさの点検） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番・一括登録、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）

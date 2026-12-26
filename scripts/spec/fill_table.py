@@ -8,6 +8,7 @@
       [--template docs/templates/units_inventory_template.md] [--default ステータス=未着手] [--number] [--force] [--dry-run]
 
 - TSVの1行目は列名。表の見出しの「（…）」より前と一致させる（例: 「種類（業務/マスタ…）」は「種類」）。並びは表と違ってよい。
+  「（…）」の前が同じ列が2つある表（テーブル一覧の「使用単位（参照）」「使用単位（更新）」）では、「（…）」まで書く。
   表に無い列名・表の中で重なる列名・列の数が合わない行・IDの重複は、書かずに行番号を出して止まる（終了コード1）。TSVに無い列は空欄か`--default`の値にする。
 - --out のファイルが無ければ --template から作る。あれば、その見出しの表の行だけを入れ替える（ほかの節は変えない）。
   表に既に中身のある行があるときは止まる（人が書き足した列を消さないため。作り直すなら --force）。
@@ -32,6 +33,13 @@ def cells(line):
 
 def short(name):
     return re.split(r"[（(]", name, maxsplit=1)[0].strip() or name.strip()
+
+
+def columns(row):
+    """列名の一覧。括弧の前だけの名前にする。重なる列（「使用単位（参照）」「使用単位（更新）」等）は、括弧まで含めた名前にする。"""
+    full = [re.sub(r"\s+", "", c) for c in row]
+    s = [short(c) for c in row]
+    return [f if s.count(c) > 1 else c for f, c in zip(full, s)]
 
 
 def find_table(lines, heading):
@@ -70,7 +78,8 @@ def main():
         sys.exit(f"{a.out} が無い。--template を指定する")
     lines = open(src, encoding="utf-8").read().split("\n")
     head, start, end = find_table(lines, a.heading)
-    cols = [short(c) for c in cells(lines[head])]
+    cols = columns(cells(lines[head]))
+    norm = lambda c: re.sub(r"\s+", "", c) if re.sub(r"\s+", "", c) in cols else short(c)
     old = [l for l in lines[start:end] if any(cells(l))]
     # テンプレートの例の行（<…>の仮の値だけ・ステータスの既定だけ）は中身とみなさない
     old = [l for l in old if [c for c in cells(l) if c and "<" not in c and c != "未着手"]]
@@ -81,7 +90,7 @@ def main():
     text = open(a.tsv, encoding="utf-8-sig").read().splitlines()
     if not text:
         sys.exit("TSVが空")
-    names = [short(c) for c in text[0].split("\t")]
+    names = [norm(c) for c in text[0].split("\t")]
     for c in names:
         if c not in cols:
             errors.append(f"1行目: 表に無い列「{c}」（表の列: {'・'.join(cols)}）")
@@ -92,9 +101,9 @@ def main():
     defaults = {}
     for d in a.default:
         k, sep, v = d.partition("=")
-        if not sep or short(k) not in cols:
+        if not sep or norm(k) not in cols:
             errors.append(f"--default {d}: 「列=値」の形でないか、表に無い列")
-        defaults[short(k)] = v
+        defaults[norm(k)] = v
     for no, line in enumerate(text[1:], 2):
         if not line.strip():
             continue

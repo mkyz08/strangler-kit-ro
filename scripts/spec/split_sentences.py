@@ -48,8 +48,11 @@ def strip_br(text):
 
 def sentences(text):
     """括弧・バッククォートの外の「。」で分けた文のリスト（区切りの「。」は前の文に残す）。"""
-    out, buf, depth, code = [], "", 0, False
+    out, buf, depth, code, skip = [], "", 0, False, 0
     for i, ch in enumerate(text):
+        if skip:
+            skip -= 1
+            continue
         buf += ch
         if ch == "`":
             code = not code
@@ -61,6 +64,9 @@ def sentences(text):
             depth = max(0, depth - 1)
         elif ch == "。" and depth == 0:
             rest = text[i + 1:]
+            if rest.startswith("**") and buf.count("**") % 2:
+                # 太字の終わりの「。**」は、閉じる記号の後ろを文の区切りにする
+                buf, rest, skip = buf + "**", rest[2:], 2
             if rest.strip() and rest.lstrip()[0] not in CLOSE:
                 out.append(buf)
                 buf = ""
@@ -71,7 +77,7 @@ def sentences(text):
 
 def ends_sentence(text):
     t = strip_br(text).rstrip()
-    return t.endswith("。") and not text.rstrip().endswith(("<br>", "<br/>", "<br />", "\\"))
+    return t.endswith(("。", "。**")) and not text.rstrip().endswith(("<br>", "<br/>", "<br />", "\\"))
 
 
 def split_line(line, min_len):
@@ -160,7 +166,7 @@ def main(argv):
         i = args.index("--min-len")
         min_len = int(args[i + 1])
         del args[i:i + 2]
-    if not args:
+    if not args or args[0].startswith("-"):
         print(__doc__)
         return 2
     files = []

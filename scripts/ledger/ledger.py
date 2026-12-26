@@ -239,7 +239,22 @@ def finding_import(a):
     print(f"登録した: {len(lines)}件")
     for u, ms in maps.items():
         finding_fill(argparse.Namespace(docs=a.docs, unit=u, map=ms, dry_run=False))
+    title_fill(a.docs, [(d.cells(l)[1], d.cells(l)[0]) for l in lines])
     print("続けて `ledger.py check` で、仮の印の残りとIDと件名の食い違いを確かめてください")
+
+
+def title_fill(docs, pairs):
+    """仕様書の「（新規候補）件名」（件名は太字でもよい）を「`ID`（件名）」に置き換える。件名が台帳と同じものだけ。長い件名から見る。"""
+    for p in sorted(Path(docs).rglob("*.md")):
+        if p.relative_to(docs).parts[0] in ("templates", "rules", "_work"): continue
+        s = t = p.read_text(encoding="utf-8")
+        n = 0
+        for title, i in sorted(pairs, key=lambda x: -len(x[0])):
+            t, k = re.subn(r"（新規候補）\s*(\*\*)?" + re.escape(title) + r"(?(1)\*\*)", lambda m: f"`{i}`（{title}）", t)
+            n += k
+        if t != s:
+            p.write_text(t, encoding="utf-8")
+            print(f"{p}: 件名で {n}か所を置き換えた")
 
 
 # ---- finding-fill ----

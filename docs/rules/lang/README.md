@@ -18,6 +18,7 @@
 | `php.md` | PHP 7.4・8系の言語仕様と標準関数の既定の挙動（代表箇所はEC-CUBE 2.25.0） | `PHP-` | 現行にPHPのコードがある場合 |
 | `smarty.md` | Smarty 5の既定の挙動と、EC-CUBE 2のテンプレートの設定・独自の修飾子 | `SM-` | 現行にSmartyのテンプレート（`.tpl`）がある場合 |
 | `typescript.md` | TypeScript・JavaScript（Node.js・NestJS・Objection.js・React）の数値・日付・検証の既定の挙動 | `JS-` | 現行にTypeScript・JavaScriptのコード（`.ts`・`.tsx`・`.js`）がある場合 |
+| `java.md` | Java（Spring MVC・Spring Boot・Hibernate・Thymeleaf・POI）の既定の挙動 | `JV-` | 現行にJavaのコード（`.java`）がある場合 |
 
 適用するルール集は`kickoff-spec`で決め、`docs/01_現行アーキテクチャ概要.md`に記録する。ルール集が無い言語・フレームワークの
 場合は、`docs/rules/db/README.md`「ルール集が無いDB製品の場合」と同じく、ユーザーに確認して叩き台を作るか決める。

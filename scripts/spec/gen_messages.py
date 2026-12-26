@@ -27,6 +27,12 @@
   （PHP・Smartyは決まった呼び方が無いので、日本語を含む文字列・タグの外の文のうち、文末の形〈ません・ました・ください・ですか・※等〉か
    エラーの変数〈arrErr・tpl_error・alert・confirm等〉の行にあるものを出す。過検出と漏れの両方がある）
 
+  # Javaに直書きされた文言（Spring MVC・Bean Validation）と、Thymeleaf・JSPのテンプレートの確認の文言
+  python3 -I scripts/spec/gen_messages.py java <ソースのディレクトリ>… [--exclude <パスの一部>]… > 出力
+  （例外・画面へ渡す文言〈addFlashAttribute等〉・入力チェック〈message=・rejectValue〉・応答のMap・confirmを出す。同じ文言は1行にまとめ、
+   定義箇所を全部並べる。文字列でない部分は{…}、定数は同じファイルの定義から引く。`e.getMessage()`のように文言が無いものは数だけ出す。
+   例外の文言は画面に出るとは限らない〈例外処理の部品で決まる〉ので、出方は人が確かめる。テンプレートの本文に書かれたエラーの文は出ない）
+
   # 作った一覧（メッセージ一覧・コード値一覧）の文言を、出典の行と機械的に照合する
   python3 -I scripts/spec/gen_messages.py check <一覧.md> --root <ソースのルート>
   （文言・表示名の列と、定義箇所・出典の列を使う。照合できない行を「食い違い」「出典が読めない」に分けて出す。食い違いか、読めない出典が
@@ -468,6 +474,130 @@ def mode_literals(args):
     print(f"\n<!-- generated rows: {rows} -->")
 
 
+# ---- java（Javaの直書きとテンプレートの確認の文言） ----
+J_STR = re.compile(r'"""(.*?)"""|"((?:[^"\\\n]|\\.)*)"', re.S)
+J_CALL = re.compile(r'\bnew\s+(?:\w+\.)*(\w+Exception)\s*\(|\.(addFlashAttribute|addAttribute|rejectValue|reject|sendError)\s*\(|\b(message)\s*=\s*(?=["A-Z])|\b(Map\.of)\s*\(|\b(?:\w*[eE]rrors?|violations)\.(add)\s*\(|\b(super)\s*\(|\bnew\s+(?:\w+\.)*(ErrorResponse)\s*\(')
+
+
+def java_blank(text):
+    """コメントを同じ長さの空白にする（文字列の中の // は残す）。"""
+    rx = re.compile(r'"""(?:.*?)"""|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)+\'|//[^\n]*|/\*.*?\*/', re.S)
+    return rx.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith("/") else m[0], text)
+
+
+def java_args(t, i):
+    """位置 i（かっこの直後）から、対応する閉じかっこまでの引数を最上位のカンマで分ける。"""
+    out, depth, b = [], 0, i
+    while i < len(t):
+        c = t[i]
+        if c == '"':
+            m = J_STR.match(t, i)
+            if m: i = m.end(); continue
+        elif c == "'":
+            m = re.match(r"'(?:[^'\\\n]|\\.)+'", t[i:])
+            if m: i += m.end(); continue
+        elif c in "([{": depth += 1
+        elif c in ")]}":
+            if depth == 0: out.append(t[b:i]); return out
+            depth -= 1
+        elif c == "," and depth == 0: out.append(t[b:i]); b = i + 1
+        i += 1
+    return out
+
+
+def java_text(expr, const):
+    """式を文言にする。文字列と定数はつなぎ、それ以外は{…}。文字列が1つも無ければNone。"""
+    m = re.match(r"\s*String\.format\s*\(", expr)
+    if m: expr = (java_args(expr, m.end()) or [""])[0]
+    m = re.match(r'\s*("(?:[^"\\\n]|\\.)*")\s*\.formatted\s*\(', expr)
+    if m: expr = m[1]
+    parts, depth, b, i, hit = [], 0, 0, 0, False
+    while i <= len(expr):
+        c = expr[i] if i < len(expr) else "+"
+        if c == '"':
+            m = J_STR.match(expr, i)
+            if m: i = m.end(); continue
+        if c in "([{": depth += 1
+        elif c in ")]}": depth -= 1
+        elif c == "+" and depth == 0: parts.append(expr[b:i].strip()); b = i + 1
+        i += 1
+    out = ""
+    for p in parts:
+        m = J_STR.fullmatch(p)
+        if m: out += re.sub(r"\s+", " ", m[1]) if m[1] is not None else m[2].replace('\\"', '"').replace("\\n", " "); hit = True
+        elif p.split(".")[-1] in const: out += const[p.split(".")[-1]]; hit = True
+        else:
+            if not out.endswith("{…}"): out += "{…}"
+    return out.strip() if hit else None
+
+
+def mode_java(args):
+    roots, excl, i = [], [], 0
+    while i < len(args):
+        if args[i] == "--exclude": excl.append(args[i + 1]); i += 2
+        elif args[i].startswith("--"): raise SystemExit(f"不明なオプション: {args[i]}")
+        else: roots.append(args[i]); i += 1
+    if not roots: raise SystemExit("java モードにはソースのディレクトリが必要です")
+    for r in roots:
+        if not os.path.isdir(r): raise SystemExit(f"ディレクトリが無い: {r}")
+    base = roots[0] if len(roots) == 1 else os.path.commonpath([os.path.abspath(r) for r in roots])
+    found, dynamic = {}, 0
+
+    def add(text, how, typ, p, ln):
+        found.setdefault((text, how, typ), []).append(f"{os.path.relpath(p, base)}:{ln}")
+
+    for d, dirs, fs in (x for r in roots for x in sorted(os.walk(r))):
+        dirs[:] = [x for x in dirs if x not in ("node_modules", ".git", "target", "build", "test", "graphify-out")]
+        for f in sorted(fs):
+            p = os.path.join(d, f)
+            if any(x in p.replace(os.sep, "/") for x in excl): continue
+            if f.endswith(".java"):
+                t = java_blank(read_text(p))
+                const = {m[1]: m[2] for m in re.finditer(r'\bString\s+([A-Z][A-Z0-9_]*)\s*=\s*"((?:[^"\\\n]|\\.)*)"\s*;', t)}
+                for m in J_CALL.finditer(t):
+                    ln = t.count("\n", 0, m.start()) + 1
+                    if m[3]:
+                        if not re.search(r"@\w+\s*\([^@;{]*$", t[max(0, m.start() - 300):m.start()]): continue  # 注釈の中だけ
+                        e, how, typ = [java_args(t, m.end())[0:1]], "入力チェック（注釈）", "エラー"
+                        e = e[0]
+                    else:
+                        a = java_args(t, m.end())
+                        if m[1]: e, how, typ = a[:1], f"例外 {m[1]}", "エラー"
+                        elif m[2] == "rejectValue": e, how, typ = a[-1:], "入力チェック（rejectValue）", "エラー"
+                        elif m[2] in ("reject", "sendError"): e, how, typ = a[1:][-1:], m[2], "エラー"
+                        elif m[2]:
+                            if len(a) != 2: continue
+                            key = java_text(a[0], const) or ""
+                            if m[2] == "addAttribute" and not re.search(r"(?i)error|success|message|warning|info$", key): continue
+                            e, how = a[1:], f"{m[2]} {key}"
+                            typ = "エラー" if re.search(r"(?i)error", key) else "警告" if re.search(r"(?i)warn", key) else "完了" if re.search(r"(?i)success", key) else "情報"
+                        elif m[5]: e, how, typ = a[-1:], "エラーの一覧に追加", "エラー"
+                        elif m[6]:
+                            if not re.search(r"class\s+\w+Exception\b", t): continue  # 例外クラスの中だけ
+                            e, how, typ = a[:1], "例外クラスの中の文言", "エラー"
+                        elif m[7]: e, how, typ = [v for v in a if " " in (java_text(v, const) or "")][-1:], "応答のJSON ErrorResponse", "エラー"
+                        else:
+                            for k, v in zip(a[::2], a[1::2]):
+                                key, x = java_text(k, const) or "", java_text(v, const)
+                                if x and re.search(r"(?i)^(error|message|detail)", key) and " " in x: add(x, f"応答のJSON {key}", "エラー", p, ln)
+                            continue
+                    x = java_text(e[0], const) if e else None
+                    if x is None or not re.search(r"\w{2,}", x.replace("{…}", "")): dynamic += 1
+                    else: add(x, how, typ, p, ln)
+            elif f.endswith((".html", ".jsp", ".jspf", ".js")) and not f.endswith(".min.js"):
+                t = re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m[0]), read_text(p), flags=re.S)
+                for rx, how, typ in ((r"""\bconfirm\(\s*(['"`])(.*?)(?<!\\)\1""", "confirm", "確認"), (r"""\balert\(\s*(['"`])(.*?)(?<!\\)\1""", "alert", "エラー"),
+                                     (r"""\b(?:hx|data)-confirm=(["'])(.*?)\1""", "確認の属性", "確認"), (r"""setCustomValidity\(\s*(['"`])(.+?)(?<!\\)\1""", "setCustomValidity", "エラー"),
+                                     (r"""\b\w*[eE]rror(?:Message|Msg)?\s*=\s*(['"`])([^'"`\n]*\s[^'"`\n]*)\1""", "画面のスクリプトの代入", "エラー"), (r"""new Error\([^'"`\n;]*(['"`])([^'"`\n]*\s[^'"`\n]*)\1""", "new Error", "エラー")):
+                    for m in re.finditer(rx, t, re.S): add(re.sub(r"\s+", " ", m[2]).strip(), how, typ, p, t.count("\n", 0, m.start()) + 1)
+    print("\n### Javaとテンプレートに直書きされた文言の候補\n")
+    print("| 仮ID | 種類 | 文言 | 出力の仕方 | 表示される条件 | 使用単位 | 定義箇所 |")
+    print("|---|---|---|---|---|---|---|")
+    for (x, how, typ), at in sorted(found.items(), key=lambda v: (v[0][1], v[1][0])):
+        print(f"| （MSG-<単位ID>-NN） | {typ} | {esc(x)} | {how} | | | {'、'.join('`' + a + '`' for a in at)} |")
+    print(f"\n<!-- generated rows: {len(found)}、箇所: {sum(map(len, found.values()))}、文言が無い箇所（e.getMessage()等）: {dynamic} -->")
+
+
 # ---- check（一覧の文言と出典の行の照合） ----
 def md_cells(line):
     s = line.strip()
@@ -476,11 +606,12 @@ def md_cells(line):
     return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s)]
 
 
-def squash(s):
+def squash(s, tags=True):
     """比べるために、空白・引用符・エスケープ・HTMLのタグと記号・文字列の連結の書き方の違いを消す。"""
     for a, b in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "), ("&quot;", '"')): s = s.replace(a, b)
     s = re.sub(r"['\"]\s*\.\s*(?:PHP_EOL\s*\.\s*)?['\"]", "", s.replace("\\n", ""))  # PHPの文字列の連結
-    s = re.sub(r"</?[A-Za-z][^<>]*>", "", re.sub(r"<!--\{.*?\}-->", "", s))  # 文の途中のタグ・テンプレートの命令
+    s = re.sub(r'"\s*\+\s*"', "", s)  # Java・JavaScriptの文字列の連結
+    if tags: s = re.sub(r"</?[A-Za-z][^<>]*>", "", re.sub(r"<!--\{.*?\}-->", "", s))  # 文の途中のタグ・テンプレートの命令
     return re.sub(r"[\s`\\'\"]", "", s)
 
 
@@ -533,7 +664,8 @@ def mode_check(args):
                 for s, e in spans:
                     if s > len(L): continue
                     readable = True
-                    found = found or frag in squash("".join(L[max(0, s - 4):e + 3]))
+                    near = "".join(L[max(0, s - 4):e + 3])
+                    found = found or frag in squash(near) or frag in squash(near, tags=False)  # 後の方は、th:text等の属性の中の文言
         if found: ok += 1
         elif readable: bad.append((no, f"「{text[:50]}」が {where[:90]} に無い"))
         else: unread.append((no, f"{where[:110]}（ファイルが無いか、行が範囲の外）"))
@@ -548,7 +680,7 @@ def mode_check(args):
 def main():
     a = sys.argv[1:]
     if not a: raise SystemExit(__doc__)
-    modes = {"lang": mode_lang, "sql": mode_sql, "resx": mode_resx, "json": mode_json, "literals": mode_literals, "check": mode_check}
+    modes = {"lang": mode_lang, "sql": mode_sql, "resx": mode_resx, "json": mode_json, "literals": mode_literals, "java": mode_java, "check": mode_check}
     if a[0] in modes: return modes[a[0]](a[1:])
     if os.path.isdir(a[0]): return mode_lang(a)
     raise SystemExit(__doc__)

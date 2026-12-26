@@ -7,8 +7,48 @@
 
 ## [未リリース]
 
+## [1.4.0] - 2026-12-26
+
+Java（Spring MVC・Thymeleaf）、PHP（EC-CUBE 2型）、TypeScript（NestJS・React）、MySQL・MariaDBに対応する範囲を広げた版。
+EC-CUBE 2・Bigcapital・balakaでの検証の改善を取り込んだ。balakaの検証は途中で、Javaのルール集と棚卸しガイドは叩き台。
+1.3.0で作った成果物は、作り直さずに使える（テンプレートの追加は任意の欄が中心）。
+
 ### 追加
 
+- `test_spec_template.md` §4・§6・§7: 訂正の根拠の内訳、代表で確かめたときの出典、直し方ごとの見直し。`test-engineer`: 観察の記録への注記（balakaの検証 SCR-056）。
+- `test_execution.md`: 写しで流すときの絞り方、回数の制限がメモリーにあるとき。`interface_spec_template.md`にメールの欄、`request_spec_template.md`に無効のときと条件ごとの結果の欄（balakaの検証 SCR-056・SCR-005）。
+- `current_spec_batch_template.md`: 参照単位との関係、対象の条件と境界、次の期日の計算、作られる行の値、遅れ・二重起動・1件の失敗の書き方。`legacy-analyzer`に、受け取る項目に対応する入力欄の確認（balakaの検証 BAT-002）。
+- 帳票を出すリクエストを帳票仕様書§3に書く（`REQ-<RPT-ID>-<2桁>`）。`current_spec_report_template.md`に形式ごとの違いとリクエストの表、`java.md` JV-98（PDFの表で、セルの足りない最後の行が出ない）（balakaの検証 RPT-001）。
+- `request_spec_template.md` §4に「設定の保存の結果」（任意）と、複数の画面が使うリクエストの書き方。`legacy-analyzer`に、画面のURLへのリンクが開けるかの確認（balakaの検証 SCR-010）。
+- `java.md` JV-97（`@ModelAttribute`のメソッドがあると権限の検査が先になる）、`postgresql.md` PG-02にAlpine版の並び順、`test_foundation_template.md`に採番の行の照合、`test_spec_template.md` §7に画面を丸ごと比べるケースの見直し（balakaの検証）。
+- `test_foundation_template.md`に、照合から外した共有の値（使用回数等）を別に数えること、`current_spec_template.md` §1.1に似た集計との比較の表（任意）（balakaの検証 SCR-075・056）。
+- `test_spec_template.md` §7に「現行のバグを直したら失敗するケース」の表（balakaの検証 SCR-075のレビュー）。
+- `test_execution.md` §2に、リダイレクトの先の画面を変えて空振りを確かめる方法、「流す前の点検」に「SQLで入れ替えた並び」の型、`annotate_names.py`・`split_sentences.py`に`--help`（balakaの検証 SCR-074・075）。
+- `test_execution.md` §2に、数ミリ秒ずらした同時送信の確かめ方、`java.md` JV-71に`?:`の2つの書き方の違い、JV-61に版の番号が一部の表だけにある場合（balakaの検証）。
+- テストの「流す前の点検」に5つの型（始めから0件・2つの誤りの順・既定値と同じ結果・丸める順・題と中身のずれ）、`test_execution.md`に、一覧の表示で報告書を上書きしない注意と、落ちた理由まで見ること（balakaの検証）。
+- `request_spec_template.md`に「操作の後に変わるものと残るもの」の表（任意）と、状態×操作の表を1つにまとめる形、`current_spec_template.md`に「値が無いときの見え方」の表（任意）（balakaの検証）。
+- `spec-screen`の観察に、登録・編集の画面で必ず試す値と画像の目印の置き場所、`test_execution.md` §2に二重送信の確かめ方、`request_spec_template.md`の排他制御に「順に」と「ほぼ同時に」の区別、`java.md` JV-95に`{x}`と末尾の空白（balakaの検証）。
+- `current_spec_template.md`に、登録・編集の画面の表（空と0の扱い・金額の表示・誤りの一覧・止まらない入力。どれも任意）、`java.md` JV-96（JavaScriptの「値がなければ既定値」が0も変える）（balakaの検証）。
+- テストの「流す前の点検」に2つの型（操作しただけでは送らない・隠れた要素）、`test_execution.md` §2に動きを変えて空振りを確かめる手順、`spec_checklist_template.md`の項目2に写す時点（balakaの検証）。
+- `java.md` JV-95（`redirect:`に利用者の値をつなぐ作り）、JV-47に大きすぎるページの500、`postgresql.md` PG-57に再現の件数の目安。`numbered_screenshot.cjs`は`TARGET_LOCALE`・`TARGET_TIMEZONE`も読む（balakaの検証）。
+- `current_spec_template.md`に「件数の表示の境界」の表（任意）、`request_spec_template.md`の「最終応答の一覧」に、一覧のリクエストで必ず入れる値（balakaの検証）。
+- テストの「流す前の点検」に3つの型（ダイアログの受け手・権限の取り違え・時間切れの後始末）、`test_spec_template.md`に空振りの点検の欄、`test_foundation_template.md`に共有の行の復元の作り方。`split_sentences.py`は、太字の終わりの「。`**`」を崩さない（balakaの検証）。
+- `java.md` JV-93（論理削除した行への参照で画面が途中で切れる）・JV-94（完了の文が見えても画面の残りが届いていない）、`request_spec_template.md`に「確かめない参照元」の表（任意）、`numbered_screenshot.cjs`に`storageState`（保存したログインの状態を使う）（balakaの検証）。
+- `docs/rules/inventory/java_spring.md`・`scripts/inventory/java_spring.py`: Java（Spring MVC）＋Thymeleafの棚卸しガイドとスクリプト（叩き台）。ルート・権限の注釈が無いルート・行き先の無いリンク・定義の無い権限・定期実行・テーブルを出す（balakaの検証）。
+- `scripts/spec/gen_messages.py`に`java`モードを追加（Javaとテンプレートに直書きされた文言の抽出）。`check`モードは、Java・JavaScriptの文字列の連結と、属性の中の文言（`th:text`等）も照合する。
+- `spec-common`: 起動済みのテスト環境で、推定と台帳候補を早めに確かめる手順（スナップショット→確認→戻す）。共通部品のテンプレートに、帳票の形式ごとの比較、失敗の種類×要求の種類、監査ログ、取込・書出の対応の表（任意）を追加（balakaの検証）。
+- `scripts/spec/sync_table_units.py`: 定義書§1の利用単位を、テーブル一覧に合わせる。`table_definition_template.md`に「操作ごとに変わる列」の表（任意）を追加（balakaの検証）。
+- `setup-test-env`・`test_foundation_template.md`: 後始末を外部キーのカタログからたどる作り、ログインの回数の制限、同じ処理を呼ぶ画面のボタンの確認、定期実行を1回だけ動かすコンテナ、基準を控える前の全員の入り直し（balakaの検証）。
+- `ledger.py finding-import`: 仕様書の「（新規候補）件名」を、件名が同じ台帳のIDに置き換える（balakaの検証）。
+- `gen_tables_pg.py`: `--ddl`にマイグレーションのフォルダを渡せる（表ごとに作ったファイルと行を出す）（balakaの検証）。
+- `gen_tables_pg.py`: 外部キーの連動（`ON DELETE CASCADE`・`SET NULL`・`SET DEFAULT`）を定義書の§5に出す。英語だけのDBのコメントは論理名に使わない（balakaの検証）。
+- `scripts/spec/java_entities.py`: JPAのエンティティとDBの列を突き合わせ、列ごとに値を設定している行の候補・食い違い・更新のSQLを出す。JPAでは定義書の骨格に書き込む側が出ないため、`spec-db`ステップ2bの担当に渡す（balakaの検証）。
+- `spec-db`・`java.md` JV-74: 台帳候補を挙げる前に画面の処理と入力欄の検査まで見ること、候補の件名を文書ごとに言い換えないこと、見えている入力欄が計算で出た端数を断る場合の観点（balakaの検証）。
+- `spec-common`に、実行で確かめた後に本文の「見込み」「未確認」を直す手順、`code_list_template.md`に任意の章と3つの突き合わせ、`common_spec_template.md` §11にログの設定と起動の指定の照合を追加（balakaの検証）。
+- `docs/rules/db/postgresql.md`に`TRUNCATE … CASCADE`のルールを追加（balakaの検証）。
+- `docs/rules/lang/java.md`: Java・Spring・Hibernate・Thymeleafのルール集（叩き台）。ルールごとに「実測」か「知識」かを書く（balakaの検証）。
+- `scripts/inventory/save_report.py`: ファイルを書けないサブエージェントの報告を、実行の記録から取り出して保存する（balakaの検証）。
+- `docs/templates/architecture_overview_template.md`: 現行アーキテクチャ概要のテンプレート。`kickoff-spec`ステップ4から使う（balakaの検証）。
 - `scripts/inventory/check_assignment.py`: 棚卸しの候補の1件ずつに、仕様単位・範囲外・除外が割り当てられているかの点検。`kickoff-spec`ステップ3から使う（Bigcapitalの検証）。
 - `docs/rules/inventory/nestjs_react.md`・`scripts/inventory/nestjs_react.sh`・`nestjs_guards.py`: NestJS＋Reactの棚卸しガイドとスクリプト（叩き台）。権限の指定が無いエンドポイントと、失敗が握りつぶされるイベントの購読の候補も出す（Bigcapitalの検証）。
 - `docs/rules/db/mysql.md`・`docs/rules/lang/typescript.md`: MySQL・MariaDBと、TypeScript（NestJS・Objection.js・React）のルール集（叩き台）。ルールごとに「実測」か「知識」かを書く（Bigcapitalの検証）。
@@ -54,7 +94,6 @@
 - `spec-db`: DDLが無くマイグレーションだけの現行で、写しを使い捨てのDBに全件流して定義を取る手順（Bigcapitalの検証）。
 - `ledger.py check`: 単位・共通部品のID（SCR・BAT・RPT・IF・CMN）の直後の名前が、別の単位の名前になっている取り違えを拾う（Bigcapitalの検証で5か所あった）。
 - `scripts/setup/check_kit_sync.py`: 案件に写したキットの部品が、キットの今の版とそろっているかを確かめる（同じ・取り込み漏れ〈キットの古い版のまま〉・写しで変えた・写しに無い）。版を書き換える前に流す。
-
 - `ledger.py finding-fill`: 仮の台帳ID（`FND-<単位ID>-?1`）を、仕様書・テストの中でまとめて登録したIDに置き換える。`check`はテストのコードに残った仮のIDも拾う（Dolibarrの検証 SCR-062・067・068）。
 - `request_spec_template.md`: 複数件をまとめて処理するリクエストの表（止まるか・取り消される範囲）と、ボタンが出る条件とサーバーの権限の比較の表（Dolibarrの検証 SCR-056・062・067）。
 - `test_spec_template.md`: 台帳の項目ごとのテストの有無と理由の表（Dolibarrの検証 SCR-062・067）。
@@ -63,6 +102,8 @@
 
 ### 変更
 
+- `current_spec_common_template.md`: 任意の表に、状態の移り変わり、番号ごとの比較、要求の状態×種類の応答、権限の部品で書くことを足した（balakaの検証）。
+- `inventory_request_template.md`・`kickoff-spec`・`units_inventory_template.md`: 分類の語に「詳細と状態変更」「集計表示」を足し、「別の担当」と「対象範囲外」を分けた。印刷用のHTMLと、複数の画面が使う検索のルートの扱いを決めた（balakaの検証）。
 - `test_request_template.md`「流す前の点検」: 空振りの型を4つ追加（文字コードの違う「無い」の確認、列の取り違え、期間の片側だけの対象外、出ない要素の操作）（EC-CUBE 2の検証）。
 - `shared_env.py baseline-check`: 複数行の結果は違う行だけを出す。ログインで必ず増える表は照合から除くよう、説明・`setup-test-env`・`test_foundation_template.md`に書いた（EC-CUBE 2の検証）。
 - `ledger.py check`: 仕様書の「セキュリティ上の懸念点」で台帳IDの無い行を参考として出す（EC-CUBE 2の検証）。
@@ -114,6 +155,8 @@
 
 ### 修正
 
+- `annotate_names.py`: `` `ID`（件名） ``のように、記号の外に件名があるIDへ、二重に件名を付けていたのを直した（balakaの検証）。
+- `fill_table.py`: 「使用単位（参照）」「使用単位（更新）」のように括弧の前が同じ列のある表（テーブル一覧）を埋められなかった。その列だけ括弧まで書いて指定できるようにした（balakaの検証）。
 - `annotate_names.py`: 行の最後にあるIDに意味が添えられなかった。文言の中の「」で括弧が入れ子になり、長い文言が途中で切れていた（文言の中は『』にし、切った所に…を付ける。EC-CUBE 2の検証）。
 - `ledger.py check`: 値の表から題を作るテストのIDを「テストに無い」と誤っていた（テスト仕様書§3のIDも照合する。EC-CUBE 2の検証）。
 - `current_spec_batch_template.md`: 未確定事項の節の番号の誤り（§12→§13）。
@@ -192,7 +235,8 @@
   Spec Kit のプリセット（spec・plan・tasks のテンプレートと実行前ガード）、正本を「変更前 / 変更後」の表のとおりに書き換えて
   照合する `check_change.py`。Kartris での改修8件で試行済み。
 
-[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.3.0...HEAD
+[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.0.0...v1.1.0

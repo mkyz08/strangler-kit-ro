@@ -35,7 +35,7 @@
 | ID | 挙動 | 他のDB・アプリの想定との違い | テスト観点 |
 |---|---|---|---|
 | PG-01 | **文字列の比較は大文字小文字を区別する**（`=`・`LIKE`・`IN`・一意制約・`GROUP BY`・`DISTINCT`）。区別しないのは`ILIKE`・`lower()`/`upper()`で揃えた比較・`citext`型の列・非決定的なICU照合順序（`deterministic = false`）を指定した列だけ | MySQL・SQL Serverの既定の照合順序は区別しない。アプリが「メールアドレス・ログインIDは大文字小文字を同一視する」前提で書かれていると、現行は別人扱い・重複登録・ログイン失敗になる | 大文字小文字だけが違う値での検索・ログイン・重複登録。`lower()`の式索引（`UNIQUE (lower(email))`）がある列は、その一意制約が効くこと |
-| PG-02 | **並び順は照合順序で決まる。** libcの照合順序（`en_US.utf8`・`ja_JP.utf8`等）はOSのglibcの版で並びが変わることがある（glibc 2.28の変更等）。`C`照合順序はバイト順（大文字が小文字より前、記号の位置も違う）。列・式ごとに`COLLATE`で上書きできる（テーブル定義書§2の「照合順序」） | MySQL・SQL Serverの`_CI_`は大文字小文字を同一視して並べる。DBサーバーのOSの更新で並び順・索引の整合が変わる点はPostgreSQL固有 | 大文字・小文字・記号・数字・全角半角・日本語の混在データの並び順。同じ値の行の並び（PG-55） |
+| PG-02 | **並び順は照合順序で決まる。** libcの照合順序（`en_US.utf8`・`ja_JP.utf8`等）はOSのglibcの版で並びが変わることがある（glibc 2.28の変更等）。Alpine版のイメージ（musl）では、`en_US.utf8`でも文字コードの順になる（balakaで実測）。本番のOSと違えば、並び順も違いうる。`C`照合順序はバイト順（大文字が小文字より前、記号の位置も違う）。列・式ごとに`COLLATE`で上書きできる（テーブル定義書§2の「照合順序」） | MySQL・SQL Serverの`_CI_`は大文字小文字を同一視して並べる。DBサーバーのOSの更新で並び順・索引の整合が変わる点はPostgreSQL固有 | 大文字・小文字・記号・数字・全角半角・日本語の混在データの並び順。同じ値の行の並び（PG-55） |
 | PG-03 | **末尾の空白を区別する**（`varchar`・`text`。`'abc' = 'abc '`は偽）。`char(n)`だけは比較で末尾の空白を無視し、`char(n)`から`text`への変換で末尾の空白を取り除く | SQL Serverは末尾の空白を無視して比較する。`char(n)`の列とパラメーター（`text`）の比較が、型の解決によって空白込み・空白無視のどちらになるかを確かめる | 末尾に空白がある値での一致判定・重複登録。`char(n)`の列の長さ（`length()`は末尾の空白を数えない、`octet_length()`は数える） |
 | PG-04 | `LIKE`のエスケープ文字の既定は`\`（`ESCAPE ''`で無効にできる）。`_`・`%`は検索語に含まれると任意の文字になる。`ILIKE`・`~*`（正規表現）はPostgreSQL固有 | MySQLと同じく`\`が既定だが、SQL Serverの`[...]`の文字クラスは無い。アプリが検索語をエスケープせずに`LIKE '%' || ? || '%'`に入れていると、`_`・`%`・`\`を含む検索語で結果が変わる | `_`・`%`・`\`を含む検索語での部分一致検索 |
 | PG-05 | **一意制約・一意索引は複数のNULLを許す**（NULL同士を重複とみなさない）。PostgreSQL 15以降は`UNIQUE NULLS NOT DISTINCT`で1件に限れる。複合の一意制約は、列のどれかがNULLなら重複しない（`common.md` DB-25） | SQL Serverは一意制約でNULLを1件しか許さない | NULLを2件登録できるか。複合キーの一部がNULLの行の重複登録 |
@@ -95,9 +95,10 @@
 | PG-53 | **`GROUP BY`のある`SELECT`では、`GROUP BY`にも集計関数にも無い列を`SELECT`・`ORDER BY`に書くとエラー**（`must appear in the GROUP BY clause or be used in an aggregate function`。`GROUP BY`に主キーがある表の列は書ける）。`SELECT DISTINCT`では、`ORDER BY`の列が`SELECT`に無いとエラー | MySQLは`sql_mode`に`ONLY_FULL_GROUP_BY`が無ければ通る。MySQL向けに書かれたアプリの一覧で、一部の見出しの並べ替えだけが必ず失敗することがある（現行のバグの温床。Dolibarrの検証 SCR-068） | 一覧の全ての見出しの並べ替えを1回ずつ流す |
 | PG-55 | **`ORDER BY`の無い`SELECT`の行の順序は保証されない**（更新・`VACUUM`・実行計画の変化で変わる）。`ORDER BY`のキーが同じ値の行の順序も保証されない | MySQL InnoDBは主キーの順に返ることが多く、アプリがそれに依存しやすい | 並び順を期待値にするテストは、仕様書に並び順のキーが書かれている場合に限る。同じキーの行が複数ある場合は順序を期待値にしない |
 | PG-56 | **NULLは昇順で最後、降順で最初に並ぶ**（`NULLS FIRST`・`NULLS LAST`で変えられる） | MySQL・SQL ServerはNULLを昇順で最初に並べる | NULLを含む列での並べ替え |
-| PG-57 | `LIMIT`・`OFFSET`は`ORDER BY`と一緒でないと、どの行が返るかが決まらない（PG-55）。`OFFSET`が大きいと遅い | — | ページングの境界（同じ並びのキーの行がページをまたぐ場合） |
+| PG-57 | `LIMIT`・`OFFSET`は`ORDER BY`と一緒でないと、どの行が返るかが決まらない（PG-55）。`OFFSET`が大きいと遅い | — | ページングの境界（同じ並びのキーの行がページをまたぐ場合）。重なり・抜けの再現は、20件ずつなら100件ほど作る（balakaの検証で、45件では出ず100件で出た） |
 | PG-58 | `boolean`型（`true`・`false`・NULL）。アプリへは`t`・`f`（PHPの`pgsql`拡張）や`true`・`false`で返る。`smallint`等で0/1を持つ設計と混在しやすい（`common.md` DB-06） | MySQLの`BOOLEAN`は`tinyint(1)` | 真偽値の項目の表示・検索 |
 | PG-59 | `INSERT … ON CONFLICT DO UPDATE/NOTHING`（登録か更新）、`RETURNING`（登録・更新した行の値を返す）、`MERGE`（15以降） | MySQLの`ON DUPLICATE KEY UPDATE`・`REPLACE`と、どの一意制約を見るかが違う（`ON CONFLICT`は指定した制約だけ） | 重複したキーでの登録の結果 |
+| PG-64 | `TRUNCATE … CASCADE`は、外部キーで参照しているテーブルを**たどって全部**空にする。`ON DELETE`の指定（`SET NULL`・`RESTRICT`）は関係ない | 1つの表を消すつもりの取込・初期化で、無関係に見える表まで空になる | `BEGIN; TRUNCATE 表 CASCADE; ROLLBACK;`の`NOTICE`で範囲を見る（テスト環境で）。書出→取込の前後で全部の表の件数を比べる（balakaの検証で、1つの表から45の表に及んだ） |
 
 ## 7. 運用・環境
 

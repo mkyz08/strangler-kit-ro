@@ -13,6 +13,7 @@ AIが`legacy/`を読んで「たぶんこれで全部」と判断するのでは
 | `php_dolibarr.md` | PHP（手続き型ページ＋モジュール記述子。Dolibarr型）。叩き台 | `scripts/inventory/php_dolibarr.sh` |
 | `php_pageclass.md` | PHP（入口ファイル＋ページクラス＋テンプレート。EC-CUBE 2型）。叩き台 | `scripts/inventory/php_pageclass.py` |
 | `nestjs_react.md` | TypeScript（サーバーがNestJS、画面がReactのSPA）。叩き台 | `scripts/inventory/nestjs_react.sh`（権限の検査とイベントの購読は`nestjs_guards.py`） |
+| `java_spring.md` | Java（Spring MVC・Spring Boot。画面はThymeleaf）。叩き台 | `scripts/inventory/java_spring.py` |
 
 技術によらず使うもの: `scripts/inventory/check_assignment.py`（候補の1件ずつに、仕様単位・範囲外・除外が割り当てられているかの点検。`kickoff-spec`ステップ3）。
 

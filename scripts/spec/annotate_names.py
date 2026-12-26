@@ -82,7 +82,7 @@ def annotate_line(line, maps, own):
     def idrep(table, open_, close_):
         def f(m):
             key = m.group(0)
-            after = line[m.end():m.end() + 1]
+            after = line[m.end():].lstrip("`")[:1]  # `ID`（件名）のように、閉じの ` の外に添えてあるものも見る
             if key in table and once(key, after, table[key]):
                 return f"{key}{open_}{table[key]}{close_}"
             return key
@@ -90,7 +90,7 @@ def annotate_line(line, maps, own):
 
     def unit(m):
         key = m.group(0)
-        after = line[m.end():m.end() + 1]
+        after = line[m.end():].lstrip("`")[:1]
         if key in units and key != own and once(key, after, units[key]):
             return f"{key}（{units[key]}）"
         return key
@@ -125,6 +125,9 @@ def process(path, maps, dry):
 def main():
     args = [a for a in sys.argv[1:] if a != "--dry-run"]
     dry = "--dry-run" in sys.argv
+    if not args or args[0].startswith("-"):
+        print(__doc__)
+        return 0 if args and args[0] in ("-h", "--help") else 2
     docs = args[0]
     files = args[1:] or sorted(
         glob.glob(os.path.join(docs, "screens", "*", "0*.md")) + glob.glob(os.path.join(docs, "batches", "*", "0*.md"))
@@ -143,4 +146,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

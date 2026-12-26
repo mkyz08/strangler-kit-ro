@@ -215,7 +215,7 @@ docs/screens/SCR-001_ログイン/
 ```
 
 バッチ・帳票も同じファイル名にする（`docs/batches/BAT-001_<バッチ名>/`、`docs/reports/RPT-001_<帳票名>/`）。
-バッチ・帳票には`02_request_spec.md`は無い（画面から起動・ダウンロードする場合、そのリクエストは画面のリクエスト仕様書に書く）。
+バッチ・帳票には`02_request_spec.md`は無い。画面からバッチを起動するリクエストは画面のリクエスト仕様書に、帳票を出すリクエストは帳票仕様書§3に書き（`REQ-<RPT-ID>-<2桁>`）、画面のリクエスト仕様書からはそれを参照する。
 帳票の出力サンプルは`samples/`に置く。外部連携は`docs/interfaces/IF-001_<連携名>/01_current_spec.md`。
 リクエストのIDは`REQ-<SCR-ID>-<2桁>`、コードに直書きされたメッセージの仮のIDは`MSG-<単位ID>-<2桁>`とする。
 テストは`tests/specs/<screens|batches|reports|interfaces>/<ID>_<名前>.spec.ts`、画面操作は`tests/pages/<ID>_<名前>.ts`、

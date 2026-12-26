@@ -14,6 +14,8 @@
  *       // ラベルもプレースホルダーも無い入力欄は、代わりに "userSel": "input[name=login_id]"・"passwordSel"・"submitSel" でセレクタを書く（ログインの後はURLが変わるまで待つ。変わらない作りなら "wait": ミリ秒 で待つ）。submit はボタンでもリンクでもよい
  *       "userEnv": "TARGET_ADMIN_USER", "passwordEnv": "TARGET_ADMIN_PASSWORD"             // 値を読む環境変数
  *     },
+ *     "storageState": ".auth/ADMIN.json",      // 省略可。tests/ からの相対。テストが保存したログインの状態を使う（二要素認証・ログインの回数制限があるとき。login の代わり。
+ *                                                // 切れているとログイン画面が写る。先にその役割を使うテストを1件流すと、状態が新しくなる）
  *     "out": "SCR-001_numbered.png",            // 設定と同じフォルダに書く
  *     "device": "iPhone 13",                    // 省略可。Playwright の端末名（画面の大きさ・User-Agent・タッチ）。端末でテンプレートが変わる画面のスマートフォン版に使う。画像は等倍で書く
  *     "viewport": [1280, 900],                 // 縦に長い画面は高さをページ全体が入る値にする（足りないと下の部品が描かれないことがある）
@@ -23,7 +25,7 @@
  *                                                // no は文字列でもよい（"C-10"・"列2"）。sel は見た目の部品を指す（select2 等で包まれるかは画面ごとに確かめ、決め打ちしない）
  *                                                // side: 番号の位置。"left"（左上。既定）か "right"（右。小さい部品が並ぶとき）
  *     "padding": 24,                             // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
- *     "locale": "ja-JP", "timezoneId": "Asia/Tokyo"   // 省略時は tests/playwright.config.ts の値（テストと同じ表示にする）。そこにも無ければ ja-JP・Asia/Tokyo
+ *     "locale": "ja-JP", "timezoneId": "Asia/Tokyo"   // 省略時は tests/playwright.config.ts の値（テストと同じ表示にする）。文字で書かれていなければ環境変数 TARGET_LOCALE・TARGET_TIMEZONE、それも無ければ ja-JP・Asia/Tokyo
  *   }
  *
  * 接続先・ログインの値は環境変数、無ければ tests/.env から読む（値は表示しない）。
@@ -78,9 +80,10 @@ async function main() {
   const [w, h] = cfg.viewport || (cfg.device ? [device.viewport.width, device.viewport.height] : [1280, 900]);
   const browser = await chromium.launch();
   try {
-    const ctx = await browser.newContext({ ...device, locale: cfg.locale || fromConfig('locale') || 'ja-JP',
-      timezoneId: cfg.timezoneId || fromConfig('timezoneId') || 'Asia/Tokyo', viewport: { width: w, height: h },
-      ignoreHTTPSErrors: fromConfigFlag('ignoreHTTPSErrors') });
+    const ctx = await browser.newContext({ ...device, locale: cfg.locale || fromConfig('locale') || process.env.TARGET_LOCALE || 'ja-JP',
+      timezoneId: cfg.timezoneId || fromConfig('timezoneId') || process.env.TARGET_TIMEZONE || 'Asia/Tokyo', viewport: { width: w, height: h },
+      ignoreHTTPSErrors: fromConfigFlag('ignoreHTTPSErrors'),
+      ...(cfg.storageState ? { storageState: path.resolve(cfg.storageState) } : {}) });
     const page = await ctx.newPage();
     const lg = cfg.login;
     if (lg) {

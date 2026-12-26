@@ -5,7 +5,7 @@ SQL Server版（gen_tables_mssql.py）と同じ形の文書を作る。
 
 使い方:
   psql "<接続文字列>" -X -At -v ON_ERROR_STOP=1 -f scripts/spec/pg_catalog.sql > catalog.json
-  python3 -I scripts/spec/gen_tables_pg.py <catalog.json> <docsのディレクトリ> [--ddl <DDLのSQLファイル>] [--detail-lines 50]
+  python3 -I scripts/spec/gen_tables_pg.py <catalog.json> <docsのディレクトリ> [--ddl <DDLのSQLファイルか、マイグレーションのフォルダ>] [--detail-lines 50]
       [--src <現行ソースのルート>] [--src-ext .java,.php,…] [--force] [--rename] [名前…]
 - docs/tables/<テーブル物理名>_<論理名>.md（論理名は docs/テーブル一覧.md から。無ければDBのコメント `COMMENT ON TABLE`）: §1の論理名・種類・利用単位・
   件数の推定、§2の列（型・NULL・PK・FK・既定値・採番〈IDENTITY・シーケンス〉・生成列・照合順序・DBのコメント）、§3の制約・索引
@@ -80,15 +80,15 @@ def read_text(path):
     except UnicodeDecodeError: return b.decode("cp932", errors="replace")
 
 
-# DDLファイルの定義箇所（CREATE文の行）
+# DDLファイルの定義箇所（CREATE文の行）。フォルダを渡すと、中の.sqlを名前の順に全部見る（マイグレーションが複数のとき。最初に作った行を採る）
 ddl_line = {}
-if DDL:
-    for no, line in enumerate(read_text(DDL).splitlines(), 1):
+ddl_files = sorted(os.path.join(DDL, f) for f in os.listdir(DDL) if f.endswith(".sql")) if DDL and os.path.isdir(DDL) else [DDL] if DDL else []
+for ddl in ddl_files:
+    for no, line in enumerate(read_text(ddl).splitlines(), 1):
         m = re.match(r'\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:UNLOGGED\s+|MATERIALIZED\s+)?(TABLE|PROCEDURE|FUNCTION|VIEW|TRIGGER|SEQUENCE)\s+'
                      r'(?:IF\s+NOT\s+EXISTS\s+)?(?:"?public"?\.)?"?([\w.]+)"?', line, re.I)
-        if m: ddl_line.setdefault(m.group(2), no)
-ddl_name = os.path.relpath(DDL) if DDL else ""
-where = lambda n: f"`{ddl_name}:{ddl_line[n]}`" if n in ddl_line else ("（DDLファイルに無い）" if DDL else "（DDLファイルの指定なし）")
+        if m: ddl_line.setdefault(m.group(2), f"{os.path.relpath(ddl)}:{no}")
+where = lambda n: f"`{ddl_line[n]}`" if n in ddl_line else ("（DDLファイルに無い）" if DDL else "（DDLファイルの指定なし）")
 
 # テーブル一覧（論理名・種類・使用単位）
 inv = {}
@@ -367,7 +367,8 @@ def gen_table(t):
         if c.get("collation"): note.append(f"照合順序 `{c['collation']}`（DBの既定 `{info['collation']}` と違う）")
         if c.get("comment"): note.append(f"DBのコメント「{esc(c['comment'])}」")
         dft = c.get("default_def")
-        cname = esc(c.get("comment"))
+        # 論理名に使うのは日本語を含むコメントだけ（英語の説明文は「説明」の欄にだけ出す）
+        cname = esc(c.get("comment")) if re.search(r"[ぁ-んァ-ヶ一-龠]", c.get("comment") or "") else ""
         L.append(f"| {c['no']} | `{c['name']}` |{' ' + cname + '（コメントのまま）' if cname else ''} | `{c['type']}` | {'可' if c['nullable'] else '不可'} | {'○' if c['name'] in pkcols else ''} | "
                  f"{colfk.get(c['name'], '')} | {('`' + esc(dft) + '`') if dft else ''} | | {setby} | {'。'.join(note)} |")
     L += ["", "## 3. 制約・インデックス", "", "| 名前 | 種類（PK/UNIQUE/FK/CHECK/INDEX） | 対象列 | 内容（参照先・条件・ON DELETE等） |", "|---|---|---|---|"]
@@ -379,7 +380,7 @@ def gen_table(t):
         if i.get("include"): det.append(f"INCLUDE `{i['include']}`")
         if i.get("filter"): det.append(f"部分索引の条件 `{esc(i['filter'])}`（条件に合う行だけが対象）")
         if i.get("uniq") and not i.get("pk"):
-            det.append("NULLS NOT DISTINCT（NULLも1件だけ）" if i.get("nulls_not_distinct") else "NULLは重複できる（NULLの行は何件でも登録できる）")
+            det.append("NULLS NOT DISTINCT（NULLも1件だけ）" if i.get("nulls_not_distinct") else "NULLは重複できる（NULLの行は何件でも登録できる）" if any(c["nullable"] for c in cols if c["name"] in re.split(r",\s*", i["cols"] or "")) or "(" in (i["cols"] or "") else "")
         if not i.get("valid", True): det.append("無効（作成に失敗した索引。使われない）")
         L.append(f"| `{i['name']}` | {k} | `{i.get('cols') or ''}` | {'。'.join(x for x in det if x)} |")
     for f in fk_out:
@@ -406,7 +407,7 @@ def gen_table(t):
             L.append(f"| `{b[0]}` | （不明。候補） | `{t}.{a[1]}` = `{b[0]}.{b[1]}` | 候補（FK制約なし。機械的に抽出）: {ex} が結合している。業務上の関係は`legacy-analyzer`が確かめる |")
             nofk += 1
     if not fk_out and not fk_in and not nofk:
-        L.append("| （FK制約なし） | | | FK制約の無い結合は`legacy-analyzer`が追記する |")
+        L.append("| （DBのFK制約は無い） | | | |")
     L += ["", "## 5. DB内ロジック", "", "このテーブルに設定されたトリガー、このテーブルを更新する関数・プロシージャ。詳細は`docs/db_objects/`の",
           "各文書を参照する。", "", "| 種類 | 名前 | 処理内容の要約 | 詳細 |", "|---|---|---|---|"]
     own_fn = set()
@@ -419,6 +420,9 @@ def gen_table(t):
         if fnm.get("w"): notes.append("この関数が書き込む: " + "・".join(f"`{x}`（{opstr(v)}）" for x, v in sorted(fnm["w"].items())))
         L.append(f"| トリガー（{tr.get('timing')} {tr.get('events')}・{'行' if tr.get('level') == 'ROW' else '文'}単位{'。無効' if not tr.get('enabled', True) else ''}） | "
                  f"`{tr['name']}`（関数 `{tr.get('function')}`） | {'。'.join(notes)} | `docs/db_objects/{ofile(tr.get('function') or tr['name'])}` |")
+    for f in sorted((f for f in fks if f["from"] == t and f["on_delete"] in ("CASCADE", "SET NULL", "SET DEFAULT")), key=lambda f: f["name"]):
+        eff = "この表の行も消える" if f["on_delete"] == "CASCADE" else f"この表の`{f['from_cols']}`が" + ("空になる" if f["on_delete"] == "SET NULL" else "既定値に変わる")
+        L.append(f"| 外部キーの連動（ON DELETE {f['on_delete']}。{'D' if f['on_delete'] == 'CASCADE' else 'U'}） | `{f['name']}` | `{f['to']}`の行を消すと、{eff}（アプリのソースには出ない） | §3 |")
     wr = [m for m in mods if t in m["w"] and m["kind"] != "TRIGGER_FUNCTION"]
     for m in sorted(wr, key=lambda m: m["name"]):
         if detail(m):
@@ -446,7 +450,7 @@ def gen_table(t):
         L.append(f"- 動的SQLを使う関数・プロシージャ（{len(dyn_all)}本）は、書き込む対象を機械では判定できない（対象は人が確かめる）: " + "・".join(f"`{n}`" for n in dyn_all) + "。")
     if SRCROOT:
         L.append(f"- アプリのソースの行は `--src {SRCROOT}` の `{'`・`'.join(SRC_EXT)}` の文字列に埋め込まれた `UPDATE/INSERT INTO/DELETE FROM` を探したもの"
-                 "（行コメントは除く。複数行に分けた文字列・テーブル名を組み立てるものは拾えない）。"
+                 "（行コメントは除く。複数行に分けた文字列・テーブル名を組み立てるもの、ORM（JPA等）の保存は拾えない。行が無くても、書く処理が無いとは限らない）。"
                  + (f"書き込みの関数（`{'`・`'.join(WFUNCS)}`）の呼び出しも探した。" if WFUNCS else ""))
     else:
         L.append("- アプリのソースの文字列に埋め込まれたSQLは、`--src` を指定しなかったため調べていない。")

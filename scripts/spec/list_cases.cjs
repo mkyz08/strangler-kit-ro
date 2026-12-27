@@ -22,6 +22,7 @@
  * 読み替えの形（どれも省略できる）:
  *   { "names":   { "項目名": "日本語名", "親.項目名": "置き場所で意味が違うときの日本語名" },
  *     "values":  { "項目名": { "1": "男性" } },
+ *     "columns": { "24": ["種類", "番号", ""] },   値を配列で並べた表と、値が1つだけの表の見出し（ケースの下2桁ごと。空の見出しの列は出さない）
  *     "records": { "from": "customers", "hit": "hit", "base": "基本の会員" } }
  *   records は、用意したデータの組（from）と、そのうち当たるもの（hit）を、「当たる」「当たらない」の2列にする。
  *   "flatten": ["cols"] を足すと、その入れ物の中の項目を1段上げて出す。
@@ -83,6 +84,8 @@ function wrapLoops(src) {
   return out + src.slice(at);
 }
 /** 何をしても自分を返す代用品（import した補助関数・Page Object の代わり） */
+/** 繰り返しの外で書いたテスト（値が無い）の印。一覧では値の欄を空にする */
+const NONE = Symbol('値なし');
 let onCall = () => {};
 const dummy = new Proxy(function () {}, {
   get: (_, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => '（実行時の値）' : k === 'then' ? undefined : dummy),
@@ -105,7 +108,7 @@ function collect(source) {
   const stack = [], found = [];
   const each = function* (list) { for (const x of list) { stack.push(x); try { yield x; } finally { stack.pop(); } } };
   const noop = () => {};
-  const test = (title) => { found.push({ title: String(title), item: stack[stack.length - 1], outer: stack.slice(0, -1) }); };
+  const test = (title) => { found.push({ title: String(title), item: stack.length ? stack[stack.length - 1] : NONE, outer: stack.slice(0, -1) }); };
   test.describe = (...a) => { const f = a[a.length - 1]; if (typeof f === 'function') f(); };
   Object.assign(test.describe, { configure: noop, serial: test.describe, parallel: test.describe });
   for (const k of ['beforeAll', 'beforeEach', 'afterAll', 'afterEach', 'use', 'setTimeout', 'slow']) test[k] = noop;
@@ -184,11 +187,18 @@ function render(cases, L, min) {
     counts[id.slice(-2)] = list.length;
     if (list.length < min) continue;
     const no = id.match(/\d+$/)[0], R = L.records;
-    const items = list.map((c) => evaluate(c.item, L));
-    const isObject = items.every((x) => x && typeof x === 'object' && !Array.isArray(x));
-    const hasRecords = isObject && R && items.every((x) => x[R.from] && x[R.hit]);
+    const cols = L.columns?.[no];
+    const items = list.map((c) => evaluate(c.item, L)).map((x) => {
+      if (!cols || x === NONE) return x;
+      if (!Array.isArray(x) && cols.length === 1 && (x === null || typeof x !== 'object')) x = [x]; // 値が1つだけ（役割の名前等）の表
+      if (!Array.isArray(x) || x.length > cols.length) throw new Error(`${id}: columns の見出し${cols.length}個と、値の数が合わない`);
+      return Object.fromEntries(x.map((v, i) => [cols[i], v]).filter(([k]) => k));
+    });
+    const valued = items.filter((x) => x !== NONE);
+    const isObject = valued.length > 0 && valued.every((x) => x && typeof x === 'object' && !Array.isArray(x));
+    const hasRecords = isObject && R && valued.every((x) => x[R.from] && x[R.hit]);
     // 題（title・label）は「確かめること」に出るので、値の列にしない
-    const keys = isObject ? [...new Set(items.flatMap((x) => Object.keys(x)))].filter((k) => !['title', 'label', 'id', 'tag'].includes(k) && !(hasRecords && [R.from, R.hit].includes(k))) : [];
+    const keys = isObject ? [...new Set(valued.flatMap((x) => Object.keys(x)))].filter((k) => !['title', 'label', 'id', 'tag'].includes(k) && !(hasRecords && [R.from, R.hit].includes(k))) : [];
     const heads = [...(isObject ? keys.map((k) => L.names?.[k] ?? k) : ['値']), ...(hasRecords ? ['当たる', '当たらない'] : [])];
     const record = (x, k) => {
       const entries = Object.entries(x[R.from][k]);
@@ -196,6 +206,7 @@ function render(cases, L, min) {
     };
     const rows = list.map((c, i) => {
       const x = items[i];
+      if (x === NONE) return `| ${no}#${i + 1} | ${esc(c.title.slice(id.length).trim()).replace(/。(?=.)/gu, '。<br>')} | ${heads.map(() => '').join(' | ')} |`;
       const cells = isObject ? keys.map((k) => (k in x ? cell(x[k], k, L) : '')) : [cell(x, '', L)];
       if (hasRecords) {
         const all = Object.keys(x[R.from]);
@@ -203,7 +214,7 @@ function render(cases, L, min) {
         const some = (ks) => ks.map((k) => record(x, k)).join('<br>') || 'なし';
         cells.push(some(x[R.hit]), some(all.filter((k) => !x[R.hit].includes(k))));
       }
-      return `| ${no}#${i + 1} | ${esc(c.title.slice(id.length).trim())} | ${cells.join(' | ')} |`;
+      return `| ${no}#${i + 1} | ${esc(c.title.slice(id.length).trim()).replace(/。(?=.)/gu, '。<br>')} | ${cells.join(' | ')} |`;
     });
     blocks.push(`<details>\n<summary>${id}（${list.length}件）</summary>\n\n| No | 確かめること | ${heads.join(' | ')} |\n|${'---|'.repeat(heads.length + 2)}\n${rows.join('\n')}\n\n</details>`);
   }
@@ -285,6 +296,12 @@ test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
   ];
   const made = collect("import { share } from './y';\nconst made = share(async () => {});\nconst test = (t: string, f: () => void) => made(t, { tag: [] }, () => f());\nfor (const x of [1, 2]) test(`TC-SCR-001-08 ${x}`, () => {});");
   ok.push(['部品が返したテスト関数も数える', made.length === 2 && made[1].item === 2]);
+  const named = render(collect(spec), { columns: { '03': ['', '記号'] } }, 2).body;
+  ok.push(['配列の値に見出しを付け、空の見出しの列は出さない', named.includes('| No | 確かめること | 記号 |') && named.includes('| 03#1 | 値1 | `a\\|b` |')]);
+  const mixed = "import { test } from './x';\nfor (const r of [['a', 1]]) test(`TC-SCR-001-07 ${r[0]}`, () => {});\ntest('TC-SCR-001-07 外', () => {});";
+  ok.push(['繰り返しの外のテストは、値の欄を空にする', render(collect(mixed), { columns: { '07': ['名前', '数'] } }, 2).body.includes('| 07#2 | 外 |  |  |')]);
+  const oneValue = "import { test } from './x';\nfor (const r of ['A', 'B']) test(`TC-SCR-001-08 ${r}`, () => {});";
+  ok.push(['値が1つだけの表にも見出しを付ける', render(collect(oneValue), { columns: { '08': ['役割'] } }, 2).body.includes('| No | 確かめること | 役割 |')]);
   let missed = '';
   try { collect("import { it } from './x';\nit('TC-SCR-001-09 別の関数', () => {});"); } catch (e) { missed = e.message; }
   ok.push(['読み取れないケースを知らせる', missed.includes('TC-SCR-001-09')]);
@@ -297,7 +314,7 @@ function main(argv) {
   const opt = (k) => { const i = argv.indexOf(k); return i < 0 ? undefined : argv.splice(i, 2)[1]; };
   const min = Number(opt('--min') ?? 5), write = opt('--write'), checked = opt('--check'), labels = opt('--labels');
   const [spec] = argv;
-  if (!spec) { console.error('使い方はファイルの先頭を参照'); process.exit(2); }
+  if (!spec) { console.error('使い方: list_cases.cjs <テスト本体.spec.ts> [--write|--check <03_test_spec.md>] [--min 件数] [--labels json]（詳しくはファイルの先頭）'); process.exit(2); }
   const id = path.basename(spec).match(/^[A-Z]+-\d+/)?.[0];
   const near = path.resolve(path.dirname(spec), '../../data', id ?? '', 'case_labels.json');
   const file = labels ?? (fs.existsSync(near) ? near : undefined);

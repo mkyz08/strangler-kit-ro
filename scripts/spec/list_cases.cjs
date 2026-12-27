@@ -227,6 +227,8 @@ function check(doc, body, counts, min = 5) {
   else if (doc.slice(a, b).trim() !== body.trim()) problems.push('一覧がテストのコードと違う（--write で書き直し、本文の参照も見直す）');
   const prose = doc.slice(0, a) + doc.slice(b);
   for (const m of prose.matchAll(/(?<![\w#-])(\d{2})#(\d+)(?:〜(?:\d{2})?#(\d+))?/g)) {
+    // 「SCR-045の31#2」「SCR-045（会員登録）の31#2」は、ほかの単位の参照なので調べない
+    if (/(?:SCR|BAT|RPT|IF)-\d{3}(?:（[^（）]*）)?の$/.test(prose.slice(0, m.index))) continue;
     const max = counts[m[1]];
     if (!max || Number(m[2]) < 1 || Number(m[3] ?? m[2]) > max) problems.push(`参照「${m[0]}」に当たるテストが無い（${m[1]}は${max ?? 0}件）`);
   }
@@ -271,6 +273,7 @@ test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
     ['ずれが無ければ問題なし', check(doc, body, counts).length === 0],
     ['一覧のずれを見つける', check(doc.replace('上限', '下限'), body, counts).length === 1],
     ['範囲外の参照を見つける', check(doc.replace('01#2 と', '01#3 と'), body, counts).length === 1],
+    ['ほかの単位の参照は調べない', check(doc.replace('01#2 と', 'SCR-045（会員登録）の31#2 と'), body, counts).length === 0],
     ['印が無くても、展開したケースが無ければ問題なし', check('本文 04#1', body, counts, 3).length === 0],
     ['印が無く、展開したケースがあれば知らせる', check('本文', body, counts, 2).length === 1],
     ['範囲の終わりの超過を見つける', check(doc.replace('〜#2', '〜#9'), body, counts).length === 1],

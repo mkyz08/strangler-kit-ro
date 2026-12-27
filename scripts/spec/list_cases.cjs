@@ -83,9 +83,10 @@ function wrapLoops(src) {
   return out + src.slice(at);
 }
 /** 何をしても自分を返す代用品（import した補助関数・Page Object の代わり） */
+let onCall = () => {};
 const dummy = new Proxy(function () {}, {
   get: (_, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => '（実行時の値）' : k === 'then' ? undefined : dummy),
-  apply: () => dummy, construct: () => dummy,
+  apply: (_, __, a) => { onCall(a); return dummy; }, construct: () => dummy,
 });
 
 /** テスト本体を登録だけ動かし、[{ title, item }] を返す */
@@ -112,7 +113,11 @@ function collect(source) {
   test.extend = () => test;
   // 共通部品で作った別名のテスト関数（deviceTest 等）も、登録として数える
   const runners = names.filter((n) => /test$/i.test(n) || aliases.includes(n)), stubs = names.filter((n) => !runners.includes(n));
-  new Function('__each', '__dirname', '__filename', ...runners, ...stubs, `"use strict";${wrapLoops(src)}`)(each, '.', '.', ...runners.map(() => test), ...stubs.map(() => dummy));
+  // 共通部品が作って返したテスト関数（const test = withSharedRun(準備) 等）は、題を付けて呼ばれたら登録として数える
+  onCall = (a) => { if (/^TC-[A-Z]+-\d+-\d+/.test(a[0]) && typeof a[a.length - 1] === 'function') test(a[0]); };
+  // 取り込んだ関数そのものは数えない（処理の中で登録する部品かもしれないので、読み取れないケースとして知らせる）
+  const stub = new Proxy(function () {}, { get: (_, k) => dummy[k], apply: () => dummy, construct: () => dummy });
+  new Function('__each', '__dirname', '__filename', ...runners, ...stubs, `"use strict";${wrapLoops(src)}`)(each, '.', '.', ...runners.map(() => test), ...stubs.map(() => stub));
   // 題がコードにあるのに登録されなかったケース（読み取れない書き方）を、黙って落とさない
   const seen = new Set(found.map((f) => f.title.match(/^TC-[A-Z]+-\d+-\d+/)?.[0]));
   const missing = [...new Set([...src.matchAll(/\w\(\s*[`'"](TC-[A-Z]+-\d+-\d+)/g)].map((m) => m[1]))].filter((id) => !seen.has(id));
@@ -278,6 +283,8 @@ test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
     ['印が無く、展開したケースがあれば知らせる', check('本文', body, counts, 2).length === 1],
     ['範囲の終わりの超過を見つける', check(doc.replace('〜#2', '〜#9'), body, counts).length === 1],
   ];
+  const made = collect("import { share } from './y';\nconst made = share(async () => {});\nconst test = (t: string, f: () => void) => made(t, { tag: [] }, () => f());\nfor (const x of [1, 2]) test(`TC-SCR-001-08 ${x}`, () => {});");
+  ok.push(['部品が返したテスト関数も数える', made.length === 2 && made[1].item === 2]);
   let missed = '';
   try { collect("import { it } from './x';\nit('TC-SCR-001-09 別の関数', () => {});"); } catch (e) { missed = e.message; }
   ok.push(['読み取れないケースを知らせる', missed.includes('TC-SCR-001-09')]);

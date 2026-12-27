@@ -40,6 +40,7 @@
 
 ### 修正
 
+- `list_cases.cjs`: 共通部品が作って返したテスト関数（`const test = withSharedRun(準備)`）で書いたケースを、読み取れずに止まっていた（balakaの検証。定期取引のバッチ）。
 - `list_cases.cjs --check`: 「SCR-045の31#2」のような、ほかの単位のケースの参照を誤りとしていた（EC-CUBE 2の検証）。
 - `list_cases.cjs --check`: 5件以上に展開したケースが無く、文書に一覧の印も無いときに止まっていた（EC-CUBE 2の検証）。
 - `ledger.py check`・`check_readability.py`・`check_tables.py`・`split_sentences.py`: ハイフンが2つの区切り（`--:`）の表を、見出しの無い表と誤っていた（EC-CUBE 2の検証）。

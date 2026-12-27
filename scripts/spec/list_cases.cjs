@@ -7,6 +7,7 @@
  *   node scripts/spec/list_cases.cjs <テスト本体.spec.ts>                          一覧を出す
  *   node scripts/spec/list_cases.cjs <テスト本体.spec.ts> --write <03_test_spec.md>  文書の印の間を書き換える
  *   node scripts/spec/list_cases.cjs <テスト本体.spec.ts> --check <03_test_spec.md>  文書とコードのずれを点検する
+ *                                                                                （5件以上の展開が無ければ、文書に印が無くてよい）
  *   node scripts/spec/list_cases.cjs --self-test
  *   --min <件数>      一覧にする最小の件数（既定5）
  *   --labels <json>   名前と値の読み替え。既定は tests/data/<ID>/case_labels.json（あれば）
@@ -217,9 +218,13 @@ function between(doc) {
   return [a + BEGIN.length, b];
 }
 /** 文書のずれと、範囲に無い参照を返す */
-function check(doc, body, counts) {
-  const problems = [], [a, b] = between(doc);
-  if (doc.slice(a, b).trim() !== body.trim()) problems.push('一覧がテストのコードと違う（--write で書き直し、本文の参照も見直す）');
+function check(doc, body, counts, min = 5) {
+  const problems = [], many = Object.keys(counts).filter((k) => counts[k] >= min);
+  // 5件以上に展開したケースが無い文書は、§3.1が「なし」で印も無くてよい
+  const none = !doc.includes(BEGIN) && !doc.includes(END);
+  const [a, b] = none ? [doc.length, doc.length] : between(doc);
+  if (none) { if (many.length) problems.push(`一覧の印が無い（${min}件以上に展開したケース: ${many.join('、')}）`); }
+  else if (doc.slice(a, b).trim() !== body.trim()) problems.push('一覧がテストのコードと違う（--write で書き直し、本文の参照も見直す）');
   const prose = doc.slice(0, a) + doc.slice(b);
   for (const m of prose.matchAll(/(?<![\w#-])(\d{2})#(\d+)(?:〜(?:\d{2})?#(\d+))?/g)) {
     const max = counts[m[1]];
@@ -266,6 +271,8 @@ test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
     ['ずれが無ければ問題なし', check(doc, body, counts).length === 0],
     ['一覧のずれを見つける', check(doc.replace('上限', '下限'), body, counts).length === 1],
     ['範囲外の参照を見つける', check(doc.replace('01#2 と', '01#3 と'), body, counts).length === 1],
+    ['印が無くても、展開したケースが無ければ問題なし', check('本文 04#1', body, counts, 3).length === 0],
+    ['印が無く、展開したケースがあれば知らせる', check('本文', body, counts, 2).length === 1],
     ['範囲の終わりの超過を見つける', check(doc.replace('〜#2', '〜#9'), body, counts).length === 1],
   ];
   let missed = '';
@@ -291,7 +298,7 @@ function main(argv) {
     fs.writeFileSync(write, `${doc.slice(0, a)}\n${body}\n${doc.slice(b)}`);
   }
   if (write || checked) {
-    const problems = check(fs.readFileSync(write ?? checked, 'utf8'), body, counts);
+    const problems = check(fs.readFileSync(write ?? checked, 'utf8'), body, counts, min);
     for (const p of problems) console.log(`問題: ${p}`);
     console.log(`テスト ${total}件、問題 ${problems.length}件`);
     process.exit(problems.length ? 1 : 0);

@@ -36,6 +36,9 @@
 
 ### 変更
 
+- `test_request_template.md`「流す前の点検」に「設定と要求の値の出所」の型、`test_execution.md`に記録のCookieを伏せる決まり（balakaの検証。公開側フォーム）。
+- `test_execution.md`・`shared_env.py`: 起動し直しを含むテストの分け方と、アプリの設定・コンテナの状態の照合、写しを流すときの注意（balakaの検証）。
+- `test_execution.md`: 指摘を直す途中は直したテストだけを流し、単位の全件は全部直した後の1回にする。5回の連続実行は、失敗したことのあるテスト・時刻・同時の操作・再送だけに絞る（待つだけのテストは1回）。`test-engineer`・`verify-spec`・様式も合わせた（balakaの検証。1件あたり約16回流していた）。
 - `shared_env.py`の照合は、問い合わせを4つずつ並べて流す（21項目で12秒→4秒）。`java_spring.py`も速くした（10秒→6秒。balakaの検証）。
 - `architecture_overview_template.md` §11: 依存ライブラリの表（名前・版・関わる挙動・実機での結果）。`kickoff-spec`と`setup-test-env`ステップ7.5の結果を書く場所（EC-CUBE 2の検証）。
 - `test_execution.md`: ファイル付きのフォームを再読み込みで再送するテストは、ディスク上のファイルを使う（EC-CUBE 2の検証）。

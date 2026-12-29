@@ -23,7 +23,9 @@
  *                                                // ほかに { "goto": "相対URL" }・{ "select": ["#id", "値"] }・{ "wait": ミリ秒 }（アニメーションの終わりを待つ）。上から順に行う
  *     "marks": [{ "no": 1, "sel": "h1" }, { "no": 20, "sel": "input[name=chkSelect]", "nth": 0, "side": "right" }],
  *                                                // no は文字列でもよい（"C-10"・"列2"）。sel は見た目の部品を指す（select2 等で包まれるかは画面ごとに確かめ、決め打ちしない）
+ *                                                // fit: "text" で、要素の全幅でなく中の文字の幅を囲む（ブロック要素が縦に詰まる所で、番号が文字に重ならない）
  *                                                // side: 番号の位置。"left"（左上。既定）か "right"（右。小さい部品が並ぶとき）
+ *     "fit": "main",                             // 省略可。内側の枠でスクロールする画面（fullPageでは下が写らない）は、その枠を指すと、中身の高さに窓を合わせる
  *     "padding": 24,                             // 印を付けた要素を囲む範囲だけを切り出す。省略時はページ全体
  *     "locale": "ja-JP", "timezoneId": "Asia/Tokyo"   // 省略時は tests/playwright.config.ts の値（テストと同じ表示にする）。文字で書かれていなければ環境変数 TARGET_LOCALE・TARGET_TIMEZONE、それも無ければ ja-JP・Asia/Tokyo
  *   }
@@ -107,15 +109,30 @@ async function main() {
       if (a.click) { await page.locator(a.click).first().click(); await page.waitForLoadState('networkidle'); }
       if (a.wait) await page.waitForTimeout(a.wait);
     }
+    if (cfg.fit) {
+      const extra = await page.locator(cfg.fit).first().evaluate(el => el.scrollHeight - el.clientHeight);
+      if (extra > 0) { await page.setViewportSize({ width: w, height: h + extra }); await page.waitForTimeout(300); }
+    }
     const missing = [];
     const boxes = [];
     for (const m of cfg.marks) {
       const loc = page.locator(m.sel).nth(m.nth || 0);
       if (await loc.count() === 0) { missing.push(m.no); continue; }
-      const bb = await loc.boundingBox();
+      let bb = await loc.boundingBox();
+      if (bb && m.fit === 'text') bb = (await loc.evaluate(el => {
+        const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect();
+        return b.width ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+      })) || bb;
       if (!bb) { missing.push(m.no); continue; }
       boxes.push({ no: m.no, side: m.side || 'left', ...bb });
     }
+    // 番号の丸が重なる組を知らせる（どちらかの side を変えるか、fit を指定する）
+    const at = b => ({ x: Math.max(0, b.side === 'right' ? b.x + b.width + 4 : b.x - 12), y: Math.max(0, b.side === 'right' ? b.y + b.height / 2 - 10 : b.y - 14) });
+    const overlaps = [];
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => {
+      const p = at(a), q = at(b);
+      if (Math.abs(p.x - q.x) < 20 && Math.abs(p.y - q.y) < 20) overlaps.push(`${a.no}と${b.no}`);
+    }));
     const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
     await page.evaluate(({ boxes, scroll }) => {
       for (const b of boxes) {
@@ -145,6 +162,7 @@ async function main() {
       await page.screenshot({ path: out, fullPage: true });
     }
     console.log(`書いた: ${out}（印 ${boxes.length} 個）`);
+    if (overlaps.length) console.log(`番号が重なる: ${overlaps.join(', ')}`);
     if (missing.length) console.log(`見つからない項目の番号: ${missing.join(', ')}（この状態の画面に出ない項目か、セレクタの誤り）`);
   } finally {
     await browser.close();

@@ -264,6 +264,28 @@ def test_files(docs):
     return [p for d in ("specs", "pages", "lib") for p in sorted((base / d).rglob("*")) if p.suffix in (".ts", ".js")]
 
 
+def untagged_bugs(docs, rows):
+    """題に「現行のバグ」の台帳IDがあるのに、@legacy-bugが付いていないテスト（値の表からタグを作る行は拾わない）。"""
+    bugs = {c[0] for c in rows if len(c) > 2 and c[2] == "現行のバグ"}
+    out = []
+    for p in test_files(docs):
+        if not p.name.endswith(".spec.ts"):
+            continue
+        lines = p.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            m = re.match(r"\s*(?:test|\w*Test)\(\s*(['\"`])(TC-.*?)\1", line)
+            if not m:
+                continue
+            ids = [x for x in re.findall(r"FND-[A-Z]+(?:-\d{3})?-\d+", m.group(2)) if x in bugs]
+            head = " ".join(lines[i:i + 2]).split("async")[0]
+            # 題の後ろの引数。定数（BUG等）で渡すタグは中身が分からないので、付いているとみなす
+            rest = head[m.end():].lstrip(" ,")
+            tagged = "legacy-bug" in head or (rest and not rest.startswith(("{", "(", ")")))
+            if ids and not tagged and not re.search(r"tag:\s*[A-Za-z_]", rest):
+                out.append(f"{p.name}:{i + 1} {'・'.join(ids)}")
+    return out
+
+
 def finding_fill(a):
     d = Doc(docs_path(a, "課題台帳.md"))
     ids = {d.cells(d.lines[i])[0] for i in d.table_rows(d.find_header("| ID |", "件名", "分類", "発見者"))}
@@ -631,6 +653,11 @@ def check(a):
             m = re.search(r"FND-[A-Z]+(?:-\d{3})?-\?\d*", line)
             if m:
                 prov_test.append(f"{p.name}:{no} {m.group(0)}")
+    untagged = untagged_bugs(a.docs, rows)
+    print("（参考）現行のバグの台帳IDがあるのに@legacy-bugの無いテスト（正しい挙動を確かめる行なら、そのままでよい）",
+          "なし" if not untagged else f"{len(untagged)}件")
+    for b in untagged:
+        print("  ", b)
     print("テストの仮の台帳ID", "なし" if not prov_test else f"{len(prov_test)}件")
     for b in prov_test:
         print("  ", b)

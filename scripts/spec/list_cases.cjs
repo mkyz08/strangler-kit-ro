@@ -234,13 +234,16 @@ function between(doc) {
   return [a + BEGIN.length, b];
 }
 /** 文書のずれと、範囲に無い参照を返す */
+// 台帳IDの後ろに足した件名（annotate_names.py）は、一覧のずれに数えない
+const dropTitles = (s) => s.replace(/(FND-[A-Z]+(?:-\d{3})?-\d+)（(?:[^（）]|（[^（）]*）)*）/g, '$1');
+
 function check(doc, body, counts, min = 5) {
   const problems = [], many = Object.keys(counts).filter((k) => counts[k] >= min);
   // 5件以上に展開したケースが無い文書は、§3.1が「なし」で印も無くてよい
   const none = !doc.includes(BEGIN) && !doc.includes(END);
   const [a, b] = none ? [doc.length, doc.length] : between(doc);
   if (none) { if (many.length) problems.push(`一覧の印が無い（${min}件以上に展開したケース: ${many.join('、')}）`); }
-  else if (doc.slice(a, b).trim() !== body.trim()) problems.push('一覧がテストのコードと違う（--write で書き直し、本文の参照も見直す）');
+  else if (dropTitles(doc.slice(a, b).trim()) !== dropTitles(body.trim())) problems.push('一覧がテストのコードと違う（--write で書き直し、本文の参照も見直す）');
   const prose = doc.slice(0, a) + doc.slice(b);
   for (const m of prose.matchAll(/(?<![\w#-])(\d{2})#(\d+)(?:〜(?:\d{2})?#(\d+))?/g)) {
     // 「SCR-045の31#2」「SCR-045（会員登録）の31#2」は、ほかの単位の参照なので調べない
@@ -287,6 +290,8 @@ test.describe('SCR-001 x', { tag: '@SCR-001' }, () => {
     ['入れ物の中の項目を1段上げる', single.includes('| 06#1 | 入れ物 | sex＝男性 | なし |')],
     ['少ないケースは出さない', !body.includes('04#1')],
     ['ずれが無ければ問題なし', check(doc, body, counts).length === 0],
+    ['台帳IDの後ろの件名は、ずれに数えない', check(doc.replace('上限', '上限 FND-SCR-001-01（件名（補足））'), body.replace('上限', '上限 FND-SCR-001-01'), counts).length === 0],
+    ['台帳IDの違いは、ずれに数える', check(doc.replace('上限', '上限 FND-SCR-001-02（件名）'), body.replace('上限', '上限 FND-SCR-001-01'), counts).length === 1],
     ['一覧のずれを見つける', check(doc.replace('上限', '下限'), body, counts).length === 1],
     ['範囲外の参照を見つける', check(doc.replace('01#2 と', '01#3 と'), body, counts).length === 1],
     ['ほかの単位の参照は調べない', check(doc.replace('01#2 と', 'SCR-045（会員登録）の31#2 と'), body, counts).length === 0],

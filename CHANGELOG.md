@@ -9,6 +9,10 @@
 
 ### 追加
 
+- balakaの検証（11画面・帳票のテストとレビュー）の改善35件（提案No.168〜202）:
+  - 点検のスクリプト: `list_cases.cjs --check`は台帳IDの後ろの件名をずれに数えない。`ledger.py check`は「現行のバグ」の台帳IDがあるのに`@legacy-bug`の無いテストを出す。`numbered_screenshot.cjs`に`fit`（内側の枠の高さに窓を合わせる、文字の幅で囲む）と番号の重なりの警告。
+  - ルール: `java.md`にJV-77〜79・101（htmxの履歴の控え、`th:inline`で画面が途中で切れる、CSSの後勝ちで隠した要素が見える、誤りで戻る画面の送信先）とJV-43の版ごとの違い、`postgresql.md` PG-04にJPQLの`like`、`writing_style.md`に実機の観察・訂正の印、`test_execution.md`に流し直しと照合の結果の記録。
+  - テンプレート・手順: 空振りの型3つと依頼の決まり、パターンガイドの一覧・詳細の観点、帳票の応答の一覧とデータの条件、空欄のときに送る値、ログのレベル、取消の参照元、メッセージの文言が2つある行、`shared_env.py run`の例と観察の`actionTimeout`、仕様書への反映漏れの確認、節ごとの保存、チェックリストの対応状況の書き方。
 - `docs/rules/lang/java.md` JV-100（JPAの検査が動く時点で応答が変わる）、`file_output.md` FILE-41に改ページのデータの作り方、`list_cases.cjs`の`columns`を値が1つだけの表にも使えるようにした（balakaの検証）。
 - `test_spec_template.md` §2.1に誤りの重なりと、断らない操作との組の書き方と「空きは無い」と書く前の見直し（桁区切り・日付のずれ・要求の言語・丸めの半分・行き先の単位等）、§7に見直しの時期、`request_spec_template.md` §3にチェックを1行に1つ書く決まり、`test_execution.md`に全件の出力の残し方（balakaの検証。網羅の考え方のレビュー）。
 - `test_request_template.md`「流す前の点検」に「部分だけの比較」「ほかの行の該当データ」の型と、前提をSQLで作ったバグのケースの注意（balakaの検証。完了した単位の見直し）。

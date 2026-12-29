@@ -166,7 +166,7 @@
 ```ts
 import base from '<プロジェクトの絶対パス>/tests/playwright.config';
 export default { ...base, testDir: __dirname, testMatch: '*.obs.ts', reporter: 'line',
-  outputDir: __dirname + '/out', use: { ...base.use, trace: 'off' as const } }; // トレースには入力した値が残るので切る
+  outputDir: __dirname + '/out', use: { ...base.use, trace: 'off' as const, actionTimeout: 10_000 } }; // トレースには入力した値が残るので切る
 ```
 
 秘密の値（トークン・鍵・QRコード等）が出る画面は、伏せてから撮る（`page.screenshot({ path, mask: [page.getByTestId('secret')] })`。URL・メールの本文に出る値も確かめる）。
@@ -175,6 +175,7 @@ export default { ...base, testDir: __dirname, testMatch: '*.obs.ts', reporter: '
 
 - 全件: `cd tests && npx playwright test`
 - 単位ごと: `npx playwright test --grep @<単位ID>`
+- 環境を共有しているとき: `python3 -I scripts/env/shared_env.py run --who "<単位ID> <作業>" -- bash -c 'cd tests && npx playwright test --grep @<単位ID>'`（`--who`は必須。落とすとテストは始まらない。出力をパイプや後続のコマンドにつなぐと、終了コードが0に見えるので、件数の行を確かめる）
 - 安定性の確認（不安定になりやすいテストだけ。`docs/rules/test_execution.md` §2）: `npx playwright test --grep "TC-<単位ID>-(05|12)" --repeat-each=5`
 - 並列実行（既定値: `workers: 1`。`@exclusive`の付かないテストでデータを分離できたら増やしてよい）:
 - 結果の保存（既定値: `playwright-report/`。各単位の`03_test_spec.md`には件数と失敗の内容を転記する）:

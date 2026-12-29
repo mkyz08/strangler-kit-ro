@@ -97,6 +97,7 @@
    `specify preset resolve spec-template`・`specify preset resolve speckit.specify`で効いていることを確かめる
    （`docs/templates/speckit_preset/README.md`）。Spec Kitの本体（`.specify/templates/*.md`・`.claude/skills/speckit-*/SKILL.md`）は
    更新で上書きされるので直さない。`.specify/templates/overrides/`はプリセットより優先されるので置かない。
+   - フォルダ名: `specs/NNN-<英語の短い名前>_<日本語名>`（`speckit-specify`の前に足す指示で決める。本書の`specs/NNN-<変更名>/`の`<変更名>`はこの形）。
    - ガード: `speckit-specify`の前に足す（既存の変更の見直し、「完了」でない単位、挙動を変えない作業では新しい`specs/NNN`を作らずに止める）。
    - spec: 人が正本を開かずに承認できる章（改修の要点・振る舞いの変更前と変更後〈B-xx〉・画面・データ・テストへの影響・影響範囲と正本への影響の要約）。
      正本の書き換え（影響する現行仕様・変更前/変更後・調べて変えない箇所）は`speckit_canon_delta_template.md`から`canon-delta.md`を作って書く（plan で）。

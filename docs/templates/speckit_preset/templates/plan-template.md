@@ -1,16 +1,16 @@
-# Implementation Plan: [FEATURE]
+# Implementation Plan（実装計画）: [FEATURE]
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+**Branch**（ブランチ）: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
 
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+**Input**（入力）: Feature specification from `/specs/[###-feature-name]/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
+**Note**（注）: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
-## Summary
+## Summary（要約）
 
 [Extract from feature spec: primary requirement + technical approach from research]
 
-## Technical Context
+## Technical Context（技術の前提）
 
 <!--
   ACTION REQUIRED: Replace the content in this section with the technical details
@@ -42,7 +42,7 @@
 
 **Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
-## Constitution Check
+## Constitution Check（憲法との適合）
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
@@ -65,9 +65,9 @@
     改修前の失敗は最初に食い違う確認しか示さないので、後ろの確認が効くかは個別に考える）
 -->
 
-## Project Structure
+## Project Structure（構成）
 
-### Documentation (this feature)
+### Documentation (this feature)（この改修の文書）
 
 ```text
 specs/[###-feature]/
@@ -80,7 +80,7 @@ specs/[###-feature]/
 └── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
 ```
 
-### Source Code (repository root)
+### Source Code (repository root)（ソース）
 <!--
   本プロジェクトの規約: 改修するソースは `src/` 配下（CLAUDE.md の「改修の工程」の節。`legacy/` は元の現行ソースで
   参照専用。現行の環境への反映の方法もそこに書いてある）。変更するファイルを実際のパスで挙げる。
@@ -129,10 +129,10 @@ ios/ or android/
 └── [platform-specific structure: feature modules, UI flows, platform tests]
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
+**Structure Decision**（構成の決定）: [Document the selected structure and reference the real
 directories captured above]
 
-## Complexity Tracking
+## Complexity Tracking（逸脱の理由）
 
 > **Fill ONLY if Constitution Check has violations that must be justified**
 

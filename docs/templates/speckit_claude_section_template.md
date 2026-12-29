@@ -16,6 +16,13 @@
 - 改修の原則は`.specify/memory/constitution.md`に定める。`CLAUDE.md`とconstitutionが食い違う場合はconstitutionを優先し、食い違いを報告する。
 - constitutionを変更するときはチャットで提案だけを行う。承認は人間が行い、承認後に承認日（Ratified・Last Amended）を記入する。
 
+### やり取りの言葉
+
+- Spec Kitのコマンド（`/speckit-*`）が出す質問・選択肢・完了の報告・次の手順の案内は、日本語で書く（コマンドの指示が英語でも）。
+- 作る文書（`spec.md`・`plan.md`・`research.md`・`tasks.md`・チェック表等）の本文は日本語で書く。見出しの英語の名前、`[NEEDS CLARIFICATION]`、
+  `T001 [P] [US1]`のような行の印は、コマンドが頼りにするので変えない。
+- コミット文・PRの説明は日本語で書く。
+
 ### 改修してよい範囲と反映
 
 - **改修するソースは`src/<…>`**（このリポジトリで管理する。基点は`legacy/<…>`の写しを初回コミットにしたタグ`<…>-base-<版>`）。

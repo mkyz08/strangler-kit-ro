@@ -3,23 +3,23 @@
 description: "Task list template for feature implementation"
 ---
 
-# Tasks: [FEATURE NAME]
+# Tasks（作業一覧）: [FEATURE NAME]
 
-**Input**: Design documents from `/specs/[###-feature-name]/`
+**Input**（入力）: Design documents from `/specs/[###-feature-name]/`
 
-**Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
+**Prerequisites**（先に要るもの）: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+**Tests**（テスト）: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
 
-**Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
+**Organization**（まとめ方）: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
-## Format: `[ID] [P?] [Story] Description`
+## Format: `[ID] [P?] [Story] Description`（行の書き方）
 
 - **[P]**: Can run in parallel (different files, no dependencies)
 - **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
 - Include exact file paths in descriptions
 
-## Path Conventions
+## Path Conventions（パスの決まり）
 
 - **Single project**: `src/`, `tests/` at repository root
 - **Web app**: `backend/src/`, `frontend/src/`
@@ -45,9 +45,9 @@ description: "Task list template for feature implementation"
   ============================================================================
 -->
 
-## Phase 1: Setup (Shared Infrastructure)
+## Phase 1: Setup (Shared Infrastructure)（準備）
 
-**Purpose**: Project initialization and basic structure
+**Purpose**（目的）: Project initialization and basic structure
 
 - [ ] T001 Create project structure per implementation plan
 - [ ] T002 Initialize [language] project with [framework] dependencies
@@ -55,9 +55,9 @@ description: "Task list template for feature implementation"
 
 ---
 
-## Phase 2: Foundational (Blocking Prerequisites)
+## Phase 2: Foundational (Blocking Prerequisites)（土台）
 
-**Purpose**: Core infrastructure that MUST be complete before ANY user story can be implemented
+**Purpose**（目的）: Core infrastructure that MUST be complete before ANY user story can be implemented
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
@@ -70,24 +70,24 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T008 Configure error handling and logging infrastructure
 - [ ] T009 Setup environment configuration management
 
-**Checkpoint**: Foundation ready - user story implementation can now begin in parallel
+**Checkpoint**（区切り）: Foundation ready - user story implementation can now begin in parallel
 
 ---
 
-## Phase 3: User Story 1 - [Title] (Priority: P1) 🎯 MVP
+## Phase 3: User Story 1 - [Title] (Priority: P1) 🎯 MVP（利用者の場面）
 
-**Goal**: [Brief description of what this story delivers]
+**Goal**（狙い）: [Brief description of what this story delivers]
 
-**Independent Test**: [How to verify this story works on its own]
+**Independent Test**（単独で確かめる方法）: [How to verify this story works on its own]
 
-### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️（この場面のテスト）
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
 - [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
 - [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
 
-### Implementation for User Story 1
+### Implementation for User Story 1（この場面の実装）
 
 - [ ] T012 [P] [US1] Create [Entity1] model in src/models/[entity1].py
 - [ ] T013 [P] [US1] Create [Entity2] model in src/models/[entity2].py
@@ -96,50 +96,50 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T016 [US1] Add validation and error handling
 - [ ] T017 [US1] Add logging for user story 1 operations
 
-**Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
+**Checkpoint**（区切り）: At this point, User Story 1 should be fully functional and testable independently
 
 ---
 
-## Phase 4: User Story 2 - [Title] (Priority: P2)
+## Phase 4: User Story 2 - [Title] (Priority: P2)（利用者の場面）
 
-**Goal**: [Brief description of what this story delivers]
+**Goal**（狙い）: [Brief description of what this story delivers]
 
-**Independent Test**: [How to verify this story works on its own]
+**Independent Test**（単独で確かめる方法）: [How to verify this story works on its own]
 
-### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️（この場面のテスト）
 
 - [ ] T018 [P] [US2] Contract test for [endpoint] in tests/contract/test_[name].py
 - [ ] T019 [P] [US2] Integration test for [user journey] in tests/integration/test_[name].py
 
-### Implementation for User Story 2
+### Implementation for User Story 2（この場面の実装）
 
 - [ ] T020 [P] [US2] Create [Entity] model in src/models/[entity].py
 - [ ] T021 [US2] Implement [Service] in src/services/[service].py
 - [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
 - [ ] T023 [US2] Integrate with User Story 1 components (if needed)
 
-**Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
+**Checkpoint**（区切り）: At this point, User Stories 1 AND 2 should both work independently
 
 ---
 
-## Phase 5: User Story 3 - [Title] (Priority: P3)
+## Phase 5: User Story 3 - [Title] (Priority: P3)（利用者の場面）
 
-**Goal**: [Brief description of what this story delivers]
+**Goal**（狙い）: [Brief description of what this story delivers]
 
-**Independent Test**: [How to verify this story works on its own]
+**Independent Test**（単独で確かめる方法）: [How to verify this story works on its own]
 
-### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️（この場面のテスト）
 
 - [ ] T024 [P] [US3] Contract test for [endpoint] in tests/contract/test_[name].py
 - [ ] T025 [P] [US3] Integration test for [user journey] in tests/integration/test_[name].py
 
-### Implementation for User Story 3
+### Implementation for User Story 3（この場面の実装）
 
 - [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
 - [ ] T027 [US3] Implement [Service] in src/services/[service].py
 - [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
 
-**Checkpoint**: All user stories should now be independently functional
+**Checkpoint**（区切り）: All user stories should now be independently functional
 
 ---
 
@@ -149,7 +149,7 @@ Examples of foundational tasks (adjust based on your project):
 
 ## Phase N-1: 正本（現行仕様書・テスト・台帳・一覧類）への反映（本プロジェクトの規約。省略しない）
 
-**Purpose**: 改修の完了 = 正本の更新まで（constitution・`docs/rules/modification_with_speckit.md` §3 の7〜9）。正本は canon-delta.md の「変更前 / 変更後」の表のとおりに書き換え、その場で作文しない。この Phase はメインのセッションが行う（`implementer`には任せない）
+**Purpose**（目的）: 改修の完了 = 正本の更新まで（constitution・`docs/rules/modification_with_speckit.md` §3 の7〜9）。正本は canon-delta.md の「変更前 / 変更後」の表のとおりに書き換え、その場で作文しない。この Phase はメインのセッションが行う（`implementer`には任せない）
 
 - [ ] TXXX 改修したコードが読むクエリ・入力ごとに、正本の画面仕様書§9（隠れた仕様）とリクエスト仕様書§3（不正値・最終応答の一覧）の行を引き、実機で1回ずつ確かめる（テストの無い組み合わせの退行を見つける。結果を tasks.md の該当タスクに書く。`docs/rules/modification_with_speckit.md` §3.1「実装の確認の範囲」）
 - [ ] TXXX テストの全件実行（`npx playwright test`）。改修の対象でないテストの失敗は意図しない影響として原因を調べる（期待値を直して合格させない）
@@ -172,9 +172,9 @@ Examples of foundational tasks (adjust based on your project):
 
 ---
 
-## Dependencies & Execution Order
+## Dependencies & Execution Order（依存と実行の順）
 
-### Phase Dependencies
+### Phase Dependencies（フェーズの依存）
 
 - **Setup (Phase 1)**: No dependencies - can start immediately
 - **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
@@ -183,13 +183,13 @@ Examples of foundational tasks (adjust based on your project):
   - Or sequentially in priority order (P1 → P2 → P3)
 - **Polish (Final Phase)**: Depends on all desired user stories being complete
 
-### User Story Dependencies
+### User Story Dependencies（場面どうしの依存）
 
 - **User Story 1 (P1)**: Can start after Foundational (Phase 2) - No dependencies on other stories
 - **User Story 2 (P2)**: Can start after Foundational (Phase 2) - May integrate with US1 but should be independently testable
 - **User Story 3 (P3)**: Can start after Foundational (Phase 2) - May integrate with US1/US2 but should be independently testable
 
-### Within Each User Story
+### Within Each User Story（場面の中の順）
 
 - 本プロジェクトの規約: 各ユーザーストーリーは「テストの期待値の変更・追加（spec.md の「テストへの影響」のとおり。
   改修前の現行で失敗することを確かめる）」→「src/ の改修」→「現行の環境への反映」→「その単位のテストの実行」の順にする
@@ -199,7 +199,7 @@ Examples of foundational tasks (adjust based on your project):
 - Core implementation before integration
 - Story complete before moving to next priority
 
-### Parallel Opportunities
+### Parallel Opportunities（並行できる作業）
 
 - All Setup tasks marked [P] can run in parallel
 - All Foundational tasks marked [P] can run in parallel (within Phase 2)
@@ -210,7 +210,7 @@ Examples of foundational tasks (adjust based on your project):
 
 ---
 
-## Parallel Example: User Story 1
+## Parallel Example: User Story 1（並行の例）
 
 ```bash
 # Launch all tests for User Story 1 together (if tests requested):
@@ -224,9 +224,9 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 
 ---
 
-## Implementation Strategy
+## Implementation Strategy（進め方）
 
-### MVP First (User Story 1 Only)
+### MVP First (User Story 1 Only)（最小の形を先に）
 
 1. Complete Phase 1: Setup
 2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
@@ -234,7 +234,7 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 4. **STOP and VALIDATE**: Test User Story 1 independently
 5. Deploy/demo if ready
 
-### Incremental Delivery
+### Incremental Delivery（段階的な引き渡し）
 
 1. Complete Setup + Foundational → Foundation ready
 2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
@@ -242,7 +242,7 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 4. Add User Story 3 → Test independently → Deploy/Demo
 5. Each story adds value without breaking previous stories
 
-### Parallel Team Strategy
+### Parallel Team Strategy（並行して進める場合）
 
 With multiple developers:
 
@@ -255,7 +255,7 @@ With multiple developers:
 
 ---
 
-## Notes
+## Notes（注意）
 
 - [P] tasks = different files, no dependencies
 - [Story] label maps task to specific user story for traceability

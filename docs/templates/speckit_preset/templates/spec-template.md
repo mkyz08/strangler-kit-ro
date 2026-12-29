@@ -1,12 +1,12 @@
-# Feature Specification: [FEATURE NAME]
+# Feature Specification（変更仕様）: [FEATURE NAME]
 
-**Feature Branch**: `[###-feature-name]`
+**Feature Branch**（ブランチ）: `[###-feature-name]`
 
-**Created**: [DATE]
+**Created**（作成日）: [DATE]
 
-**Status**: Draft
+**Status**（状態）: Draft
 
-**Input**: User description: "$ARGUMENTS"
+**Input**（入力）: User description: "$ARGUMENTS"
 
 > **この文書の読み方**: レビューと承認はこの spec.md だけで行う（正本〈`docs/`〉を開かなくてよい）。正本の文章をどう書き換えるかは
 > [canon-delta.md](canon-delta.md)（plan の段階で作る）にあり、各書き換えは下の「振る舞いの変更前と変更後」の B-xx のどれかから来ている。
@@ -60,11 +60,11 @@ DBのオブジェクトの件数の増減も書く。無ければこの節を消
 - 直す課題台帳の項目（`FND-…`）と、外す`@legacy-bug`タグ:
 - 自動テストにできない観点と、その確かめ方（「送信を作る必要がある」「権限の無い利用者は画面を開けない」は理由にならないことが多い。ブラウザのCookieの差し替え・画面の書き換え〈選択肢を足す等〉で作れる送信は自動テストにする。手動にするなら、その手順を一度実機で試す）:
 
-## Clarifications
+## Clarifications（確認した事項）
 
 （`/speckit-clarify`が足す。業務判断は`.specify/memory/business-decisions.md`にも1行足す）
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing *(mandatory)*（利用者の場面とテスト）
 
 <!--
   IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
@@ -79,44 +79,44 @@ DBのオブジェクトの件数の増減も書く。無ければこの節を消
   - Demonstrated to users independently
 -->
 
-### User Story 1 - [Brief Title] (Priority: P1)
+### User Story 1 - [Brief Title] (Priority: P1)（利用者の場面）
 
 [Describe this user journey in plain language]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**Why this priority**（この優先度の理由）: [Explain the value and why it has this priority level]
 
-**Independent Test**: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
+**Independent Test**（単独で確かめる方法）: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
 
-**Acceptance Scenarios**:
+**Acceptance Scenarios**（受け入れの場面）:
 
 1. **Given** [initial state], **When** [action], **Then** [expected outcome]
 2. **Given** [initial state], **When** [action], **Then** [expected outcome]
 
 ---
 
-### User Story 2 - [Brief Title] (Priority: P2)
+### User Story 2 - [Brief Title] (Priority: P2)（利用者の場面）
 
 [Describe this user journey in plain language]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**Why this priority**（この優先度の理由）: [Explain the value and why it has this priority level]
 
-**Independent Test**: [Describe how this can be tested independently]
+**Independent Test**（単独で確かめる方法）: [Describe how this can be tested independently]
 
-**Acceptance Scenarios**:
+**Acceptance Scenarios**（受け入れの場面）:
 
 1. **Given** [initial state], **When** [action], **Then** [expected outcome]
 
 ---
 
-### User Story 3 - [Brief Title] (Priority: P3)
+### User Story 3 - [Brief Title] (Priority: P3)（利用者の場面）
 
 [Describe this user journey in plain language]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**Why this priority**（この優先度の理由）: [Explain the value and why it has this priority level]
 
-**Independent Test**: [Describe how this can be tested independently]
+**Independent Test**（単独で確かめる方法）: [Describe how this can be tested independently]
 
-**Acceptance Scenarios**:
+**Acceptance Scenarios**（受け入れの場面）:
 
 1. **Given** [initial state], **When** [action], **Then** [expected outcome]
 
@@ -124,7 +124,7 @@ DBのオブジェクトの件数の増減も書く。無ければこの節を消
 
 [Add more user stories as needed, each with an assigned priority]
 
-### Edge Cases
+### Edge Cases（境界・例外）
 
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.
@@ -134,14 +134,14 @@ DBのオブジェクトの件数の増減も書く。無ければこの節を消
 - What happens when [boundary condition]?
 - How does system handle [error scenario]?
 
-## Requirements *(mandatory)*
+## Requirements *(mandatory)*（要件）
 
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.
   Fill them out with the right functional requirements.
 -->
 
-### Functional Requirements
+### Functional Requirements（機能要件）
 
 - **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
 - **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
@@ -154,26 +154,26 @@ DBのオブジェクトの件数の増減も書く。無ければこの節を消
 - **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
 - **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
-### Key Entities *(include if feature involves data)*
+### Key Entities *(include if feature involves data)*（主なデータ）
 
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
-## Success Criteria *(mandatory)*
+## Success Criteria *(mandatory)*（成功の基準）
 
 <!--
   ACTION REQUIRED: Define measurable success criteria.
   These must be technology-agnostic and measurable.
 -->
 
-### Measurable Outcomes
+### Measurable Outcomes（測れる結果）
 
 - **SC-001**: [Measurable metric, e.g., "Users can complete account creation in under 2 minutes"]
 - **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
 - **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
 - **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
 
-## Assumptions
+## Assumptions（前提）
 
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.

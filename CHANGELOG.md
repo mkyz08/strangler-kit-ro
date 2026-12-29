@@ -7,6 +7,8 @@
 
 ## [未リリース]
 
+## [1.5.0] - 2026-12-29
+
 ### 追加
 
 - balakaの検証（11画面・帳票のテストとレビュー）の改善35件（提案No.168〜202）:
@@ -287,7 +289,8 @@ EC-CUBE 2・Bigcapital・balakaでの検証の改善を取り込んだ。balaka�
   Spec Kit のプリセット（spec・plan・tasks のテンプレートと実行前ガード）、正本を「変更前 / 変更後」の表のとおりに書き換えて
   照合する `check_change.py`。Kartris での改修8件で試行済み。
 
-[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.4.0...HEAD
+[未リリース]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/mkyz08/strangler-kit-ro/compare/v1.1.0...v1.2.0

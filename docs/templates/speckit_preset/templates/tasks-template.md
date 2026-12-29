@@ -63,6 +63,7 @@ description: "Task list template for feature implementation"
 
 Examples of foundational tasks (adjust based on your project):
 
+- [ ] TXXX 画面が変わる改修: **実装を環境へ反映する前に**、変わる画面の状態ごとに設定（`specs/<変更>/images/<名前>.hc.json`。書き方は`scripts/spec/gen_screen_hc.py`の冒頭）を作り、改修前の画面HCを撮る（`cd tests && node ../scripts/spec/numbered_screenshot.cjs ../specs/<変更>/images/<名前>.hc.json --phase 前`）。反映の後は撮り直せない。秘密の値・個人情報が写らないことを確かめる
 - [ ] T004 Setup database schema and migrations framework
 - [ ] T005 [P] Implement authentication/authorization framework
 - [ ] T006 [P] Setup API routing and middleware structure
@@ -155,6 +156,7 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX テストの全件実行（`npx playwright test`）。改修の対象でないテストの失敗は意図しない影響として原因を調べる（期待値を直して合格させない）
 - [ ] TXXX canon-delta.md の`<後で書く: …>`（全件の実行の結果等）を埋める
 - [ ] TXXX 実機で確かめる値（基準のデータでの件数・表示等）を確かめ、画像・サンプルを撮り直す（canon-delta.md「影響する現行仕様」の撮り直し。spec.md「画面の変更前と変更後」の画像も差し替える）。実機と spec.md の振る舞い（B-xx）が食い違えば spec.md を直し、利用者に報告して承認を受け直す
+- [ ] TXXX 画面が変わる改修: テストのデータと基準の状態を改修前と同じにして、同じ設定で改修後を撮り（`--phase 後`）、`python3 -I scripts/spec/gen_screen_hc.py specs/<変更>`で`画面HC.md`を作る（未撮影 0。「前後の画像が同じ」は理由を確かめる）。画像を開いて、変わる所が写り、ほかが変わっていないことを確かめる
 - [ ] TXXX 改修で行がずれた正本の出典を洗い出す: `python3 -I scripts/spec/check_change.py specs/<変更>/canon-delta.md --citations --src src/<名前>`。出たものは canon-delta.md に訂正の行を足す（範囲の中で行が増減したものは、ソースを読んで範囲を決める）
 - [ ] TXXX research.md の判断を、単位の仕様書の「設計上の判断（改修）」に足す行が canon-delta.md にあり、spec.md の B-xx の「理由・決めたこと」と食い違わないことを確かめる（無ければ足す）
 - [ ] TXXX 正本に適用する: `python3 -I scripts/spec/check_change.py specs/<変更>/canon-delta.md --before` → `--apply` → `--after`（すべて「問題なし」。`--before`の B-xx の警告が残れば理由を tasks.md に書く）

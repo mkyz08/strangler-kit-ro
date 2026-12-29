@@ -6,6 +6,10 @@
  * 使い方（tests/ で実行する。Playwright は tests/node_modules のものを使う）:
  *   cd tests && node ../scripts/spec/numbered_screenshot.cjs ../docs/screens/<ID>_<名前>/images/<名前>.marks.json
  *
+ * 改修の画面HC（前後の比較）: 同じ設定に --phase 前 / --phase 後 を付けて撮ると、out の代わりに <設定の名前>_前.png・_後.png に書く
+ * （設定は <名前>.hc.json。marks は省略できる。一覧は scripts/spec/gen_screen_hc.py が作る）。
+ * 改修前の画像は撮り直せないことがあるので、既にある _前.png は --force が無ければ上書きしない。
+ *
  * 設定（JSON。画像と同じフォルダに置き、採取し直せるようにする）:
  *   {
  *     "path": "admin/customers.aspx",           // TARGET_BASE_URL からの相対。path・goto・fill・select の値の ${名前} は環境変数の値になる（管理画面のフォルダ名等。例: "${TARGET_ADMIN_PATH}/order/"）
@@ -70,7 +74,15 @@ function fromConfigFlag(key) {
 
 async function main() {
   const cfgPath = process.argv[2];
-  if (!cfgPath) { console.error('使い方: node numbered_screenshot.cjs <設定.json>'); process.exit(2); }
+  const usage = '使い方: node numbered_screenshot.cjs <設定.json> [--phase 前|後] [--force]';
+  if (!cfgPath) { console.error(usage); process.exit(2); }
+  const opt = process.argv.slice(3);
+  const phase = opt.includes('--phase') ? opt[opt.indexOf('--phase') + 1] : undefined;
+  if (opt.includes('--phase') && phase !== '前' && phase !== '後') { console.error(usage); process.exit(2); }
+  const phaseOut = phase && `${path.basename(cfgPath).replace(/(\.hc)?\.json$/, '')}_${phase}.png`;
+  if (phase === '前' && !opt.includes('--force') && fs.existsSync(path.join(path.dirname(cfgPath), phaseOut))) {
+    console.error(`改修前の画像が既にある: ${phaseOut}（環境が改修前のままだと確かめてから --force を付ける）`); process.exit(2);
+  }
   loadEnv();
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
   const base = process.env.TARGET_BASE_URL;
@@ -115,7 +127,7 @@ async function main() {
     }
     const missing = [];
     const boxes = [];
-    for (const m of cfg.marks) {
+    for (const m of cfg.marks || []) {
       const loc = page.locator(m.sel).nth(m.nth || 0);
       if (await loc.count() === 0) { missing.push(m.no); continue; }
       let bb = await loc.boundingBox();
@@ -150,7 +162,7 @@ async function main() {
         document.body.append(frame, tag);
       }
     }, { boxes, scroll });
-    const out = path.join(path.dirname(cfgPath), cfg.out);
+    const out = path.join(path.dirname(cfgPath), phaseOut || cfg.out);
     if (cfg.padding !== undefined && boxes.length) {
       const p = cfg.padding;
       const x1 = Math.max(0, Math.min(...boxes.map(b => b.x + scroll.x)) - p);

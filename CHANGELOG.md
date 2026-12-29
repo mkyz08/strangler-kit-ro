@@ -9,6 +9,7 @@
 
 ### 追加
 
+- 改修の画面HC: 変わる画面を改修の前後で撮り（`numbered_screenshot.cjs --phase 前|後`）、`gen_screen_hc.py`で`画面HC.md`にまとめる。tasksのテンプレート（0.4.0）と改修の手順書に手順を足した。
 - Spec Kitのプリセット（0.3.0）: 改修のフォルダ名に日本語名を付ける（`specs/NNN-<英語>_<日本語名>`。中のファイル名は変えない）。`specify`・`clarify`に日本の業務の確認、`checklists/requirements.md`の日本語版、spec・plan・tasksの見出しに日本語。改修の`CLAUDE.md`の節にやり取りの言葉の決まり。
 
 ## [1.5.0] - 2026-12-29

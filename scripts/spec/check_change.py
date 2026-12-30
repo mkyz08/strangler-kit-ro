@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""改修の正本の書き換え（`specs/NNN-<変更名>/canon-delta.md`）の「変更前 / 変更後」の表を、正本（現行仕様書）と照合し、正本に適用する。
+"""改修の正本の書き換え（`specs/NNN-<変更名>/正本の書き換え.md`）の「変更前 / 変更後」の表を、正本（現行仕様書）と照合し、正本に適用する。
 
 改修では`docs/`の現行仕様書が正本である（`docs/rules/modification_with_speckit.md`）。同じフォルダの spec.md は人が承認する
-「何をどう変えるか」（振る舞いの変更前と変更後 B-xx）で、canon-delta.md はそれを正本の文章に落とした差分である
+「何をどう変えるか」（振る舞いの変更前と変更後 B-xx）で、正本の書き換え.md はそれを正本の文章に落とした差分である
 （Kartrisの改修010 K-010-6。差分の表を spec.md に書いていたころは、人が正本と見比べないと spec.md を読めなかった）。
-canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の置き換えそのものとして書く。そうすれば、承認された変化と正本に入る文章が
+正本の書き換え.md の「### 変更前 / 変更後」の表を、正本の文章の置き換えそのものとして書く。そうすれば、承認された変化と正本に入る文章が
 食い違わない（Kartrisの検証 C-128。要約で書いた「変更後」は、改訂のときに作文し直すことになり、承認したものと一致しなかった）。
 表を spec.md に書いた古い形の変更（Kartrisの001〜009）も、spec.md を渡せばそのまま扱える。
 
@@ -46,13 +46,13 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
 
 使い方（プロジェクトのルートで）:
 
-  python3 -I scripts/spec/check_change.py <canon-delta.md> --before
+  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --before
       改訂の前: 変更前が正本にちょうど1回あり、変更後がまだ無いこと
-  python3 -I scripts/spec/check_change.py <canon-delta.md> --apply
+  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --apply
       変更前を変更後に置き換える（`<後で書く: …>`の行は飛ばす）
-  python3 -I scripts/spec/check_change.py <canon-delta.md> --after
+  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --after
       改訂の後: 変更前が残っておらず、変更後がちょうど1回あること
-  python3 -I scripts/spec/check_change.py <canon-delta.md> --search 語 [語 ...] [--scope affected]
+  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --search 語 [語 ...] [--scope affected]
       `docs/`の中で語を含む行のうち、表のどの行も触れていない行を「未対応」として出す。
       影響する現行仕様の洗い出しの漏れを見つける（語は台帳ID・旧い文言・変わる前の値・直すバグの言い回し等）。
       `--scope affected`は、表（と「調べて変えない箇所」）の「文書」の列に挙がった文書だけを調べ、その文書の行がすべて`（行: 語）`のとき（台帳・一覧）は
@@ -62,7 +62,7 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
       指定した行だけを扱う。適用の後で表の行を直したとき、直した行だけを適用する
       （`--apply`は適用済みの行〈変更後がもうあり、変更前が無い・`（追加）`の行が既にある〉を「適用済みのため飛ばす」と出して飛ばすので、
       もう一度全体に流しても二重には入らない。Dolibarrの改修001で`（追加）`の24行が二重に入った）
-  python3 -I scripts/spec/check_change.py <canon-delta.md> --citations --src <改修するソースのディレクトリ> [--base master]
+  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --citations --src <改修するソースのディレクトリ> [--base master]
       正本の出典の行番号（`<ファイル名>:<行>`・`:<行>-<行>`）のうち、改修で行がずれた・変わった行を指すものを出す（K-007-4）。
       `--base`（既定: master と今のブランチの分かれ目）から作業中のファイルまでの`git diff`で、改修したファイルの行の対応を作る。
       表のどれかの行の変更後に書いた出典（改修後の行番号）と、変更前で置き換える行にある出典は出さない。
@@ -75,8 +75,8 @@ canon-delta.md の「### 変更前 / 変更後」の表を、正本の文章の�
       作成フォーム:1050-2151）も調べる。同じ語で何度も書くと候補が増える（最初のものを優先）。同じ行のファイル名と候補のうち、
       改修前の該当行と文書の行に共通する語が多いものを指すとみなし、決め手が無いものは「どのソースか確かめる」と出す。
       ファイルの総行数（`card.php`（4,105行））も調べる。みなした先が違うことがあるので、抜き取りでソースと照らす。
-      `--emit <canon-delta-citations.md>`を付けると、行がずれただけの出典の訂正を変更表の形で書き出す（「読み直す」「どのソースか確かめる」と出たものは
-      書かないので、ソースを読んで手で足す）。ずれた出典が多いときに使う（Dolibarrの改修002では1,157行）
+      `--emit <正本の書き換え_行番号.md>`を付けると、行がずれただけの出典の訂正を変更表の形で書き出す（「読み直す」「どのソースか確かめる」と出たものは
+      書かないので、ソースを読んで手で足す）。もうあるファイルを指すと、続きの番号で足す。ずれた出典が多いときに使う（Dolibarrの改修002では1,157行）
 
 --before は、`（追加）`の行について、見出しが文書にあり、その後に表があり、足す行のセルの数が表の見出しの列の数と
 同じことも確かめる（無い・合わないときは、書式の準備として節・表を足すか、行を直す）。
@@ -104,8 +104,8 @@ ADD, DELETE, KEEP = "（追加）", "（削除）", "（変更なし）"
 BLOCK = "（下の文章）"
 EMIT_HEAD = """# 正本の書き換え: 行がずれた出典の訂正
 
-改修でソースの行が増減し、正本が引く出典の行番号がずれたものの訂正だけを集めた表（振る舞いの変化は含まない。振る舞いの変化は`canon-delta.md`）。<br>
-`check_change.py --citations --emit`で作った。`canon-delta.md`より先に`--before`→`--apply`→`--after`する。
+改修でソースの行が増減し、正本が引く出典の行番号がずれたものの訂正だけを集めた表（振る舞いの変化は含まない。振る舞いの変化は`正本の書き換え.md`）。<br>
+`check_change.py --citations --emit`で作った。`正本の書き換え.md`より先に`--before`→`--apply`→`--after`する。
 
 ### 変更前 / 変更後
 
@@ -257,7 +257,7 @@ BEH_NONE = (BEH_RECORD, "—（訂正）")
 
 
 def parse_behaviors(spec: Path) -> list[str] | None:
-    """承認する仕様（canon-delta.md と同じフォルダの spec.md）の「振る舞いの変更前と変更後」の表の B-xx を読む。
+    """承認する仕様（正本の書き換え.md と同じフォルダの spec.md）の「振る舞いの変更前と変更後」の表の B-xx を読む。
     本書が spec.md そのもの（変更表を spec.md に書いた古い形）か、表が無ければ None。"""
     if spec.name == "spec.md":
         return None
@@ -738,7 +738,7 @@ def main() -> int:
                     help="--citations: 正本で略した出典の名前（例: cyan=pdf_cyan.modules.php。`cyan:812`を見る）。何度でも")
     ap.add_argument("--default", action="append", default=[], metavar="文書のパスの一部=ソースのパス",
                     help="--citations: ファイル名を略した出典（`:45`）が指すソース（例: SCR-057_=htdocs/commande/card.php。--src からの相対）。何度でも")
-    ap.add_argument("--emit", type=Path, metavar="ファイル", help="--citations: 行がずれただけの出典の訂正を、変更表の形で新しいファイルに書く")
+    ap.add_argument("--emit", type=Path, metavar="ファイル", help="--citations: 行がずれただけの出典の訂正を、変更表の形で書く（もうあるファイルなら、続きの番号で足す）")
     ap.add_argument("--scope", choices=["affected"], help="--search の範囲を表の「文書」の列の文書に絞る")
     ap.add_argument("--root", type=Path, default=Path("."), help="プロジェクトのルート（既定: 今のディレクトリ）")
     args = ap.parse_args()
@@ -766,12 +766,22 @@ def main() -> int:
                                   capture_output=True, text=True).stdout.strip()
         aliases = dict(a.split("=", 1) for a in args.alias)
         defaults = [tuple(a.split("=", 1)) for a in args.default]
-        if args.emit and args.emit.exists():
-            sys.exit(f"--emit: もうある（上書きしない）: {args.emit}")
+        # 2回目からは同じファイルの表に続きの番号で足す（ファイルを分けると、どれが何の表か分からなくなる。balakaの改修001）
+        have = args.emit.read_text(encoding="utf-8") if args.emit and args.emit.exists() else None
+        if have is not None:
+            before = parse_rows(args.emit)
+            if not re.search(r"^\| \d+ \|.*\Z", have.rstrip("\n").split("\n")[-1]):
+                sys.exit(f"--emit: 最後の行が表の行でないので足せない: {args.emit}")
         errors, hits, fixes = check_citations(root, args.src, base, all_rows, keeps, aliases, defaults)
         if args.emit:
             made, failed = citation_rows(root, fixes)
-            args.emit.write_text(EMIT_HEAD + "".join(f"| {n} | {x}\n" for n, x in enumerate(made, 1)), encoding="utf-8")
+            start = 1
+            if have is not None:
+                start = max(int(r["no"]) for r in before) + 1
+                old_rows = {re.sub(r"^\| \d+ \| ", "", l) for l in have.splitlines()}
+                made = [x for x in made if x not in old_rows]
+            args.emit.write_text((EMIT_HEAD if have is None else have.rstrip("\n") + "\n")
+                                 + "".join(f"| {n} | {x}\n" for n, x in enumerate(made, start)), encoding="utf-8")
             print(f"訂正の行を作った: {len(made)}（{args.emit}）、作れなかった: {len(failed)}")
             for x in failed:
                 print(f"手で直す {x}")

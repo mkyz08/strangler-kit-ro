@@ -50,9 +50,9 @@
 
 <!--
   本プロジェクトの規約: constitution の全原則について、適合・N/A・逸脱を表で示す。特に次を必ず含める。
-  - 正本（現行仕様書）の改訂を canon-delta.md（`docs/templates/speckit_canon_delta_template.md`から作る）に書いたか。各行が spec.md の B-xx を指し、
-    `check_change.py specs/<変更>/canon-delta.md --before`が「問題なし」（B-xx を指す書き換えが無いという警告は、正本を変えない振る舞いか確かめる）か
-  - canon-delta.md を書いて spec.md に無い変化（承認していない振る舞い）が見つかったら、canon-delta.md に書かずに spec.md の B-xx を足して承認を受け直したか
+  - 正本（現行仕様書）の改訂を 正本の書き換え.md（`docs/templates/speckit_canon_delta_template.md`から作る）に書いたか。各行が spec.md の B-xx を指し、
+    `check_change.py specs/<変更>/正本の書き換え.md --before`が「問題なし」（B-xx を指す書き換えが無いという警告は、正本を変えない振る舞いか確かめる）か
+  - 正本の書き換え.md を書いて spec.md に無い変化（承認していない振る舞い）が見つかったら、正本の書き換え.md に書かずに spec.md の B-xx を足して承認を受け直したか
   - 改修の対象の単位がすべて「完了」か（「保留」の単位が影響範囲にあれば、ユーザーの確認を得たか）
   - 期待値を変えるテストが spec.md の「テストへの影響」と一致し、それ以外のテストの期待値を変えないか
   - DB のスキーマ・プロシージャを変える場合、テストの DB の基準の状態の作り直しを計画に含めたか
@@ -73,7 +73,7 @@
 specs/[###-feature]/
 ├── plan.md              # This file (/speckit-plan command output)
 ├── research.md          # Phase 0 output (/speckit-plan command)
-├── canon-delta.md       # 正本の書き換え（本プロジェクトの規約。plan で作る。check_change.py が適用・照合する）
+├── 正本の書き換え.md       # 正本の書き換え（本プロジェクトの規約。plan で作る。check_change.py が適用・照合する）
 ├── data-model.md        # Phase 1 output (/speckit-plan command)
 ├── quickstart.md        # Phase 1 output (/speckit-plan command)
 ├── contracts/           # Phase 1 output (/speckit-plan command)

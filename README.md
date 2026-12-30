@@ -73,7 +73,7 @@
 │   │   ├── glossary_template.md            用語集（業務用語・画面の表示・内部の名前）
 │   │   ├── handover_template.md            引き継ぎドキュメント
 │   │   ├── speckit_constitution_template.md 改修につなげる場合のみ: Spec Kit constitution の案
-│   │   ├── speckit_canon_delta_template.md 改修につなげる場合のみ: 改修の正本の書き換え canon-delta.md（変更前/変更後・調べて変えない箇所）
+│   │   ├── speckit_canon_delta_template.md 改修につなげる場合のみ: 改修の正本の書き換え 正本の書き換え.md（変更前/変更後・調べて変えない箇所）
 │   │   ├── speckit_claude_section_template.md 改修につなげる場合のみ: CLAUDE.md に足す「改修の工程」の節
 │   │   ├── speckit_implementer_agent_template.md 改修につなげる場合のみ: 実装とテストのサブエージェント implementer
 │   │   ├── speckit_business_decisions_template.md 改修につなげる場合のみ: 業務判断の記録
@@ -96,7 +96,7 @@
 │   ├── inventory/          ← 技術別の棚卸しスクリプト（dotnet.sh / php_dolibarr.sh / php_pageclass.py / nestjs_react.sh＋nestjs_guards.py / java_spring.py）、候補の割り当ての点検（check_assignment.py）、調査の報告の保存（save_report.py）
 │   ├── env/                ← テスト環境の共有（shared_env.py: 同時に1人だけが使うロック、基準の状態の照合）
 │   ├── spec/               ← 一覧類の生成・補助（fill_table（TSVから一覧の表を作る） / gen_crud / gen_messages（文言の抽出〈DB・resx・JSON・直書き〉と、出典の行との照合） / gen_tables_dolibarr（Dolibarr型のDDL） / gen_tables_mssql＋mssql_catalog.sql（SQL Server） / gen_tables_pg＋pg_catalog.sql（PostgreSQL） / gen_tables_mysql＋mysql_catalog.sql（MySQL・MariaDB） / java_entities（JPAのエンティティとDBの列の突き合わせ） / sync_table_units（定義書の利用単位をテーブル一覧に合わせる） / check_tables（定義書と骨格の照合） / check_schema / annotate_names / split_sentences / numbered_screenshot（番号入りの画面イメージ） / check_readability（読みやすさの点検） / list_cases（値ごとに展開したテストの中身の一覧） / check_mermaid（図の点検） / check_change（改修の差分を正本に適用・照合））
-│   ├── metrics/            ← 単位ごとの現行のコード量（有効行）・E2Eの件数・試験密度の表（legacy_code_and_tests.py）
+│   ├── metrics/            ← 単位ごとの現行のコード量（有効行）・E2Eの件数・試験密度の表（legacy_code_and_tests.py）、改修の規模・テスト対象量・試験密度の記録（change_size.py）
 │   └── ledger/             ← 台帳・一覧類の定型の追記・更新（ledger.py: 課題の採番・一括登録、単位のステータスとテスト件数、テーブル一覧、承認の記録、点検）
 └── .claude/
     ├── agents/             ← サブエージェント（legacy-analyzer, test-engineer, spec-reviewer）
@@ -217,7 +217,7 @@ flowchart LR
   constitution の案は、`handover-spec` で「改修につなげる」と答えたときだけ `docs/speckit_constitution.md` に作ります。
 - 改修1件の流れ: `specify`→`clarify`→`plan`→`tasks`→`analyze`→`implement` を、利用者がコマンドを打たなくてもAIが順に進めます。
   `spec.md` には、何がどう変わるかを業務の場面ごとの「振る舞いの変更前と変更後」の表（B-01…）で書き、正本を開かずに ◆ 人間が承認します。
-  正本（現行仕様書・テスト仕様書・台帳・一覧類）の文章の書き換えは、plan で `canon-delta.md` に書いて各行に B-xx を付け、
+  正本（現行仕様書・テスト仕様書・台帳・一覧類）の文章の書き換えは、plan で `正本の書き換え.md` に書いて各行に B-xx を付け、
   実装とテストはサブエージェント `implementer` が行い、正本は `scripts/spec/check_change.py` で表のとおりに書き換えて照合します
   （その場で作文しません。B-xx に対応しない書き換えはエラーになります）。改修で決めた設計上の判断は、各仕様書の「設計上の判断（改修）」の節に残します。◆ 完了を人間が承認してから、
   ソースと正本を一緒に取り込みます。

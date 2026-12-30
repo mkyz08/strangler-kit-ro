@@ -7,8 +7,16 @@
 
 ## [未リリース]
 
+### 変更
+
+- 改修で正本を書き換える表のファイル名を日本語にした（`canon-delta.md`→`正本の書き換え.md`、`canon-delta-citations.md`→`正本の書き換え_行番号.md`）。表はこの2つだけにし、後から見つかった分は続きの番号で足す。`check_change.py --citations --emit`も、もうあるファイルに続きの番号で足す（balakaの改修001。追加のたびに別のファイルになり5つに増えた）。
+- 改修の後のテストは、全件が30分を超える場合は影響する範囲だけを流し、全件は節目（リリース前・定期）に回す（`docs/rules/test_execution.md` §1.1。改修の手順書・プリセットも同じ）。
+
 ### 追加
 
+- 改修では単体・結合のテストも書く（`docs/rules/test_density.md` §4。本家の現新橋の決まりにならう）。
+- 数字には必ず単位を付ける決まり（`docs/rules/writing_style.md` §1.1。行数は L）。規模と試験密度の2つのスクリプトの表にも単位を付けた。
+- 改修の規模・テスト対象量・試験密度の記録（`scripts/metrics/change_size.py`、`docs/rules/test_density.md`、基準の雛形`test_density_criteria_template.toml`）。新規・改造・流用・自動生成を分けて数え、呼び出し元の影響の判断から再実施する単位を決め、目標より低い段階を警告する。改修の手順書とtasksのテンプレート（プリセット0.6.0）に手順を足した。
 - 改修の画面HC: 変わる画面を改修の前後で撮り（`numbered_screenshot.cjs --phase 前|後`）、`gen_screen_hc.py`で`画面HC.md`にまとめる。tasksのテンプレート（0.4.0）と改修の手順書に手順を足した。
 - Spec Kitのプリセット（0.3.0）: 改修のフォルダ名に日本語名を付ける（`specs/NNN-<英語>_<日本語名>`。中のファイル名は変えない）。`specify`・`clarify`に日本の業務の確認、`checklists/requirements.md`の日本語版、spec・plan・tasksの見出しに日本語。改修の`CLAUDE.md`の節にやり取りの言葉の決まり。
 

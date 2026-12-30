@@ -1,16 +1,17 @@
 # 正本の書き換え: [FEATURE NAME]（[###-feature-name]）
 
 <!--
-  canon-delta.md のテンプレート（strangler-kit-ro の改修。`docs/rules/modification_with_speckit.md` §3）。
-  改修の`specs/NNN-<変更名>/canon-delta.md`として、spec.md の承認（clarify の後）の後、plan の段階で作る。
+  正本の書き換え.md のテンプレート（strangler-kit-ro の改修。`docs/rules/modification_with_speckit.md` §3）。
+  改修の`specs/NNN-<変更名>/正本の書き換え.md`として、spec.md の承認（clarify の後）の後、plan の段階で作る。
   spec.md は人が承認する「何をどう変えるか」、本書はそれを正本（`docs/`の現行仕様書・テスト仕様書・台帳・一覧類）の
   文章に落とした差分である。本書の表は`scripts/spec/check_change.py`がそのまま正本に適用・照合する。
+  表のファイルは本書と`正本の書き換え_行番号.md`（行番号の直し）の2つだけにし、後から見つかった分も同じ表に続きの番号で足す。
   人は本書を行ごとにレビューしない。食い違いは check_change.py（--before・--search・--after）と analyze で見つける。
 -->
 
 **承認する仕様**: [spec.md](spec.md)（本書の各行は spec.md「振る舞いの変更前と変更後」の B-xx のどれかから来る）
 
-**使い方**: `python3 -I scripts/spec/check_change.py specs/<変更>/canon-delta.md --before|--apply|--after|--search 語…|--citations --src src/<名前>`
+**使い方**: `python3 -I scripts/spec/check_change.py specs/<変更>/正本の書き換え.md --before|--apply|--after|--search 語…|--citations --src src/<名前>`
 
 ### 影響する現行仕様
 
@@ -20,7 +21,7 @@
 「振る舞い」の列には spec.md の B-xx（複数は`B-01・B-03`・`B-03〜B-06`）を書く。改訂履歴・件数・実行結果のような、振る舞いを変えない記録の行は`—（記録）`。
 `--before`は、B-xx の無い行と spec.md に無い B-xx をエラーに、どの行からも使われない spec.md の B-xx を警告にする（spec.md に「振る舞いの変更前と変更後」の表がある変更だけ）。
 「「変更前 / 変更後」のNo」の列は、変更表に行を足すたびに直す（`--before`が、Noが変更表にあり文書が合うこと、変更表のどの行もどこかから引かれていることを確かめる）。
-`python3 -I scripts/spec/check_change.py <この canon-delta.md> --search 語…`で、下の「変更前 / 変更後」のどの行も触れていない行が0になるまで足す
+`python3 -I scripts/spec/check_change.py <この 正本の書き換え.md> --search 語…`で、下の「変更前 / 変更後」のどの行も触れていない行が0になるまで足す
 （一般的な語で他の単位の行が大量に出るときは、それらを見てから`--scope affected`で表に挙げた文書に絞る）。
 改訂履歴の節・表が無い文書（古いテンプレートで作ったテスト仕様書等）に行を足すときは、書式の準備として節を足すことを tasks に入れる（`--before`が見出しの無さ・列の数の違いを知らせる）。
 画像・サンプル等の文章でない成果物（撮り直しが要るもの）も挙げる。

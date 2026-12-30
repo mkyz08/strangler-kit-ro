@@ -8,6 +8,7 @@
 
 コード量: 有効行（空白行とコメントだけの行を除く）。テンプレートの中の<script>のコメントは除かない。
 E2E: npx playwright test --list（流さずに数える。値ごとに展開したテストは、値の数だけ数える）。ファイル名の先頭のIDで分ける。
+数字には単位を付ける（行数は L、1,000行は kL、件数は件）。
 試験密度: E2Eの件数 ÷ コード量（kL＝有効行1,000行）。小数1桁。
 
 割り当て: docs/単位と現行コードの対応.tsv（場所<TAB>単位<TAB>任意の説明）。
@@ -241,7 +242,7 @@ def main():
     no_test = [k for k in units if not sum(tests[i] for i in k.split("+"))]
     size = lambda c: c["back"] + c["front"]
     density = lambda t, c: f"{t * 1000 / c:,.1f}" if c else "—"
-    out = ["| 単位 | サーバー | 画面 | **コード量の計** | E2E | **試験密度（件/kL）** |", "|---|--:|--:|--:|--:|--:|"]
+    out = ["| 仕様単位 | サーバー（L） | 画面（L） | **コード量の計（L）** | E2E（件） | **試験密度（件/kL）** |", "|---|--:|--:|--:|--:|--:|"]
     total, all_tests = collections.Counter(), 0
     for k in units:
         if k in no_test:
@@ -255,11 +256,11 @@ def main():
     if shared:
         both = collections.Counter(total)
         out += ["", "**上の単位が使う共通のコード**（対応表に書いたもの。どの単位のコード量にも入れていない）", "",
-                "| 共通のコード | サーバー | 画面 | コード量の計 |", "|---|--:|--:|--:|"]
+                "| 共通のコード | サーバー（L） | 画面（L） | コード量の計（L） |", "|---|--:|--:|--:|"]
         for k in shared:
             both.update(n[k])
             out.append(f"| {k} | {n[k]['back']:,} | {n[k]['front']:,} | {size(n[k]):,} |")
-        out += ["", f"この共通のコードも含めると{size(both):,}行で、試験密度は{density(all_tests, size(both))}件/kL。"]
+        out += ["", f"この共通のコードも含めると{size(both):,} Lで、試験密度は{density(all_tests, size(both))}件/kL。"]
     out += ["", "**読み方**", "",
             "- コード量は、現行のコードの有効行（空白行とコメントだけの行を除く）。",
             "- E2Eは、値ごとに展開したテストを1件ずつ数えた件数。合格した件数ではない。",
@@ -271,7 +272,7 @@ def main():
     if tests[""]:
         out.append(f"- 疎通テストなど、単位に属さないテストは{tests['']}件（上の表に含めない）。")
     if no_test:
-        out.append("- テストの無い単位（上の表に含めない）: " + "、".join(f"{k} {size(n[k]):,}行" for k in no_test))
+        out.append("- テストの無い単位（上の表に含めない）: " + "、".join(f"{k} {size(n[k]):,} L" for k in no_test))
     text = "\n".join(out) + "\n"
     if a.out and not errors:
         (root / a.out).write_text("# 単位ごとの規模と試験密度\n\n`scripts/metrics/legacy_code_and_tests.py`で作る。手で直さない。\n\n" + text, encoding="utf-8")

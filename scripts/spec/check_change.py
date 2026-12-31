@@ -17,8 +17,11 @@
   | 3 | `docs/screens/.../01_current_spec.md` | 消す文章 | （削除） |
   | 4 | `docs/screens/.../01_current_spec.md`（表の末尾: ## 改訂履歴） | （追加） | 足す行 |
   | 5 | `docs/screens/.../03_test_spec.md` | 見たが変えない文章 | （変更なし） |
+  | 6 | `docs/screens/.../02_request_spec.md`（節: ## REQ-SCR-001-03: 登録） | （節の全文） | （削除） |
 
 - 文書の`（行: <語>）`: その語を含む行だけで探す（同じ文章が他の行にもある台帳・一覧に使う）。
+- 文書の`（節: <見出し>）`と変更前の`（節の全文）`: 見出しの行から次の同じか上の階層の見出しの前までを、`（削除）`で消すか`（下の文章）`に置き換える
+  （受け口・機能を丸ごと無くすとき。1行ずつの置き換えでは、同じ行が何度もある節を消せない。balakaの改修002）。見出しは文書に1つだけあること。
 - `（削除）`: 変更前の文章を消す。消した後の行が空（または箇条書きの`-`だけ）になれば、その行も消す。
 - `（追加）`: 文書の`（表の末尾: <見出し>）`で、その見出しの後の最初の表の最後の行の次に、変更後を1行足す。
 - `（変更なし）`: 影響を調べて、変えないと決めた箇所。`--search`で「未対応」に出さないために書く。
@@ -62,9 +65,9 @@
       指定した行だけを扱う。適用の後で表の行を直したとき、直した行だけを適用する
       （`--apply`は適用済みの行〈変更後がもうあり、変更前が無い・`（追加）`の行が既にある〉を「適用済みのため飛ばす」と出して飛ばすので、
       もう一度全体に流しても二重には入らない。Dolibarrの改修001で`（追加）`の24行が二重に入った）
-  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --citations --src <改修するソースのディレクトリ> [--base master]
+  python3 -I scripts/spec/check_change.py <正本の書き換え.md> --citations --src <改修するソースのディレクトリ> [--base main]
       正本の出典の行番号（`<ファイル名>:<行>`・`:<行>-<行>`）のうち、改修で行がずれた・変わった行を指すものを出す（K-007-4）。
-      `--base`（既定: master と今のブランチの分かれ目）から作業中のファイルまでの`git diff`で、改修したファイルの行の対応を作る。
+      `--base`（既定: main（無ければ master）と今のブランチの分かれ目）から作業中のファイルまでの`git diff`で、改修したファイルの行の対応を作る。
       表のどれかの行の変更後に書いた出典（改修後の行番号）と、変更前で置き換える行にある出典は出さない。
       ずれた出典は「改修後は :<行>」、変わった行の出典は「改修で変わった行（読み直す）」と出すので、変更表に訂正の行を足す。
       実装の後、変更表を`--before`で確かめる前に流す（`--after`の前にももう一度流す）。
@@ -102,6 +105,7 @@ from pathlib import Path
 LATER = re.compile(r"<後で書く[:：][^>]*>")
 ADD, DELETE, KEEP = "（追加）", "（削除）", "（変更なし）"
 BLOCK = "（下の文章）"
+SECTION = "（節の全文）"
 EMIT_HEAD = """# 正本の書き換え: 行がずれた出典の訂正
 
 改修でソースの行が増減し、正本が引く出典の行番号がずれたものの訂正だけを集めた表（振る舞いの変化は含まない。振る舞いの変化は`正本の書き換え.md`）。<br>
@@ -169,7 +173,7 @@ def parse_rows(spec: Path) -> list[dict]:
         cells = split_cells(line)
         if len(cells) < 4 or not cells[0].isdigit():
             continue
-        pm = re.match(r"`([^`]+)`(?:（行:\s*(.+?)）)?(?:（(表|節)の末尾:\s*(.+?)）)?$", cells[1])
+        pm = re.match(r"`([^`]+)`(?:（行:\s*(.+?)）)?(?:（(表の末尾|節の末尾|節):\s*(.+?)）)?$", cells[1])
         if not pm:
             sys.exit(f"No.{cells[0]}: 文書の列は`パス`、`パス`（行: 語）、`パス`（表の末尾: 見出し）、`パス`（節の末尾: 見出し）のどれか: {cells[1]}")
         after = cells[3]
@@ -179,10 +183,13 @@ def parse_rows(spec: Path) -> list[dict]:
             if pm.group(2):
                 sys.exit(f"No.{cells[0]}: （下の文章）は（行: 語）と一緒に使えない")
             after = blocks[cells[0]]
-        if pm.group(3) == "節" and cells[2] != ADD:
+        if pm.group(3) == "節の末尾" and cells[2] != ADD:
             sys.exit(f"No.{cells[0]}: （節の末尾: 見出し）は変更前が（追加）のときだけ使える")
         rows.append({"no": cells[0], "path": pm.group(1), "scope": pm.group(2), "heading": pm.group(4),
-                     "where": pm.group(3), "before": cells[2], "after": after})
+                     "where": (pm.group(3) or "").replace("の末尾", "") or None,
+                     "section": pm.group(3) == "節", "before": cells[2], "after": after})
+        if (pm.group(3) == "節") != (cells[2] == SECTION):
+            sys.exit(f"No.{cells[0]}: （節: 見出し）と変更前の（節の全文）は組で使う")
     if not rows:
         sys.exit(f"{spec}: 変更前 / 変更後の表に行が無い")
     return rows
@@ -384,9 +391,46 @@ def section_end(lines: list[str], h: int) -> int:
     return len(lines)
 
 
+def find_section(text: str, heading: str) -> list[tuple[int, int]]:
+    """見出しが一致する節の（始まり, 終わり）の行の範囲。コードブロックの中は見出しとみなさない。"""
+    lines, fence, out = text.split("\n"), None, []
+    for i, l in enumerate(lines):
+        fm = re.match(r"^(`{3,}|~{3,})", l)
+        if fm:
+            fence = None if fence and l.startswith(fence) else (fence or fm.group(1))
+        elif not fence and l.strip() == heading.strip():
+            out.append((i, section_end(lines, i)))
+    return out
+
+
+def chain_order(rows: list[dict]) -> list[dict]:
+    """行番号の直しのように、ある行の変更後が別の行の変更前と同じになる組（267→270、270→273）は、後ろの行から適用する。
+    表の順に当てると、同じ文章が2つになって次の行が当てられなくなる（balakaの改修002）。"""
+    by_before = {(r["path"], r["before"]): r for r in rows if r["before"] != ADD}
+    done: set[int] = set()
+    out: list[dict] = []
+    for r in rows:
+        chain: list[dict] = []
+        x = r
+        while x is not None and id(x) not in done:
+            done.add(id(x))
+            chain.append(x)
+            x = by_before.get((x["path"], x["after"]))
+        out += reversed(chain)
+    return out
+
+
 def apply_row(r: dict, text: str) -> tuple[str, str | None]:
     """1行を適用した本文と、誤りの説明（無ければNone）を返す。"""
     lines = text.split("\n")
+    if r.get("section"):
+        found = find_section(text, r["heading"])
+        if len(found) != 1:
+            return text, f"節が{len(found)}個（1個であること）: {r['heading']}"
+        h, e = found[0]
+        new = [] if r["after"] == DELETE else r["after"].split("\n") + ([""] if e < len(lines) else [])
+        lines[h:e] = new
+        return "\n".join(lines), None
     if r["before"] == ADD:
         if not r["heading"]:
             return text, "（追加）には文書の列に（表の末尾: 見出し）か（節の末尾: 見出し）が要る"
@@ -733,7 +777,7 @@ def main() -> int:
     g.add_argument("--citations", action="store_true", help="正本の出典の行番号が改修でずれていないか")
     ap.add_argument("--only", metavar="No", help="扱う行の番号（カンマ区切り・範囲 50-78。--before・--apply・--after）")
     ap.add_argument("--src", help="--citations: 改修するソースのディレクトリ（ルートからの相対。正本の出典はここからの相対）")
-    ap.add_argument("--base", help="--citations: 改修前の版（git の参照。既定: master と HEAD の分かれ目）")
+    ap.add_argument("--base", help="--citations: 改修前の版（git の参照。既定: main（無ければ master）と HEAD の分かれ目）")
     ap.add_argument("--alias", action="append", default=[], metavar="略称=ファイル名",
                     help="--citations: 正本で略した出典の名前（例: cyan=pdf_cyan.modules.php。`cyan:812`を見る）。何度でも")
     ap.add_argument("--default", action="append", default=[], metavar="文書のパスの一部=ソースのパス",
@@ -762,8 +806,14 @@ def main() -> int:
             sys.exit("--citations には --src が要る")
         base = args.base
         if not base:
-            base = subprocess.run(["git", "-C", str(root), "merge-base", "master", "HEAD"], check=True,
-                                  capture_output=True, text=True).stdout.strip()
+            for trunk in ("main", "master"):
+                found = subprocess.run(["git", "-C", str(root), "merge-base", trunk, "HEAD"],
+                                       capture_output=True, text=True)
+                if found.returncode == 0:
+                    base = found.stdout.strip()
+                    break
+            if not base:
+                sys.exit("--citations: main も master も無いので --base を指定する")
         aliases = dict(a.split("=", 1) for a in args.alias)
         defaults = [tuple(a.split("=", 1)) for a in args.default]
         # 2回目からは同じファイルの表に続きの番号で足す（ファイルを分けると、どれが何の表か分からなくなる。balakaの改修001）
@@ -814,6 +864,10 @@ def main() -> int:
                                   and line.strip() in {x.strip() for x in r["after"].split("\n")})
                               for r in by_path.get(rel, []))
                 if not covered:
+                    body = f.read_text(encoding="utf-8")
+                    covered = any(x.get("section") and any(h < i <= e for h, e in find_section(body, x["heading"]))
+                                  for x in by_path.get(rel, []))
+                if not covered:
                     covered = any(k["path"] == rel and (k["mark"] == "*" or k["mark"] in line) for k in keeps)
                 if not covered:
                     errors.append(f"未対応 {rel}:{i}: {line.strip()[:120]}")
@@ -822,7 +876,9 @@ def main() -> int:
     else:
         texts: dict[str, str] = {}
         later = []
-        for r in rows:
+        befores = {(q["path"], q["before"]) for q in rows}
+        afters = {(q["path"], q["after"]) for q in rows}
+        for r in (chain_order(rows) if args.apply else rows):
             path = root / r["path"]
             if not path.exists():
                 errors.append(f"No.{r['no']}: 文書が無い: {r['path']}")
@@ -833,6 +889,29 @@ def main() -> int:
             hay = scoped(text, r["scope"])
             nb = hay.count(r["before"]) if r["before"] != ADD else 0
             na = hay.count(r["after"]) if r["after"] not in (DELETE, KEEP) else 0
+            if r.get("section"):
+                n = len(find_section(text, r["heading"]))
+                if args.before:
+                    if n != 1:
+                        errors.append(f"No.{r['no']}: 節が正本に{n}個（1個であること）: {r['heading']}")
+                elif args.apply:
+                    if LATER.search(r["after"]):
+                        continue
+                    if (r["after"] == DELETE and n == 0) or (r["after"] != DELETE and na >= 1):
+                        print(f"No.{r['no']}: 適用済みのため飛ばす")
+                        continue
+                    new, err = apply_row(r, text)
+                    if err:
+                        errors.append(f"No.{r['no']}: {err}")
+                        continue
+                    texts[r["path"]] = new
+                    print(f"No.{r['no']}: 適用した: {r['path']}")
+                elif args.after:
+                    if r["after"] == DELETE and n != 0:
+                        errors.append(f"No.{r['no']}: 消す節が正本に残っている: {r['heading']}")
+                    elif r["after"] != DELETE and na != 1:
+                        errors.append(f"No.{r['no']}: 変更後が正本に{na}回（1回であること）: {r['heading']}")
+                continue
             if args.before:
                 earlier = next((x for x, y in superseded.items() if y == r["no"]
                                 and x in {q["no"] for q in all_rows}), None)
@@ -840,7 +919,7 @@ def main() -> int:
                     print(f"No.{r['no']}: 変更前は No.{earlier} の適用後に現れる（いまは正本に無い）")
                 elif r["before"] != ADD and nb != 1:
                     errors.append(f"No.{r['no']}: 変更前が正本に{nb}回（1回であること）: {r['before'][:80]}")
-                if na and r["after"] not in r["before"]:
+                if na and r["after"] not in r["before"] and (r["path"], r["after"]) not in befores:
                     errors.append(f"No.{r['no']}: 変更後がもう正本にある: {r['after'][:80]}")
                 if r["before"] == ADD and not LATER.search(r["after"]):
                     err = check_add_target(r, text)
@@ -867,7 +946,7 @@ def main() -> int:
                     if nb != 1:
                         errors.append(f"No.{r['no']}: （変更なし）の文章が正本に{nb}回: {r['before'][:80]}")
                     continue
-                if r["before"] != ADD and nb and r["before"] not in r["after"]:
+                if r["before"] != ADD and nb and r["before"] not in r["after"] and (r["path"], r["before"]) not in afters:
                     errors.append(f"No.{r['no']}: 変更前が正本に残っている（{nb}回）: {r['before'][:80]}")
                 if r["after"] != DELETE and na != 1 and r["no"] in superseded and na == 0:
                     print(f"No.{r['no']}: 変更後は No.{superseded[r['no']]} で上書き")

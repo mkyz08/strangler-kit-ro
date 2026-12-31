@@ -3,7 +3,7 @@ schema_version: "1.0"
 preset:
   id: "strangler-kit-ro"
   name: "strangler-kit-ro 改修用"
-  version: "0.6.0"
+  version: "0.7.0"
   description: "現行システムの改修用: specifyの実行前ガードと、spec・plan・tasksのテンプレート"
   author: "strangler-kit-ro"
   repository: "(strangler-kit-ro の docs/templates/speckit_preset)"

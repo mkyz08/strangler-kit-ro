@@ -155,14 +155,18 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX 改修したコードが読むクエリ・入力ごとに、正本の画面仕様書§9（隠れた仕様）とリクエスト仕様書§3（不正値・最終応答の一覧）の行を引き、実機で1回ずつ確かめる（テストの無い組み合わせの退行を見つける。結果を tasks.md の該当タスクに書く。`docs/rules/modification_with_speckit.md` §3.1「実装の確認の範囲」）
 - [ ] TXXX 改修したコードの単体・結合のテストを書き、合格と、わざと入れた誤りで落ちることを確かめる（`docs/rules/test_density.md` §4）
 - [ ] TXXX `scripts/metrics/change_size.py`で改修の規模を数え、呼び出し元の影響を`規模の判断.tsv`に書いて、再実施する単位を決める（`docs/rules/test_density.md`）
+- [ ] TXXX 改修で加えた・直したテストのうち、時刻・並行（同時の操作）・再送を含むものを`--repeat-each=5`で流し、`03_test_spec.md`の実行結果に回数を書く（該当が無ければ「対象なし」。全件の実行では代わりにならない。`docs/rules/test_execution.md` §2）
+- [ ] TXXX 改修で無くした振る舞いのテストは消し、`03_test_spec.md`の行は「廃止（改修NNN）」と理由を残す（テストケースの番号は使い回さない）
 - [ ] TXXX 影響する範囲のテストの実行（全件が30分以内なら全件。`docs/rules/test_execution.md` §1.1。流さない単位と理由をこのタスクに書く）。改修の対象でないテストの失敗は意図しない影響として原因を調べる（期待値を直して合格させない）
 - [ ] TXXX 実行の記録を渡して`規模とテスト結果.md`と`docs/改修の規模とテスト結果.md`を作る。試験密度が目標より低い警告は、テストを足すか、理由を完了の承認で示す
 - [ ] TXXX 正本の書き換え.md の`<後で書く: …>`（テストの実行の結果等）を埋める
 - [ ] TXXX 実機で確かめる値（基準のデータでの件数・表示等）を確かめ、画像・サンプルを撮り直す（正本の書き換え.md「影響する現行仕様」の撮り直し。spec.md「画面の変更前と変更後」の画像も差し替える）。実機と spec.md の振る舞い（B-xx）が食い違えば spec.md を直し、利用者に報告して承認を受け直す
 - [ ] TXXX 画面が変わる改修: テストのデータと基準の状態を改修前と同じにして、同じ設定で改修後を撮り（`--phase 後`）、`python3 -I scripts/spec/gen_screen_hc.py specs/<変更>`で`画面HC.md`を作る（未撮影 0。「前後の画像が同じ」は理由を確かめる）。画像を開いて、変わる所が写り、ほかが変わっていないことを確かめる
+- [ ] TXXX テーブルを足した改修: テーブル定義書（`docs/templates/table_definition_template.md`）と`docs/テーブル一覧.md`の行を作り、CRUD図を作り直し、基準の状態の照合（`env/legacy/baseline.tsv`）に表を足して控えを取り直す（足さないと消し残しを見落とす）。定期実行・バッチと同じく、正本の書き換えの表には出ない
 - [ ] TXXX 改修で行がずれた正本の出典を洗い出す: `python3 -I scripts/spec/check_change.py specs/<変更>/正本の書き換え.md --citations --src src/<名前>`。出たものは 正本の書き換え.md に訂正の行を足す（範囲の中で行が増減したものは、ソースを読んで範囲を決める）
 - [ ] TXXX research.md の判断を、単位の仕様書の「設計上の判断（改修）」に足す行が 正本の書き換え.md にあり、spec.md の B-xx の「理由・決めたこと」と食い違わないことを確かめる（無ければ足す）
 - [ ] TXXX 正本に適用する: `python3 -I scripts/spec/check_change.py specs/<変更>/正本の書き換え.md --before` → `--apply` → `--after`（すべて「問題なし」。`--before`の B-xx の警告が残れば理由を tasks.md に書く）
+- [ ] TXXX 適用と仕上げの後に`python3 -I scripts/spec/check_readability.py <改訂した単位のフォルダ>`を流し、警告0にする（節の全文の置き換えは、要点の折りたたみ・画面の画像・図を落とすことがある。`git diff`で消えた行も見る）
 - [ ] TXXX spec.md「正本への影響（要約）」に、正本の書き換え.md の文書ごとの件数と主な中身（B-xx）を書く
 - [ ] TXXX 洗い出しの漏れが無いことを確かめる: 正本の書き換え.md「影響する現行仕様」の語で`--search`し、「未対応 0」
 - [ ] TXXX 改訂した正本のレビュー: `spec-reviewer` に、改訂した単位の仕様書・テスト仕様書・テストと改修後のソースの整合を確かめさせ、`04_checklist.md` に「改修 <変更ID> の確認」の節を足させる

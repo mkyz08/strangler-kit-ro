@@ -54,7 +54,7 @@
   python3 -I scripts/spec/check_change.py <正本の書き換え.md> --apply
       変更前を変更後に置き換える（`<後で書く: …>`の行は飛ばす）
   python3 -I scripts/spec/check_change.py <正本の書き換え.md> --after
-      改訂の後: 変更前が残っておらず、変更後がちょうど1回あること
+      改訂の後: 変更前が残っておらず、変更後がちょうど1回あること（適用の後に入れた文の区切りの`<br>`は無いものとして比べる）
   python3 -I scripts/spec/check_change.py <正本の書き換え.md> --search 語 [語 ...] [--scope affected]
       `docs/`の中で語を含む行のうち、表のどの行も触れていない行を「未対応」として出す。
       影響する現行仕様の洗い出しの漏れを見つける（語は台帳ID・旧い文言・変わる前の値・直すバグの言い回し等）。
@@ -401,6 +401,14 @@ def find_section(text: str, heading: str) -> list[tuple[int, int]]:
         elif not fence and l.strip() == heading.strip():
             out.append((i, section_end(lines, i)))
     return out
+
+
+BR = re.compile(r"<br>\n?[ \t]*")
+
+
+def unbroken(s: str) -> str:
+    """文の区切りの`<br>`（と直後の改行・字下げ）を除く。適用の後に`split_sentences.py --fix`で入れても、同じ文章とみなすため"""
+    return BR.sub("", s)
 
 
 def chain_order(rows: list[dict]) -> list[dict]:
@@ -889,6 +897,8 @@ def main() -> int:
             hay = scoped(text, r["scope"])
             nb = hay.count(r["before"]) if r["before"] != ADD else 0
             na = hay.count(r["after"]) if r["after"] not in (DELETE, KEEP) else 0
+            if na == 0 and r["after"] not in (DELETE, KEEP) and not args.before:
+                na = unbroken(scoped(text, r["scope"])).count(unbroken(r["after"]))
             if r.get("section"):
                 n = len(find_section(text, r["heading"]))
                 if args.before:
@@ -943,7 +953,7 @@ def main() -> int:
                 print(f"No.{r['no']}: 適用した: {r['path']}")
             elif args.after:
                 if r["after"] == KEEP:
-                    if nb != 1:
+                    if nb != 1 and unbroken(hay).count(unbroken(r["before"])) != 1:
                         errors.append(f"No.{r['no']}: （変更なし）の文章が正本に{nb}回: {r['before'][:80]}")
                     continue
                 if r["before"] != ADD and nb and r["before"] not in r["after"] and (r["path"], r["before"]) not in afters:
